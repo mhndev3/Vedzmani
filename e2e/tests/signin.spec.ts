@@ -144,15 +144,15 @@ test.describe("ورود با شماره موبایل", () => {
     await expect(verifyButton(page)).toBeEnabled();
   });
 
-  test("کد خالی بدون درخواست تأیید رد می‌شود", async ({ page }) => {
+  test("بدون وارد کردن کد، تأیید غیرفعال است و درخواستی ارسال نمی‌شود", async ({ page }) => {
     await toCodeStepMocked(page);
     let attempts = 0;
     await mockVerify(page, (route) => {
       attempts += 1;
       return json(400, err("otp_invalid"))(route);
     });
-    await verifyButton(page).click();
-    await expect(page.getByText("کد تأیید را وارد کنید.")).toBeVisible();
+    await expect(codeInput(page)).toHaveValue("");
+    await expect(verifyButton(page)).toBeDisabled();
     expect(attempts).toBe(0);
   });
 
