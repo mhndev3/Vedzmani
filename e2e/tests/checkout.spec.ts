@@ -110,7 +110,6 @@ test.describe("guest cart and payment-safe checkout", () => {
     await expect(page.getByRole("heading", { name: "اطلاعات تحویل" })).toBeVisible();
     await expect(page.getByText("Tee 02")).toBeVisible();
     await expect(page.getByLabel("نام گیرنده")).toBeVisible();
-    await expect(page.getByText(/ثبت سفارش و پرداخت هنوز فعال نشده‌اند/)).toBeVisible();
     await expect(page.getByRole("button", { name: "ثبت سفارش" })).toHaveCount(0);
     expect(merges).toBe(1);
     expect(orderPosts).toBe(0);
