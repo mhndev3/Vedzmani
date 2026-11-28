@@ -80,4 +80,4 @@ class PasswordLoginSerializer(serializers.Serializer):
 
 
 class SetPasswordSerializer(serializers.Serializer):
-    password = serializers.CharField(trim_whitespace=False, write_only=True, min_length=10, max_length=128)
+    password = serializers.CharField(trim_whitespace=False, write_only=True, min_length=6, max_length=128)
