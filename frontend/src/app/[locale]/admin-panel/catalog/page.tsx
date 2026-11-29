@@ -526,7 +526,7 @@ export default function AdminCatalogPage() {
             <p className="mb-2 text-sm">مجموعه‌ها</p>
             <div className="flex flex-wrap gap-2">{collections.filter((c) => c.is_active).map((c) => <label key={c.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm"><input type="checkbox" checked={collectionIds.includes(c.id)} onChange={(e) => setCollectionIds((old) => e.target.checked ? [...old, c.id] : old.filter((id) => id !== c.id))} />{c.name}</label>)}</div>
           </div>
-          <div className="mt-5 flex flex-wrap gap-2"><button disabled={saving || salePriceInvalid} className={buttonClass}>{saving ? "در حال ذخیره…" : "ذخیره همه تغییرات"}</button></div>
+          <div className="mt-6 flex justify-center"><button disabled={saving || salePriceInvalid} className={buttonClass + " min-w-52 px-8 py-3.5 text-base"}>{saving ? "در حال ذخیره…" : "ذخیره همه تغییرات"}</button></div>
         </form>
       )}
 
