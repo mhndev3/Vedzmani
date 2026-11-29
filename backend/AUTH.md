@@ -1,4 +1,4 @@
-# Auth API (phone + OTP, Django session authentication)
+# Auth API (phone + password/OTP, Django session authentication)
 
 Base path: `/api/auth/`. JSON in/out. Session cookie `sessionid` (HttpOnly, SameSite=Lax,
 Secure in production). **No tokens in localStorage.** CSRF is enforced on every POST.
@@ -13,7 +13,7 @@ Secure in production). **No tokens in localStorage.** CSRF is enforced on every 
 |---|---|---|---|
 | POST | `/password/login/` `{phone}` or `{phone, password}` | public | Phone-only discovery returns `requires_password` for accounts with a usable password, otherwise `requires_otp` plus `otp_purpose=signup` (new phone) or `password_reset` (existing account without a password). With a password, customers and staff get `200 {user, is_staff}` + session; no login OTP |
 | POST | `/otp/request/` `{phone, purpose: signup\|password_reset}` | public | `202` (same response for eligible/ineligible phones) |
-| POST | `/otp/verify/` `{phone, purpose, code, remember_me?}` | public | `200 {user, is_new_user}` + session cookie; login purpose requires a preceding successful password login |
+| POST | `/otp/verify/` `{phone, purpose, code, remember_me?}` | public | `200 {user, is_new_user}` + session cookie; storefront registration and recovery use `signup` and `password_reset` purposes |
 | GET | `/me/` | session | `200 {id, phone, is_staff}`; `401` if anonymous |
 | POST | `/logout/` | session | `204`; deletes the server-side session (idempotent) |
 
@@ -94,9 +94,10 @@ code. A new code resets the attempt counter, so guessing is bounded by 5 x 5 = *
 regardless of the number of IPs. Side effect: anyone can use up a victim's 5 code requests per hour (no way around
 this without per-account identity).
 
-**Privacy:** request answers are identical for known/unknown phones; a wrong code answers `otp_invalid` for known,
+**Privacy:** OTP request answers are identical for eligible/ineligible phones; a wrong code answers `otp_invalid` for known,
 unknown and never-requested phones alike; `account_disabled` is only returned after a correct code; errors never echo
-the phone or code.
+the phone or code. The password-first discovery endpoint intentionally distinguishes accounts with a usable password
+from new/passwordless accounts so the storefront can choose the requested flow; it is rate-limited by phone and IP.
 
 **Rate-limit store down (Redis):** OTP request and verify fail closed (HTTP 5xx, nothing created or sent, no login,
 no internals in the body). Sessions and OTP state stay in PostgreSQL.
