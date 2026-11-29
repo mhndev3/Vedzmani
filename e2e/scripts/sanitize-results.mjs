@@ -37,7 +37,7 @@ function fail(message) {
 
 const verify = (text) => [...new Set([...treeProblems(JSON.parse(text)), ...serializedProblems(text)])];
 
-const LONG_TOKEN = /\\b[A-Za-z0-9_-]{32,}\\b/;
+const LONG_TOKEN = /\b[A-Za-z0-9_-]{32,}\b/;
 const safePathKey = (key) => /^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(key) ? key : "(unusual key)";
 
 // Diagnostic only: report structural locations, never matched values or raw property names.
