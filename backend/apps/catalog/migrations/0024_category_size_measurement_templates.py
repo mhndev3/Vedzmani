@@ -20,11 +20,12 @@ def seed_category_measurement_fields(apps, schema_editor):
     Category = apps.get_model("catalog", "Category")
     database = schema_editor.connection.alias
     upper_slugs = {"sweatshirts", "hoodies", "knitwear", "leather-jackets"}
-    trouser_slugs = {"jeans", "joggers", "trousers"}
+    trouser_slugs = {"jeans", "joggers", "trousers", "pants"}
     for slug in upper_slugs:
         Category.objects.using(database).filter(slug=slug).update(measurement_fields=UPPER_BODY_FIELDS)
     for slug in trouser_slugs:
         Category.objects.using(database).filter(slug=slug).update(measurement_fields=TROUSER_FIELDS)
+    Category.objects.using(database).filter(slug__icontains="vest").update(measurement_fields=UPPER_BODY_FIELDS)
 
 
 class Migration(migrations.Migration):
