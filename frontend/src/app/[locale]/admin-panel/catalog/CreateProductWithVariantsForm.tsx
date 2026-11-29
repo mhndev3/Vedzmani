@@ -4,7 +4,9 @@ import { useState, type FormEvent } from "react";
 import { apiRequest, apiUploadRequest, BrowserApiError } from "@/lib/browser-api";
 
 type ProductField = { key: string; label: string; type: "text" | "number"; unit: string; required: boolean };
-type Category = { id: number; name: string; is_active: boolean; product_fields: ProductField[]; sizes: number[] };
+type MeasurementTemplate = { name: string; unit: string };
+type MeasurementDraft = { key: string; name: string; value: string; unit: string };
+type Category = { id: number; name: string; is_active: boolean; product_fields: ProductField[]; measurement_fields: MeasurementTemplate[]; sizes: number[] };
 type Collection = { id: number; name: string; is_active: boolean };
 type Size = { id: number; code: string; label: string; position: number };
 type Product = {
@@ -15,7 +17,7 @@ type Product = {
 };
 type ColorDraft = {
   key: number; name: string; hex_color: string;
-  sizes: { size: number; stock_quantity: string }[];
+  sizes: { size: number; stock_quantity: string; measurements: MeasurementDraft[] }[];
   imageFiles: { file: File; previewUrl: string }[];
 };
 
@@ -80,7 +82,13 @@ export default function CreateProductWithVariantsForm({
       return {
         ...color,
         sizes: checked
-          ? [...color.sizes, { size: sizeId, stock_quantity: "0" }]
+          ? [...color.sizes, {
+              size: sizeId,
+              stock_quantity: "0",
+              measurements: (selectedCategory?.measurement_fields ?? []).map((item, fieldIndex) => ({
+                key: String(sizeId) + "-" + String(Date.now()) + "-" + String(fieldIndex), name: item.name, value: "", unit: item.unit,
+              })),
+            }]
           : color.sizes.filter(item => item.size !== sizeId),
       };
     }));
@@ -90,6 +98,33 @@ export default function CreateProductWithVariantsForm({
     setColors(current => current.map((color, index) => index !== colorIndex ? color : {
       ...color,
       sizes: color.sizes.map(item => item.size === sizeId ? { ...item, stock_quantity: stockQuantity } : item),
+    }));
+  }
+
+  function updateMeasurement(colorIndex: number, sizeId: number, key: string, patch: Partial<MeasurementDraft>) {
+    setColors(current => current.map((color, index) => index !== colorIndex ? color : {
+      ...color,
+      sizes: color.sizes.map(item => item.size !== sizeId ? item : {
+        ...item, measurements: item.measurements.map(row => row.key === key ? { ...row, ...patch } : row),
+      }),
+    }));
+  }
+
+  function addMeasurement(colorIndex: number, sizeId: number) {
+    setColors(current => current.map((color, index) => index !== colorIndex ? color : {
+      ...color,
+      sizes: color.sizes.map(item => item.size !== sizeId ? item : {
+        ...item, measurements: [...item.measurements, { key: "custom-" + sizeId + "-" + Date.now(), name: "", value: "", unit: "" }],
+      }),
+    }));
+  }
+
+  function removeMeasurement(colorIndex: number, sizeId: number, key: string) {
+    setColors(current => current.map((color, index) => index !== colorIndex ? color : {
+      ...color,
+      sizes: color.sizes.map(item => item.size !== sizeId ? item : {
+        ...item, measurements: item.measurements.filter(row => row.key !== key),
+      }),
     }));
   }
 
@@ -149,7 +184,11 @@ export default function CreateProductWithVariantsForm({
         colors: colors.map(color => ({
           name: color.name.trim(),
           hex_color: color.hex_color,
-          sizes: color.sizes.map(item => ({ size: item.size, stock_quantity: Number(item.stock_quantity) })),
+          sizes: color.sizes.map(item => ({
+            size: item.size,
+            stock_quantity: Number(item.stock_quantity),
+            measurements: item.measurements.filter(row => row.name.trim() && row.value.trim()).map(({ name, value, unit }) => ({ name: name.trim(), value: value.trim(), unit: unit.trim() })),
+          })),
         })),
       });
 
@@ -280,30 +319,30 @@ export default function CreateProductWithVariantsForm({
                 )}
                 {!selectedCategory ? <p className="text-xs text-muted-foreground">ابتدا دسته‌بندی محصول را انتخاب کنید تا سایزهای همان دسته‌بندی نمایش داده شوند.</p> :
                   categorySizes.length === 0 ? <p className="text-xs text-muted-foreground">برای این دسته‌بندی هنوز سایزی تعریف نشده است؛ از مدیریت دسته‌بندی‌ها سایزهای مجاز را انتخاب کنید.</p> :
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="space-y-2">
                     {categorySizes.map(size => {
                       const selectedSize = color.sizes.find(item => item.size === size.id);
-                      return <div key={size.id} className="rounded-lg border border-border p-3">
-                        <label className="flex items-center gap-2 text-sm">
+                      return <div key={size.id} className="w-full rounded-xl border border-border p-4">
+                        <label className="flex w-full cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
+                          <span>{size.label}</span>
                           <input type="checkbox" checked={Boolean(selectedSize)} onChange={event => toggleSize(index, size.id, event.target.checked)} />
-                          {size.label}
                         </label>
-                        {selectedSize && (
-                          <label className="mt-3 block text-xs text-muted-foreground">
-                            موجودی این سایز
-                            <input
-                              type="number"
-                              min="0"
-                              max="2147483647"
-                              step="1"
-                              required
-                              value={selectedSize.stock_quantity}
-                              onChange={event => updateSizeStock(index, size.id, event.target.value)}
-                              className={field}
-                              dir="ltr"
-                            />
+                        {selectedSize && <div className="mt-4 space-y-4 border-t border-border pt-4">
+                          <label className="block text-xs text-muted-foreground">موجودی این سایز
+                            <input type="number" min="0" max="2147483647" step="1" required value={selectedSize.stock_quantity}
+                              onChange={event => updateSizeStock(index, size.id, event.target.value)} className={field} dir="ltr" />
                           </label>
-                        )}
+                          {selectedSize.measurements.length > 0 && <div className="space-y-3">
+                            <h5 className="text-sm font-semibold">اندازه‌های این سایز</h5>
+                            {selectedSize.measurements.map(row => <div key={row.key} className="grid w-full gap-2 rounded-lg bg-muted/40 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,140px)_auto]">
+                              <label className="min-w-0 text-xs">نام اندازه<input value={row.name} onChange={event => updateMeasurement(index, size.id, row.key, { name: event.target.value })} className={field} placeholder="مثلاً دور کمر" /></label>
+                              <label className="min-w-0 text-xs">مقدار<input value={row.value} onChange={event => updateMeasurement(index, size.id, row.key, { value: event.target.value })} className={field} placeholder="مثلاً ۸۰ یا کش" /></label>
+                              <label className="min-w-0 text-xs">واحد (اختیاری)<input value={row.unit} onChange={event => updateMeasurement(index, size.id, row.key, { unit: event.target.value })} className={field} placeholder="سانتی‌متر" /></label>
+                              <div className="flex items-end"><button type="button" className={secondary} onClick={() => removeMeasurement(index, size.id, row.key)}>حذف</button></div>
+                            </div>)}
+                          </div>}
+                          <button type="button" className={secondary} onClick={() => addMeasurement(index, size.id)}>＋ افزودن اندازه</button>
+                        </div>}
                       </div>;
                     })}
                   </div>}

@@ -1,6 +1,6 @@
 import pytest
 
-from apps.catalog.models import Category, Collection, ColorVariant, Product, Size, VariantSize
+from apps.catalog.models import Category, Collection, ColorVariant, Product, Size, VariantSize, VariantSizeMeasurement
 from apps.inventory.models import InventoryAdjustment
 from tests.conftest import client_for
 
@@ -203,3 +203,40 @@ def test_bulk_product_creation_generates_product_and_color_slugs_for_staff(make_
     product = Product.objects.get(pk=payload["id"])
     assert product.slug == payload["slug"]
     assert len(set(product.color_variants.values_list("slug", flat=True))) == 2
+
+
+def test_bulk_product_creation_saves_measurements_for_each_exact_color_size(make_staff):
+    category = Category.objects.create(name="شلوار", slug="bulk-create-measurements-trousers")
+    size = Size.objects.create(code="measurement-m", label="M")
+    client = client_for(make_staff(*create_permissions()))
+
+    response = client.post(
+        "/api/admin/catalog/products/create-with-variants/",
+        {
+            "name": "شلوار با اندازه‌ها",
+            "slug": "admin-bulk-measurement-trousers",
+            "price": "650000",
+            "category": category.pk,
+            "colors": [{
+                "name": "مشکی",
+                "sizes": [{
+                    "size": size.pk,
+                    "stock_quantity": 2,
+                    "measurements": [
+                        {"name": "Waist", "value": "کش", "unit": ""},
+                        {"name": "Hip", "value": "98", "unit": "cm"},
+                        {"name": "Inseam", "value": ""},
+                    ],
+                }],
+            }],
+        },
+        content_type="application/json",
+    )
+
+    assert response.status_code == 201, response.content
+    variant_size = VariantSize.objects.get(variant__product__slug="admin-bulk-measurement-trousers")
+    rows = list(VariantSizeMeasurement.objects.filter(variant_size=variant_size).order_by("position"))
+    assert [(row.name, row.value, row.unit, row.position) for row in rows] == [
+        ("Waist", "کش", "", 0),
+        ("Hip", "98", "cm", 1),
+    ]
