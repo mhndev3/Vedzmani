@@ -60,8 +60,11 @@ export default function CreateProductWithVariantsForm({
   const [nextKey, setNextKey] = useState(2);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [customSizeLabel, setCustomSizeLabel] = useState("");
+  const [customSizes, setCustomSizes] = useState<Size[]>([]);
+  const [creatingSize, setCreatingSize] = useState(false);
   const selectedCategory = categories.find(item => item.id === Number(categoryId));
-  const categorySizes = selectedCategory ? sizes.filter(size => selectedCategory.sizes.includes(size.id)) : [];
+  const categorySizes = selectedCategory ? [...sizes, ...customSizes].filter(size => selectedCategory.sizes.includes(size.id) || customSizes.some(custom => custom.id === size.id)) : [];
   const totalInitialStock = colors.reduce(
     (total, color) => total + color.sizes.reduce((subtotal, item) => subtotal + (Number(item.stock_quantity) || 0), 0),
     0,
@@ -243,6 +246,33 @@ export default function CreateProductWithVariantsForm({
               </div>
               <div className="mt-4">
                 <p className="mb-2 text-sm font-medium">سایزهای این رنگ</p>
+                {selectedCategory && (
+                  <div className="mb-3 flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-border p-3">
+                    <label className="min-w-[160px] flex-1 text-xs">افزودن سایز دلخواه
+                      <input value={customSizeLabel} maxLength={40} onChange={event => setCustomSizeLabel(event.target.value)} className={field} placeholder="مثلاً 3XL یا ۴۶" />
+                    </label>
+                    <button type="button" className={secondary} disabled={creatingSize || !customSizeLabel.trim()} onClick={async () => {
+                      const label = customSizeLabel.trim();
+                      if (!label || !selectedCategory) return;
+                      if ([...sizes, ...customSizes].some(size => size.label.toLocaleLowerCase() === label.toLocaleLowerCase())) {
+                        setError("این سایز از قبل در فهرست وجود دارد.");
+                        return;
+                      }
+                      setCreatingSize(true);
+                      setError("");
+                      try {
+                        const created = await apiRequest<Size>("POST", "/api/admin/catalog/sizes/", { label, position: Math.max(-1, ...sizes.map(size => size.position), ...customSizes.map(size => size.position)) + 1 });
+                        await apiRequest("PATCH", `/api/admin/catalog/categories/${selectedCategory.id}/`, { size_ids: [...selectedCategory.sizes, created.id] });
+                        setCustomSizes(current => [...current, created]);
+                        setCustomSizeLabel("");
+                      } catch (e) {
+                        setError(errorMessage(e));
+                      } finally {
+                        setCreatingSize(false);
+                      }
+                    }}>{creatingSize ? "در حال افزودن…" : "＋ افزودن سایز"}</button>
+                  </div>
+                )}
                 {!selectedCategory ? <p className="text-xs text-muted-foreground">ابتدا دسته‌بندی محصول را انتخاب کنید تا سایزهای همان دسته‌بندی نمایش داده شوند.</p> :
                   categorySizes.length === 0 ? <p className="text-xs text-muted-foreground">برای این دسته‌بندی هنوز سایزی تعریف نشده است؛ از مدیریت دسته‌بندی‌ها سایزهای مجاز را انتخاب کنید.</p> :
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -326,7 +356,7 @@ export default function CreateProductWithVariantsForm({
       </section>
 
       {error && <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
-      <div className="mt-5 flex flex-wrap gap-2"><button disabled={saving} className={primary}>{saving ? "در حال ساخت محصول و ثبت موجودی…" : "ذخیره محصول"}</button></div>
+      <div className="mt-6 flex justify-center"><button disabled={saving} className={primary + " min-w-48 px-8 py-3.5 text-base"}>{saving ? "در حال ساخت محصول و ثبت موجودی…" : "ذخیره محصول"}</button></div>
     </form>
   );
 }
