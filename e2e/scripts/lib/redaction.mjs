@@ -292,12 +292,30 @@ function withoutIdValues(node) {
 }
 
 export function serializedProblems(text) {
-  let scanned = text;
+  // Values are independently checked by treeProblems after parsing. Scanning the compact
+  // serialized JSON as one string can join characters across JSON punctuation and report
+  // a token that does not exist in any individual value. Keep this independent pass focused
+  // on property names, which treeProblems intentionally does not interpret as values.
+  const keyProblems = [];
+  const visitKeys = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(visitKeys);
+      return;
+    }
+    if (node !== null && typeof node === "object") {
+      for (const [key, value] of Object.entries(node)) {
+        if (phoneProblems(key).length || longTokenProblems(key).length) {
+          keyProblems.push("sensitive-shaped property name");
+        }
+        visitKeys(value);
+      }
+    }
+  };
   try {
-    // Preserve Playwright IDs, but continue scanning every property name and other value.
-    scanned = JSON.stringify(withoutIdValues(JSON.parse(text)));
+    visitKeys(JSON.parse(text));
   } catch {
     // Invalid JSON must never bypass the serialized safety checks.
+    return [...phoneProblems(text), ...longTokenProblems(text)];
   }
-  return [...phoneProblems(scanned), ...longTokenProblems(scanned)];
+  return [...new Set(keyProblems)];
 }
