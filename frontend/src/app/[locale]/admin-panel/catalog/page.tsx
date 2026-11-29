@@ -633,6 +633,7 @@ export default function AdminCatalogPage() {
                   </div>
                 </div>
               </section>
+              <ProductMeasurementManager productId={selected.id} categoryId={selected.category} sizes={sizes} colors={selectedColors} variantSizes={variantSizes.filter((item) => selectedColors.some((color) => color.id === item.variant))} />
               <section className="rounded-2xl border border-border bg-card p-5">
                 <h3 className="font-bold">رنگ‌های محصول</h3>
                 <p className="mt-1 text-xs text-muted-foreground">برای هر رنگ یک کارت مستقل ساخته می‌شود؛ کد عددی کارت را سیستم خودکار اختصاص می‌دهد.</p>
