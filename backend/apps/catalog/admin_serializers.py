@@ -40,7 +40,7 @@ class CategoryAdminSerializer(serializers.ModelSerializer):
         model = Category
         fields = [
             "id", "name", "slug", "image", "image_url", "remove_image", "product_fields",
-            "sizes", "size_ids", "is_active", "position", "is_homepage_featured", "homepage_position", "created_at", "updated_at",
+            "sizes", "size_ids", "measurement_fields", "is_active", "position", "is_homepage_featured", "homepage_position", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "image_url", "created_at", "updated_at"]
 
@@ -86,6 +86,20 @@ class CategoryAdminSerializer(serializers.ModelSerializer):
 
     def validate_product_fields(self, value):
         return validate_product_field_schema(value)
+
+    def validate_measurement_fields(self, value):
+        if not isinstance(value, list) or len(value) > 30:
+            raise serializers.ValidationError("قالب اندازه‌گیری باید فهرستی با حداکثر ۳۰ مورد باشد.")
+        cleaned = []
+        for index, item in enumerate(value):
+            if not isinstance(item, dict):
+                raise serializers.ValidationError({index: "هر اندازه باید نام و واحد داشته باشد."})
+            name = str(item.get("name", "")).strip()
+            unit = str(item.get("unit", "")).strip()
+            if not name or len(name) > 80 or len(unit) > 30:
+                raise serializers.ValidationError({index: "نام اندازه الزامی و حداکثر ۸۰ نویسه است؛ واحد حداکثر ۳۰ نویسه."})
+            cleaned.append({"name": name, "unit": unit})
+        return cleaned
 
     def validate_image(self, value):
         if value.size <= 0 or value.size > 8 * 1024 * 1024:

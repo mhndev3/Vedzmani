@@ -1168,3 +1168,54 @@ def test_existing_color_and_variant_size_associations_cannot_be_reassigned(make_
     assert row.variant_id == original_variant.pk
     assert row.size_id != other_size.pk
     assert row.stock_quantity == 7
+
+
+def test_category_measurement_templates_are_editable_and_category_scoped(make_staff):
+    upper = Category.objects.create(name="دورس", slug="template-sweatshirt")
+    footwear = Category.objects.create(name="کتونی", slug="template-sneakers")
+    client = client_for(make_staff("catalog.view_category", "catalog.change_category"))
+
+    saved = client.patch(
+        f"/api/admin/catalog/categories/{upper.pk}/",
+        {"measurement_fields": [
+            {"name": "Shoulder", "unit": "سانتی‌متر"},
+            {"name": "Chest", "unit": "سانتی‌متر"},
+        ]},
+        content_type="application/json",
+    )
+    assert saved.status_code == 200, saved.content
+    assert saved.json()["measurement_fields"] == [
+        {"name": "Shoulder", "unit": "سانتی‌متر"},
+        {"name": "Chest", "unit": "سانتی‌متر"},
+    ]
+    assert client.get(f"/api/admin/catalog/categories/{footwear.pk}/").json()["measurement_fields"] == []
+
+    invalid = client.patch(
+        f"/api/admin/catalog/categories/{upper.pk}/",
+        {"measurement_fields": [{"name": "", "unit": "cm"}]},
+        content_type="application/json",
+    )
+    assert invalid.status_code == 400
+    upper.refresh_from_db()
+    assert upper.measurement_fields[0]["name"] == "Shoulder"
+
+
+def test_measurement_rows_can_be_deleted_without_delete_model_permission(make_staff, make_variant_size):
+    row = make_variant_size()
+    shared = ProductSizeMeasurement.objects.create(
+        product=row.variant.product, size=row.size, name="دور سینه", value="96", unit="cm", position=0
+    )
+    specific = VariantSizeMeasurement.objects.create(
+        variant_size=row, name="قد لباس", value="65", unit="cm", position=0
+    )
+    client = client_for(make_staff(
+        "catalog.view_productsizemeasurement", "catalog.change_productsizemeasurement",
+        "catalog.view_variantsizemeasurement", "catalog.change_variantsizemeasurement",
+    ))
+
+    shared_deleted = client.delete(f"/api/admin/catalog/product-measurements/{shared.pk}/")
+    specific_deleted = client.delete(f"/api/admin/catalog/variant-size-measurements/{specific.pk}/")
+    assert shared_deleted.status_code == 204
+    assert specific_deleted.status_code == 204
+    assert not ProductSizeMeasurement.objects.filter(pk=shared.pk).exists()
+    assert not VariantSizeMeasurement.objects.filter(pk=specific.pk).exists()
