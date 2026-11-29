@@ -61,10 +61,10 @@ export default function CreateProductWithVariantsForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [customSizeLabel, setCustomSizeLabel] = useState("");
-  const [customSizes, setCustomSizes] = useState<Size[]>([]);
+  const [customSizes, setCustomSizes] = useState<(Size & { categoryId: number })[]>([]);
   const [creatingSize, setCreatingSize] = useState(false);
   const selectedCategory = categories.find(item => item.id === Number(categoryId));
-  const categorySizes = selectedCategory ? [...sizes, ...customSizes].filter(size => selectedCategory.sizes.includes(size.id) || customSizes.some(custom => custom.id === size.id)) : [];
+  const categorySizes = selectedCategory ? [...sizes, ...customSizes].filter(size => selectedCategory.sizes.includes(size.id) || customSizes.some(custom => custom.id === size.id && custom.categoryId === selectedCategory.id)) : [];
   const totalInitialStock = colors.reduce(
     (total, color) => total + color.sizes.reduce((subtotal, item) => subtotal + (Number(item.stock_quantity) || 0), 0),
     0,
@@ -268,7 +268,7 @@ export default function CreateProductWithVariantsForm({
                       try {
                         const created = await apiRequest<Size>("POST", "/api/admin/catalog/sizes/", { label, position: Math.max(-1, ...sizes.map(size => size.position), ...customSizes.map(size => size.position)) + 1 });
                         await apiRequest("PATCH", `/api/admin/catalog/categories/${selectedCategory.id}/`, { size_ids: [...selectedCategory.sizes, created.id] });
-                        setCustomSizes(current => [...current, created]);
+                        setCustomSizes(current => [...current, { ...created, categoryId: selectedCategory.id }]);
                         setCustomSizeLabel("");
                       } catch (e) {
                         setError(errorMessage(e));
