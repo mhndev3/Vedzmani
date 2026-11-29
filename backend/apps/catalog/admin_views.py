@@ -222,7 +222,7 @@ class VariantSizeAdminViewSet(StaffModelPermissionViewSet):
     serializer_class = VariantSizeAdminSerializer
 
 
-class ProductSizeMeasurementAdminViewSet(StaffModelPermissionViewSet):
+class ProductSizeMeasurementAdminViewSet(mixins.DestroyModelMixin, StaffModelPermissionViewSet):
     queryset = ProductSizeMeasurement.objects.select_related("product", "size")
     serializer_class = ProductSizeMeasurementAdminSerializer
     permission_classes = [MeasurementReorderPermissions]
@@ -253,7 +253,7 @@ class VariantSizeDescriptionAdminViewSet(StaffModelPermissionViewSet):
     serializer_class = VariantSizeDescriptionAdminSerializer
 
 
-class VariantSizeMeasurementAdminViewSet(StaffModelPermissionViewSet):
+class VariantSizeMeasurementAdminViewSet(mixins.DestroyModelMixin, StaffModelPermissionViewSet):
     queryset = VariantSizeMeasurement.objects.select_related("variant_size__variant__product", "variant_size__size")
     serializer_class = VariantSizeMeasurementAdminSerializer
     permission_classes = [MeasurementReorderPermissions]
