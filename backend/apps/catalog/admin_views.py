@@ -67,10 +67,10 @@ class StaffDjangoModelPermissions(DjangoModelPermissions):
 
 
 class MeasurementReorderPermissions(StaffDjangoModelPermissions):
-    """Custom POST reorder actions mutate existing rows, so they require change, not add permission."""
+    """Reorder and individual measurement deletion require change permission."""
 
     def has_permission(self, request, view):
-        if getattr(view, "action", None) != "reorder":
+        if getattr(view, "action", None) not in {"reorder", "destroy"}:
             return super().has_permission(request, view)
         user = request.user
         queryset = getattr(view, "queryset", None)
