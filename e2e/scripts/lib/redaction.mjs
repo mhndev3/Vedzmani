@@ -268,8 +268,11 @@ export function treeProblems(node, key = "", sensitive = false) {
       treeProblems(v, k, sensitive || isSensitiveKey(k) || (pair && k === "value")),
     );
   }
+  // Playwright's string-valued "id" fields are test hashes, never user credentials.
+  // Exempt them before inherited sensitive-key handling as well as from text scanning.
+  if (typeof node === "string" && key === "id") return [];
   if (sensitive) return node === REDACTED ? [] : [`unredacted ${keyLabel(key)} property`];
-  if (typeof node === "string") return key === "id" ? [] : textProblems(node);
+  if (typeof node === "string") return textProblems(node);
   return [];
 }
 
