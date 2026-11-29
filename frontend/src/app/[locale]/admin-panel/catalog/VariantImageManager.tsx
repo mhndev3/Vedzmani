@@ -250,6 +250,9 @@ export default function VariantImageManager({
               const staged = entry.staged;
               return (
                 <article key={entry.token} className="overflow-hidden rounded-xl border border-border">
+                  <div className="flex items-center justify-center border-b border-border bg-muted/40 py-1.5">
+                    <span className="text-xs font-bold tabular-nums">{(index + 1).toLocaleString("fa-IR")}</span>
+                  </div>
                   <div className="relative aspect-[4/5] bg-muted">
                     {image ? <Image src={image.url} alt={image.alt_text || "تصویر محصول"} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" unoptimized /> :
                       staged ? <img src={staged.preview_url} alt={staged.alt_text || "پیش‌نمایش تصویر جدید"} className="h-full w-full object-cover" /> : null}
@@ -258,11 +261,11 @@ export default function VariantImageManager({
                   </div>
                   <div className="space-y-2 p-2">
                     <p className="truncate text-[11px] text-muted-foreground">{image ? `${image.width} × ${image.height}` : staged?.file.name}</p>
-                    <div className="flex flex-wrap gap-1">
-                      <button type="button" className={buttonClass} disabled={index === 0} onClick={() => void move(index, -1)}>← جابه‌جایی</button>
-                      <button type="button" className={buttonClass} disabled={index === entries.length - 1} onClick={() => void move(index, 1)}>→</button>
-                      {image ? <button type="button" className={buttonClass}  onClick={() => toggleDeactivate(image)}>خارج‌کردن</button> :
-                        staged ? <button type="button" className={buttonClass} onClick={() => removeStaged(staged)}>حذف پیش‌نویس</button> : null}
+                    <div className="flex items-center justify-center gap-2">
+                      <button type="button" aria-label="انتقال تصویر به جایگاه قبلی" title="انتقال به چپ" className={buttonClass} disabled={index === 0} onClick={() => void move(index, -1)}>←</button>
+                      <button type="button" aria-label="انتقال تصویر به جایگاه بعدی" title="انتقال به راست" className={buttonClass} disabled={index === entries.length - 1} onClick={() => void move(index, 1)}>→</button>
+                      {image ? <button type="button" className={buttonClass} onClick={() => toggleDeactivate(image)}>حذف</button> :
+                        staged ? <button type="button" className={buttonClass} onClick={() => removeStaged(staged)}>حذف</button> : null}
                     </div>
                   </div>
                 </article>
