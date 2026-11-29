@@ -322,7 +322,8 @@ export default function ProductMeasurementManager({
                 <div className="flex items-end gap-1">
                   <button type="button" aria-label={`انتقال ${item.name} به بالا`} title="انتقال به بالا" disabled={saving || index === 0} className={secondaryClass} onClick={() => void moveSharedMeasurement(size.id, index, -1)}>↑</button>
                   <button type="button" aria-label={`انتقال ${item.name} به پایین`} title="انتقال به پایین" disabled={saving || index === rows.length - 1} className={secondaryClass} onClick={() => void moveSharedMeasurement(size.id, index, 1)}>↓</button>
-                  <button type="button" disabled={saving} className={secondaryClass} onClick={() => void saveShared(item)}>ذخیره</button>\n                  <button type="button" disabled={saving} className={secondaryClass} onClick={() => void deleteSharedMeasurement(item)}>حذف</button>
+                  <button type="button" disabled={saving} className={secondaryClass} onClick={() => void saveShared(item)}>ذخیره</button>
+                  <button type="button" disabled={saving} className={secondaryClass} onClick={() => void deleteSharedMeasurement(item)}>حذف</button>
                 </div>
               </div>)}
               {rows.length === 0 && <p className="text-xs text-muted-foreground">هنوز اندازه مشترکی برای این سایز ثبت نشده است.</p>}
