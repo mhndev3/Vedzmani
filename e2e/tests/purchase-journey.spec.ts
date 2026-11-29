@@ -43,7 +43,7 @@ test.describe("purchase journey (needs E2E_OTP_LOG_COMMAND)", () => {
     await expect(page).toHaveURL(/sign-in/);
     const phone = `0912${String(Date.now() % 1_000_000).padStart(6, "0")}7`;
     await page.getByLabel("شماره موبایل").fill(phone);
-    await page.getByRole("button", { name: "دریافت کد تأیید" }).click();
+    await page.getByRole("button", { name: "ادامه" }).click();
     await expect(page.getByLabel("کد تأیید پیامکی")).toBeVisible();
     await page.getByLabel("کد تأیید").fill(await readOtp(`+98${phone.slice(1)}`));
     await page.getByRole("button", { name: "تأیید شماره و ادامه" }).click();

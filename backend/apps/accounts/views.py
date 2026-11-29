@@ -64,12 +64,22 @@ class PasswordLoginView(CSRFProtectedAPIView):
         data = serializer.validated_data
         enforce_password_login(get_client_ip(request), data["phone"])
         if not data.get("password"):
-            # Let the storefront choose the correct next step without sending an OTP to staff.
-            # The phone number alone never creates a session or grants staff access.
-            is_staff = User.objects.filter(
-                phone=data["phone"], is_active=True, is_staff=True
-            ).exists()
-            return Response({"requires_password": is_staff, "requires_otp": not is_staff})
+            # Identify the next step from the account's password state. This endpoint is rate-limited
+            # by phone and IP; the phone number alone never creates a session.
+            account = User.objects.filter(phone=data["phone"]).first()
+            requires_password = bool(account and (account.is_staff or account.has_usable_password()))
+            if requires_password:
+                return Response({"requires_password": True, "requires_otp": False})
+            otp_purpose = (
+                OTPChallenge.Purpose.PASSWORD_RESET
+                if account is not None
+                else OTPChallenge.Purpose.SIGNUP
+            )
+            return Response({
+                "requires_password": False,
+                "requires_otp": True,
+                "otp_purpose": otp_purpose,
+            })
 
         user = authenticate(request._request, phone=data["phone"], password=data["password"])
         if user is None or not user.is_active:
@@ -78,21 +88,16 @@ class PasswordLoginView(CSRFProtectedAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Staff authenticate directly with their password in the storefront. The session is
-        # rotated by Django login(), and no OTP is issued or accepted as an admin factor.
+        # A returning customer with a valid password signs in directly. OTP remains mandatory
+        # for new registrations and password recovery, but is no longer a second login factor.
+        logout(request._request)
+        login(request._request, user, backend=BACKEND)
         if user.is_staff:
-            logout(request._request)
-            login(request._request, user, backend=BACKEND)
             # Staff sessions must survive browser restarts so navigation never drops admin mode.
-            # Use the same bounded lifetime as an explicit customer remember-me session.
             request._request.session.set_expiry(settings.AUTH_REMEMBER_ME_SECONDS)
-            return Response({"user": CurrentUserSerializer(user).data, "is_staff": True})
-
-        logout(request._request)  # discard any prior customer session before the second factor
-        services.request_otp(phone=data["phone"], purpose=OTPChallenge.Purpose.LOGIN, ip=get_client_ip(request))
-        request._request.session[PENDING_PASSWORD_LOGIN] = data["phone"]
-        request._request.session.set_expiry(settings.OTP_TTL_SECONDS)
-        return Response({"detail": "OTP request accepted."}, status=status.HTTP_202_ACCEPTED)
+        else:
+            request._request.session.set_expiry(0)
+        return Response({"user": CurrentUserSerializer(user).data, "is_staff": user.is_staff})
 
 
 class SetPasswordView(CSRFProtectedAPIView):

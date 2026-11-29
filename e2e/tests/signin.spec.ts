@@ -23,7 +23,7 @@ async function readOtp(local: string): Promise<string> {
 
 const phoneInput = (page: Page) => page.getByLabel("شماره موبایل");
 const codeInput = (page: Page) => page.getByLabel("کد تأیید پیامکی");
-const sendButton = (page: Page) => page.getByRole("button", { name: "دریافت کد تأیید" });
+const sendButton = (page: Page) => page.getByRole("button", { name: "ادامه" });
 const verifyButton = (page: Page) => page.getByRole("button", { name: "تأیید شماره و ادامه" });
 const alertBox = (page: Page) => page.locator('form [role="alert"]');
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) => (route: Route) =>
@@ -47,7 +47,7 @@ async function toCodeStepMocked(page: Page, phone = "09120000001") {
 test.describe("ورود با شماره موبایل", () => {
   test.beforeEach(async ({ page }) => {
     await page.route("**/api/auth/password/login/", (route) =>
-      route.fulfill({ status: 200, json: { requires_password: false, requires_otp: true } }),
+      route.fulfill({ status: 200, json: { requires_password: false, requires_otp: true, otp_purpose: "signup" } }),
     );
   });
   test("صفحه فارسی و راست‌چین است و ارسال فرم خالی اعتبارسنجی می‌شود", async ({ page }) => {
@@ -60,13 +60,18 @@ test.describe("ورود با شماره موبایل", () => {
     await expect(phoneInput(page)).toBeFocused();
   });
 
-  test("ثبت‌نام حالت پیش‌فرض است و فرم ورود رمز عبور را نمایش می‌دهد", async ({ page }) => {
+  test("شماره حساب موجود مستقیماً فرم رمز را نمایش می‌دهد", async ({ page }) => {
+    await page.route("**/api/auth/password/login/", (route) =>
+      route.fulfill({ status: 200, json: { requires_password: true, requires_otp: false } }),
+    );
     await page.goto("/fa/sign-in");
     await expect(page.getByRole("heading", { name: "حساب کاربری ودزمانی", level: 1 })).toBeVisible();
-    await page.getByRole("button", { name: "ورود به حساب" }).click();
+    await phoneInput(page).fill("09120000011");
+    await sendButton(page).click();
     const password = page.getByLabel("رمز عبور");
     await expect(password).toBeVisible();
     await expect(password).toHaveAttribute("type", "password");
+    await expect(page.getByText("قبلاً حساب ساخته‌اید؟")).toHaveCount(0);
     const showPassword = page.getByRole("button", { name: "نمایش رمز" });
     await expect(showPassword.locator("svg")).toBeVisible();
     const inputBox = await password.boundingBox();
@@ -82,6 +87,54 @@ test.describe("ورود با شماره موبایل", () => {
     await expect(password).toHaveAttribute("type", "password");
   });
 
+  test("ورود مشتری دارای رمز بدون درخواست پیامک انجام می‌شود", async ({ page }) => {
+    let authenticated = false;
+    await page.route("**/api/auth/me/", (route) =>
+      authenticated
+        ? route.fulfill({ status: 200, json: { id: 11, phone: "+989120000012", is_staff: false } })
+        : route.fulfill({ status: 401, json: err("not_authenticated") }),
+    );
+    await page.route("**/api/auth/profile/", (route) =>
+      route.fulfill({ status: 200, json: { is_complete: true } }),
+    );
+    await page.route("**/api/auth/password/login/", (route) => {
+      const body = route.request().postDataJSON() as { phone: string; password?: string };
+      if (!body.password) {
+        return route.fulfill({ status: 200, json: { requires_password: true, requires_otp: false } });
+      }
+      authenticated = true;
+      return route.fulfill({
+        status: 200,
+        json: { user: { id: 11, phone: "+989120000012", is_staff: false }, is_staff: false },
+      });
+    });
+    await page.goto("/fa/sign-in?next=%2Ffa%2Fcheckout");
+    await phoneInput(page).fill("09120000012");
+    await sendButton(page).click();
+    await page.getByLabel("رمز عبور").fill("secret6");
+    await page.getByRole("button", { name: "ورود به حساب کاربری" }).click();
+    await expect(page).toHaveURL(/\/fa\/checkout$/);
+  });
+
+  test("فراموشی رمز از همان فرم به تأیید پیامکی بازیابی می‌رود", async ({ page }) => {
+    await page.route("**/api/auth/password/login/", (route) =>
+      route.fulfill({ status: 200, json: { requires_password: true, requires_otp: false } }),
+    );
+    let requestedPurpose = "";
+    await page.route("**/api/auth/otp/request/", (route) => {
+      requestedPurpose = (route.request().postDataJSON() as { purpose: string }).purpose;
+      return route.fulfill({ status: 202, json: { detail: "OTP request accepted." } });
+    });
+    await page.goto("/fa/sign-in");
+    await phoneInput(page).fill("09120000013");
+    await sendButton(page).click();
+    await page.getByRole("button", { name: "رمز عبور را فراموش کرده‌اید؟" }).click();
+    await phoneInput(page).fill("09120000013");
+    await sendButton(page).click();
+    await expect(codeInput(page)).toBeVisible();
+    expect(requestedPurpose).toBe("password_reset");
+  });
+
   test("هنگام ارسال کد، دکمه وضعیت انتظار را واضح نشان می‌دهد", async ({ page }) => {
     let releaseRequest!: () => void;
     const requestGate = new Promise<void>((resolve) => { releaseRequest = resolve; });
@@ -94,7 +147,7 @@ test.describe("ورود با شماره موبایل", () => {
     const submit = sendButton(page);
     await submit.click();
     const loading = page.getByTestId("auth-send-code");
-    await expect(loading).toHaveAttribute("aria-label", "در حال ارسال...");
+    await expect(loading).toHaveAttribute("aria-label", "در حال بررسی...");
     await expect(loading).toBeDisabled();
     releaseRequest();
     await expect(codeInput(page)).toBeVisible();

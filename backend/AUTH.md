@@ -1,4 +1,4 @@
-# Auth API (phone + OTP, Django session authentication)
+# Auth API (phone + password/OTP, Django session authentication)
 
 Base path: `/api/auth/`. JSON in/out. Session cookie `sessionid` (HttpOnly, SameSite=Lax,
 Secure in production). **No tokens in localStorage.** CSRF is enforced on every POST.
@@ -11,9 +11,9 @@ Secure in production). **No tokens in localStorage.** CSRF is enforced on every 
 ## Endpoints
 | Method | Path | Auth | Success |
 |---|---|---|---|
-| POST | `/password/login/` `{phone}` or `{phone, password}` | public | Phone-only discovery returns `requires_password` for active staff and `requires_otp` for customers, without creating a session or sending SMS. With a password: Staff gets `200 {user, is_staff: true}` + session, no OTP. Customers get `202` and a login OTP; no session until OTP verify |
+| POST | `/password/login/` `{phone}` or `{phone, password}` | public | Phone-only discovery returns `requires_password` for accounts with a usable password and all staff accounts, otherwise `requires_otp` plus `otp_purpose=signup` (new phone) or `password_reset` (existing account without a password). With a password, customers and staff get `200 {user, is_staff}` + session; no login OTP |
 | POST | `/otp/request/` `{phone, purpose: signup\|password_reset}` | public | `202` (same response for eligible/ineligible phones) |
-| POST | `/otp/verify/` `{phone, purpose, code, remember_me?}` | public | `200 {user, is_new_user}` + session cookie; login purpose requires a preceding successful password login |
+| POST | `/otp/verify/` `{phone, purpose, code, remember_me?}` | public | `200 {user, is_new_user}` + session cookie; storefront registration and recovery use `signup` and `password_reset` purposes |
 | GET | `/me/` | session | `200 {id, phone, is_staff}`; `401` if anonymous |
 | POST | `/logout/` | session | `204`; deletes the server-side session (idempotent) |
 
@@ -67,8 +67,8 @@ stored as `+989XXXXXXXXX` (`apps/accounts/phone.py` is the only normalizer).
 Verified against the code and isolated tests (disposable PostgreSQL, in-memory cache, mocked delivery). Nothing here
 was verified against a real SMS provider or a production environment.
 
-**Mechanism:** phone + OTP, Django DB-backed session auth, CSRF enforced on every POST (auth POSTs re-apply
-`csrf_protect`; other endpoints use `SessionAuthentication401`). No tokens, no passwords for customers.
+**Mechanism:** phone + password for returning customers, and phone + OTP for registration and password recovery; Django DB-backed session auth, CSRF enforced on every POST (auth POSTs re-apply
+`csrf_protect`; other endpoints use `SessionAuthentication401`). No tokens or browser-stored credentials.
 
 **Admin gate:** an OTP-established session is flagged (`OTP_SESSION_FLAG`) and refused by `/admin/` (see `ADMIN.md`).
 Before this change an OTP-only session for any `is_staff` phone opened the admin, bypassing the staff password.
@@ -94,9 +94,10 @@ code. A new code resets the attempt counter, so guessing is bounded by 5 x 5 = *
 regardless of the number of IPs. Side effect: anyone can use up a victim's 5 code requests per hour (no way around
 this without per-account identity).
 
-**Privacy:** request answers are identical for known/unknown phones; a wrong code answers `otp_invalid` for known,
+**Privacy:** OTP request answers are identical for eligible/ineligible phones; a wrong code answers `otp_invalid` for known,
 unknown and never-requested phones alike; `account_disabled` is only returned after a correct code; errors never echo
-the phone or code.
+the phone or code. The password-first discovery endpoint intentionally distinguishes accounts with a usable password
+from new/passwordless accounts so the storefront can choose the requested flow; it is rate-limited by phone and IP.
 
 **Rate-limit store down (Redis):** OTP request and verify fail closed (HTTP 5xx, nothing created or sent, no login,
 no internals in the body). Sessions and OTP state stay in PostgreSQL.
@@ -163,7 +164,8 @@ container shows the Cloudflare ranges; (2) the Nginx access log shows real clien
   production compose with `config.settings.prod` exists only on unmerged infra branches.
 
 ## Customer password authentication and OTP purposes
-- `POST /password/login/` validates phone + password, invalidates any prior customer session, and sends a purpose=`login` OTP. It returns `202`; `/me/` remains `401` until the code is verified. The login OTP endpoint cannot be requested directly: verification also requires a server-side pending marker created only after successful password authentication.
-- `POST /otp/request/` accepts purpose `signup` or `password_reset`; `/otp/verify/` accepts `signup`, `password_reset`, or `login`. Signup codes create only previously absent accounts; reset codes apply only to existing accounts. Ineligible requests return the same `202` response and do not send a message, avoiding account enumeration.
-- Login, registration, and password recovery use the provider-approved shared template (bodyId 591009) with the backend-generated OTP as its sole argument.
-- `POST /password/set/` accepts `{password}` only after signup or password-reset verification, not after ordinary login OTP. Passwords must be at least 10 characters and pass Django's configured password validators. Password login is rate-limited to 10 attempts per normalized phone and 30 per client IP in a 10-minute window.
+- `POST /password/login/` with only a phone number selects the next step: accounts with an existing password receive a password prompt; a new phone receives a `signup` OTP; an existing account without a password receives a `password_reset` OTP. This lookup is rate-limited by normalized phone and client IP.
+- A successful customer password login creates a session directly and does not send an OTP. Staff password login remains direct and keeps its bounded persistent session.
+- `POST /otp/request/` accepts purpose `signup` or `password_reset`; `/otp/verify/` accepts `signup` or `password_reset` for the storefront flow. Signup codes create only previously absent accounts; reset codes apply only to existing non-staff accounts. Ineligible requests return the same `202` response and do not send a message.
+- Registration and password recovery use the provider-approved shared template (bodyId 591009) with the backend-generated OTP as its sole argument.
+- `POST /password/set/` accepts `{password}` only after signup or password-reset verification. Passwords must be at least 6 characters and have no application-defined maximum length. Password login is rate-limited to 10 attempts per normalized phone and 30 per client IP in a 10-minute window.

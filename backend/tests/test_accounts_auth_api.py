@@ -100,15 +100,15 @@ def test_inactive_user_cannot_authenticate(api):
     assert api.get("/api/auth/me/").status_code == 401
 
 
-def test_password_login_authenticates_phone_and_password(api):
+def test_customer_password_login_creates_session_without_sms(api):
     user = User.objects.create_user(PHONE, password="Secure-Vedzmani-2026!")
     response = api.post("/api/auth/password/login/", {"phone": PHONE, "password": "Secure-Vedzmani-2026!"})
-    assert response.status_code == 202
-    assert api.get("/api/auth/me/").status_code == 401
-    verified = api.verify(api.last_code(), purpose="login")
-    assert verified.status_code == 200
-    assert verified.json()["user"]["id"] == user.pk
+    assert response.status_code == 200
+    assert response.json()["user"]["id"] == user.pk
+    assert response.json()["is_staff"] is False
     assert api.get("/api/auth/me/").status_code == 200
+    assert api.client.session.get_expire_at_browser_close() is True
+    assert not InMemoryDelivery.outbox
 
 
 def test_password_login_rejects_wrong_password(api):
@@ -127,12 +127,32 @@ def test_customer_can_set_password_only_after_otp_verification(api):
     second_set = api.post("/api/auth/password/set/", {"password": "Another-Secure-Password-2026!"})
     assert second_set.status_code == 403
     api.post("/api/auth/logout/")
-    cache.clear()  # the signup OTP cooldown is shared with later login OTP requests
+    sent_before_password_login = len(InMemoryDelivery.outbox)
+    cache.clear()
     login_response = api.post("/api/auth/password/login/", {"phone": PHONE, "password": "Secure-Vedzmani-2026!"})
-    assert login_response.status_code == 202
-    assert api.get("/api/auth/me/").status_code == 401
-    assert api.verify(api.last_code(), purpose="login").status_code == 200
+    assert login_response.status_code == 200
+    assert api.get("/api/auth/me/").status_code == 200
+    assert len(InMemoryDelivery.outbox) == sent_before_password_login
 
+
+
+
+def test_password_accepts_exactly_six_characters(api):
+    api.login(PHONE)
+    assert api.post("/api/auth/password/set/", {"password": "12345"}).status_code == 400
+    accepted = api.post("/api/auth/password/set/", {"password": "123456"})
+    assert accepted.status_code == 200
+
+
+def test_password_has_no_application_defined_maximum(api):
+    api.login(PHONE)
+    long_password = "A" * 200
+    created = api.post("/api/auth/password/set/", {"password": long_password})
+    assert created.status_code == 200
+    api.post("/api/auth/logout/")
+    signed_in = api.post("/api/auth/password/login/", {"phone": PHONE, "password": long_password})
+    assert signed_in.status_code == 200
+    assert api.get("/api/auth/me/").status_code == 200
 
 def test_password_setup_requires_otp_authenticated_session(api):
     user = User.objects.create_user(PHONE)
@@ -153,15 +173,16 @@ def test_password_login_is_rate_limited(api):
 
 
 
-def test_password_login_otp_does_not_allow_password_change(api):
+def test_password_login_does_not_allow_password_change_without_reset_otp(api):
     user = User.objects.create_user(PHONE, password="Secure-Vedzmani-2026!")
     response = api.post("/api/auth/password/login/", {"phone": PHONE, "password": "Secure-Vedzmani-2026!"})
-    assert response.status_code == 202
-    assert api.get("/api/auth/me/").status_code == 401
-    assert api.verify(api.last_code(), purpose="login").status_code == 200
+    assert response.status_code == 200
+    assert api.get("/api/auth/me/").status_code == 200
     denied = api.post("/api/auth/password/set/", {"password": "Another-Secure-Password-2026!"})
     assert denied.status_code == 403
+    assert denied.json()["error"]["code"] == "otp_verification_required"
     assert user.check_password("Secure-Vedzmani-2026!")
+    assert not InMemoryDelivery.outbox
 
 
 def test_signup_request_for_existing_phone_does_not_send_or_authenticate(api):

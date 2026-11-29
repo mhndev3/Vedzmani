@@ -117,11 +117,35 @@ def test_staff_phone_only_discovery_requests_password_without_otp(api, superuser
     assert not InMemoryDelivery.outbox
 
 
-def test_customer_phone_only_discovery_keeps_otp_flow(api):
+def test_new_phone_only_discovery_selects_signup_otp(api):
     phone = new_phone()
     response = api.post("/api/auth/password/login/", {"phone": phone})
     assert response.status_code == 200
-    assert response.json() == {"requires_password": False, "requires_otp": True}
+    assert response.json() == {
+        "requires_password": False, "requires_otp": True, "otp_purpose": "signup"
+    }
+    assert api.get("/api/auth/me/").status_code == 401
+    assert not InMemoryDelivery.outbox
+
+
+def test_existing_customer_with_password_is_sent_to_password_login(api):
+    phone = new_phone()
+    User.objects.create_user(phone, password="Secure-Vedzmani-2026!")
+    response = api.post("/api/auth/password/login/", {"phone": phone})
+    assert response.status_code == 200
+    assert response.json() == {"requires_password": True, "requires_otp": False}
+    assert api.get("/api/auth/me/").status_code == 401
+    assert not InMemoryDelivery.outbox
+
+
+def test_existing_customer_without_password_gets_password_reset_otp(api):
+    phone = new_phone()
+    User.objects.create_user(phone)
+    response = api.post("/api/auth/password/login/", {"phone": phone})
+    assert response.status_code == 200
+    assert response.json() == {
+        "requires_password": False, "requires_otp": True, "otp_purpose": "password_reset"
+    }
     assert api.get("/api/auth/me/").status_code == 401
     assert not InMemoryDelivery.outbox
 

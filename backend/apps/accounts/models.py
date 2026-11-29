@@ -21,7 +21,7 @@ class UserManager(BaseUserManager):
         if password:
             user.set_password(password)
         else:
-            user.set_unusable_password()  # customers authenticate by OTP only
+            user.set_unusable_password()  # signup/reset OTP is required before the first password is set
         user.save(using=self._db)
         return user
 
