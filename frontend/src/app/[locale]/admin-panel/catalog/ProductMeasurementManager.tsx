@@ -334,8 +334,8 @@ export default function ProductMeasurementManager({
               <form onSubmit={addShared} className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
                 <input type="hidden" name="size" value={size.id} />
                 <label className="text-xs">عنوان اندازه<input required className={inputClass} value={sharedDrafts[size.id]?.name ?? ""} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: e.target.value, value: old[size.id]?.value ?? "", unit: old[size.id]?.unit ?? "" } }))} placeholder="مثلاً دور سینه" /></label>
-                <label className="text-xs">مقدار<input required className={inputClass} value={sharedDrafts[size.id]?.value ?? ""} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: old[size.id]?.name ?? "", value: e.target.value, unit: old[size.id]?.unit ?? "سانتی‌متر" } }))} placeholder="مثلاً ۹۶" /></label>
-                <label className="text-xs">واحد<input className={inputClass} value={sharedDrafts[size.id]?.unit ?? "سانتی‌متر"} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: old[size.id]?.name ?? "", value: old[size.id]?.value ?? "", unit: e.target.value } }))} /></label>
+                <label className="text-xs">مقدار<input required className={inputClass} value={sharedDrafts[size.id]?.value ?? ""} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: old[size.id]?.name ?? "", value: e.target.value, unit: old[size.id]?.unit ?? "" } }))} placeholder="مثلاً ۹۶" /></label>
+                <label className="text-xs">واحد<input className={inputClass} value={sharedDrafts[size.id]?.unit ?? ""} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: old[size.id]?.name ?? "", value: old[size.id]?.value ?? "", unit: e.target.value } }))} /></label>
                 <div className="flex items-end"><button disabled={saving || !sharedDrafts[size.id]?.name.trim() || !sharedDrafts[size.id]?.value.trim()} className={buttonClass}>افزودن</button></div>
               </form>
             </div>
@@ -366,7 +366,7 @@ export default function ProductMeasurementManager({
                 <form onSubmit={(e) => void addVariantMeasurement(e, variantSize)} className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
                   <input className={inputClass} value={newVariantName[variantSize.id] ?? ""} onChange={(e) => setNewVariantName((old) => ({ ...old, [variantSize.id]: e.target.value }))} placeholder="عنوان اندازه اختصاصی" aria-label="عنوان اندازه جدید" required />
                   <input className={inputClass} value={newVariantValue[variantSize.id] ?? ""} onChange={(e) => setNewVariantValue((old) => ({ ...old, [variantSize.id]: e.target.value }))} placeholder="مقدار" aria-label="مقدار اندازه جدید" required />
-                  <input className={inputClass} value={newVariantUnit[variantSize.id] ?? "سانتی‌متر"} onChange={(e) => setNewVariantUnit((old) => ({ ...old, [variantSize.id]: e.target.value }))} placeholder="واحد" aria-label="واحد اندازه جدید" />
+                  <input className={inputClass} value={newVariantUnit[variantSize.id] ?? ""} onChange={(e) => setNewVariantUnit((old) => ({ ...old, [variantSize.id]: e.target.value }))} placeholder="واحد" aria-label="واحد اندازه جدید" />
                   <button disabled={saving} className={buttonClass}>افزودن</button>
                 </form>
               </div>
