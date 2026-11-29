@@ -11,6 +11,8 @@ type Measurement = { id: number; product: number; size: number; name: string; va
 type VariantMeasurement = { id: number; variant_size: number; name: string; value: string; unit: string; position: number };
 type SizeDescription = { id: number; product: number; size: number; description: string };
 type VariantSizeDescription = { id: number; variant_size: number; description: string };
+type MeasurementTemplate = { name: string; unit: string };
+type CategoryMeasurementConfig = { id: number; name: string; measurement_fields: MeasurementTemplate[] };
 
 const inputClass = "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
 const buttonClass = "rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50";
@@ -37,16 +39,20 @@ function errorText(error: unknown) {
 
 export default function ProductMeasurementManager({
   productId,
+  categoryId,
   sizes,
   colors,
   variantSizes,
 }: {
   productId: number;
+  categoryId: number;
   sizes: Size[];
   colors: Color[];
   variantSizes: VariantSize[];
 }) {
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
+  const [categoryConfig, setCategoryConfig] = useState<CategoryMeasurementConfig | null>(null);
+  const [templateDrafts, setTemplateDrafts] = useState<MeasurementTemplate[]>([]);
   const [variantMeasurements, setVariantMeasurements] = useState<VariantMeasurement[]>([]);
   const [descriptions, setDescriptions] = useState<SizeDescription[]>([]);
   const [variantSizeDescriptions, setVariantSizeDescriptions] = useState<VariantSizeDescription[]>([]);
@@ -63,6 +69,18 @@ export default function ProductMeasurementManager({
   const [notice, setNotice] = useState("");
 
   const variantSizeIdKey = variantSizes.map((item) => item.id).join(",");
+  useEffect(() => {
+    let active = true;
+    void apiRequest<CategoryMeasurementConfig>("GET", `/api/admin/catalog/categories/${categoryId}/`)
+      .then((category) => {
+        if (!active) return;
+        setCategoryConfig(category);
+        setTemplateDrafts(category.measurement_fields ?? []);
+      })
+      .catch((e: unknown) => { if (active) setError(errorText(e)); });
+    return () => { active = false; };
+  }, [categoryId]);
+
   const loadData = useCallback(async () => {
     const [shared, specific, descriptionsData] = await Promise.all([
       getAll<Measurement>("/api/admin/catalog/product-measurements/"),
@@ -120,6 +138,31 @@ export default function ProductMeasurementManager({
       setNotice(success);
     } catch (e) { setError(errorText(e)); }
     finally { setSaving(false); }
+  }
+
+  async function saveMeasurementTemplate() {
+    if (!categoryConfig) return;
+    await runSave(async () => {
+      const fields = templateDrafts.map((item) => ({ name: item.name.trim(), unit: item.unit.trim() }))
+        .filter((item) => item.name);
+      const updated = await apiRequest<CategoryMeasurementConfig>("PATCH", `/api/admin/catalog/categories/${categoryId}/`, {
+        measurement_fields: fields,
+      });
+      setCategoryConfig(updated);
+      setTemplateDrafts(updated.measurement_fields ?? []);
+    }, "قالب اندازه‌گیری این دسته‌بندی ذخیره شد.");
+  }
+
+  async function deleteSharedMeasurement(item: Measurement) {
+    await runSave(async () => {
+      await apiRequest("DELETE", `/api/admin/catalog/product-measurements/${item.id}/`);
+    }, "اندازه این سایز حذف شد.");
+  }
+
+  async function deleteVariantMeasurement(item: VariantMeasurement) {
+    await runSave(async () => {
+      await apiRequest("DELETE", `/api/admin/catalog/variant-size-measurements/${item.id}/`);
+    }, "اندازه اختصاصی این ترکیب حذف شد.");
   }
 
   async function addShared(event: FormEvent<HTMLFormElement>) {
@@ -250,7 +293,22 @@ export default function ProductMeasurementManager({
     </div>
     {error && <p role="alert" className="mt-3 rounded-xl border border-destructive/40 p-3 text-sm">{error}</p>}
     {notice && <p role="status" className="mt-3 rounded-xl border border-border bg-muted p-3 text-sm">{notice}</p>}
-    {loading ? <p className="py-6 text-sm text-muted-foreground">در حال دریافت اندازه‌ها…</p> : <>
+    {loading ? <p className="py-6 text-sm text-muted-foreground">در حال دریافت اندازه‌ها…</p> : <>    <section className="mt-4 rounded-xl border border-border bg-muted/20 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h4 className="font-semibold">قالب اندازه‌های دسته‌بندی: {categoryConfig?.name ?? "…"}</h4>
+          <p className="mt-1 text-xs text-muted-foreground">نام و واحدهای پیش‌فرض این دسته را مدیریت کنید. مقدار هر مورد برای هر سایز جداگانه وارد می‌شود.</p></div>
+        <button type="button" disabled={saving || !categoryConfig} className={buttonClass} onClick={() => void saveMeasurementTemplate()}>ذخیره قالب دسته</button>
+      </div>
+      <div className="mt-3 space-y-2">
+        {templateDrafts.map((item, index) => <div key={index} className="grid gap-2 sm:grid-cols-[1fr_180px_auto]">
+          <input aria-label="نام اندازه قالب" className={inputClass} value={item.name} onChange={(e) => setTemplateDrafts((old) => old.map((row, i) => i === index ? { ...row, name: e.target.value } : row))} placeholder="اسم اندازه" />
+          <input aria-label="واحد اندازه قالب" className={inputClass} value={item.unit} onChange={(e) => setTemplateDrafts((old) => old.map((row, i) => i === index ? { ...row, unit: e.target.value } : row))} placeholder="واحد (اختیاری)" />
+          <button type="button" disabled={saving} className={secondaryClass} onClick={() => setTemplateDrafts((old) => old.filter((_, i) => i !== index))}>حذف</button>
+        </div>)}
+        <button type="button" disabled={saving} className={secondaryClass} onClick={() => setTemplateDrafts((old) => [...old, { name: "", unit: "" }])}>＋ افزودن نام اندازه به قالب</button>
+      </div>
+    </section>
+
       <div className="mt-4 grid gap-4">
         {activeSizes.map((size) => {
           const rows = measurements.filter((item) => item.size === size.id).sort((a, b) => a.position - b.position || a.id - b.id);
@@ -264,7 +322,7 @@ export default function ProductMeasurementManager({
                 <div className="flex items-end gap-1">
                   <button type="button" aria-label={`انتقال ${item.name} به بالا`} title="انتقال به بالا" disabled={saving || index === 0} className={secondaryClass} onClick={() => void moveSharedMeasurement(size.id, index, -1)}>↑</button>
                   <button type="button" aria-label={`انتقال ${item.name} به پایین`} title="انتقال به پایین" disabled={saving || index === rows.length - 1} className={secondaryClass} onClick={() => void moveSharedMeasurement(size.id, index, 1)}>↓</button>
-                  <button type="button" disabled={saving} className={secondaryClass} onClick={() => void saveShared(item)}>ذخیره</button>
+                  <button type="button" disabled={saving} className={secondaryClass} onClick={() => void saveShared(item)}>ذخیره</button>\n                  <button type="button" disabled={saving} className={secondaryClass} onClick={() => void deleteSharedMeasurement(item)}>حذف</button>
                 </div>
               </div>)}
               {rows.length === 0 && <p className="text-xs text-muted-foreground">هنوز اندازه مشترکی برای این سایز ثبت نشده است.</p>}
@@ -299,7 +357,7 @@ export default function ProductMeasurementManager({
                   <div className="flex items-end gap-1">
                     <button type="button" aria-label={`انتقال ${item.name} به بالا`} title="انتقال به بالا" disabled={saving || index === 0} className={secondaryClass} onClick={() => void moveVariantMeasurement(variantSize.id, index, -1)}>↑</button>
                     <button type="button" aria-label={`انتقال ${item.name} به پایین`} title="انتقال به پایین" disabled={saving || index === rows.length - 1} className={secondaryClass} onClick={() => void moveVariantMeasurement(variantSize.id, index, 1)}>↓</button>
-                    <button type="button" disabled={saving} className={secondaryClass} onClick={() => void saveVariantMeasurement(item)}>ذخیره</button>
+                    <button type="button" disabled={saving} className={secondaryClass} onClick={() => void saveVariantMeasurement(item)}>ذخیره</button>\n                    <button type="button" disabled={saving} className={secondaryClass} onClick={() => void deleteVariantMeasurement(item)}>حذف</button>
                   </div>
                 </div>)}
                 <form onSubmit={(e) => void addVariantMeasurement(e, variantSize)} className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
