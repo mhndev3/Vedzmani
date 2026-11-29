@@ -244,7 +244,7 @@ export default function VariantImageManager({
       {notice && <p role="status" className="mt-3 rounded-lg bg-muted p-2 text-xs">{notice}</p>}
       {loading ? <p className="py-4 text-xs text-muted-foreground">در حال دریافت تصاویر…</p> : entries.length === 0 && removedImages.length === 0 ? <p className="py-4 text-xs text-muted-foreground">برای این رنگ هنوز تصویری ثبت نشده است.</p> : (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {entries.map((entry, index) => {
               const image = entry.existing;
               const staged = entry.staged;
@@ -253,7 +253,7 @@ export default function VariantImageManager({
                   <div className="flex items-center justify-center border-b border-border bg-muted/40 py-1.5">
                     <span className="text-xs font-bold tabular-nums">{(index + 1).toLocaleString("fa-IR")}</span>
                   </div>
-                  <div className="relative aspect-[4/5] bg-muted">
+                  <div className="relative aspect-square bg-muted">
                     {image ? <Image src={image.url} alt={image.alt_text || "تصویر محصول"} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" unoptimized /> :
                       staged ? <img src={staged.preview_url} alt={staged.alt_text || "پیش‌نمایش تصویر جدید"} className="h-full w-full object-cover" /> : null}
                     {index === 0 && <span className="absolute right-2 top-2 rounded-full bg-background/90 px-2 py-1 text-[10px] font-semibold">تصویر اصلی پس از ذخیره</span>}
