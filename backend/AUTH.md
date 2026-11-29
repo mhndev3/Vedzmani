@@ -11,7 +11,7 @@ Secure in production). **No tokens in localStorage.** CSRF is enforced on every 
 ## Endpoints
 | Method | Path | Auth | Success |
 |---|---|---|---|
-| POST | `/password/login/` `{phone}` or `{phone, password}` | public | Phone-only discovery returns `requires_password` for accounts with a usable password, otherwise `requires_otp` plus `otp_purpose=signup` (new phone) or `password_reset` (existing account without a password). With a password, customers and staff get `200 {user, is_staff}` + session; no login OTP |
+| POST | `/password/login/` `{phone}` or `{phone, password}` | public | Phone-only discovery returns `requires_password` for accounts with a usable password and all staff accounts, otherwise `requires_otp` plus `otp_purpose=signup` (new phone) or `password_reset` (existing account without a password). With a password, customers and staff get `200 {user, is_staff}` + session; no login OTP |
 | POST | `/otp/request/` `{phone, purpose: signup\|password_reset}` | public | `202` (same response for eligible/ineligible phones) |
 | POST | `/otp/verify/` `{phone, purpose, code, remember_me?}` | public | `200 {user, is_new_user}` + session cookie; storefront registration and recovery use `signup` and `password_reset` purposes |
 | GET | `/me/` | session | `200 {id, phone, is_staff}`; `401` if anonymous |
