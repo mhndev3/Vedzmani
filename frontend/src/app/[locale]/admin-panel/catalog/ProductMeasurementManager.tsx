@@ -177,7 +177,7 @@ export default function ProductMeasurementManager({
       await apiRequest("POST", "/api/admin/catalog/product-measurements/", {
         product: productId, size, name: draft.name.trim(), value: draft.value.trim(), unit: draft.unit.trim(), position,
       });
-      setSharedDrafts((old) => ({ ...old, [size]: { name: "", value: "", unit: "سانتی‌متر" } }));
+      setSharedDrafts((old) => ({ ...old, [size]: { name: "", value: "", unit: "" } }));
     }, "اندازه مشترک برای این سایز ثبت شد.");
   }
 
@@ -269,7 +269,7 @@ export default function ProductMeasurementManager({
       .reduce((max, item) => Math.max(max, item.position), -1) + 1;
     await runSave(async () => {
       await apiRequest("POST", "/api/admin/catalog/variant-size-measurements/", {
-        variant_size: variantSize.id, name, value, unit: (newVariantUnit[variantSize.id] ?? "سانتی‌متر").trim(), position,
+        variant_size: variantSize.id, name, value, unit: (newVariantUnit[variantSize.id] ?? "").trim(), position,
       });
       setNewVariantName((old) => ({ ...old, [variantSize.id]: "" }));
       setNewVariantValue((old) => ({ ...old, [variantSize.id]: "" }));
@@ -328,9 +328,12 @@ export default function ProductMeasurementManager({
               {rows.length === 0 && <p className="text-xs text-muted-foreground">هنوز اندازه مشترکی برای این سایز ثبت نشده است.</p>}
             </div>
             <div className="mt-4 border-t border-border pt-3">
+              {templateDrafts.length > 0 && <div className="mb-3 flex flex-wrap gap-2">
+                {templateDrafts.map((field, index) => <button key={index} type="button" disabled={saving} className={secondaryClass} onClick={() => setSharedDrafts((old) => ({ ...old, [size.id]: { name: field.name, value: "", unit: field.unit } }))}>＋ {field.name}</button>)}
+              </div>}
               <form onSubmit={addShared} className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
                 <input type="hidden" name="size" value={size.id} />
-                <label className="text-xs">عنوان اندازه<input required className={inputClass} value={sharedDrafts[size.id]?.name ?? ""} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: e.target.value, value: old[size.id]?.value ?? "", unit: old[size.id]?.unit ?? "سانتی‌متر" } }))} placeholder="مثلاً دور سینه" /></label>
+                <label className="text-xs">عنوان اندازه<input required className={inputClass} value={sharedDrafts[size.id]?.name ?? ""} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: e.target.value, value: old[size.id]?.value ?? "", unit: old[size.id]?.unit ?? "" } }))} placeholder="مثلاً دور سینه" /></label>
                 <label className="text-xs">مقدار<input required className={inputClass} value={sharedDrafts[size.id]?.value ?? ""} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: old[size.id]?.name ?? "", value: e.target.value, unit: old[size.id]?.unit ?? "سانتی‌متر" } }))} placeholder="مثلاً ۹۶" /></label>
                 <label className="text-xs">واحد<input className={inputClass} value={sharedDrafts[size.id]?.unit ?? "سانتی‌متر"} onChange={(e) => setSharedDrafts((old) => ({ ...old, [size.id]: { name: old[size.id]?.name ?? "", value: old[size.id]?.value ?? "", unit: e.target.value } }))} /></label>
                 <div className="flex items-end"><button disabled={saving || !sharedDrafts[size.id]?.name.trim() || !sharedDrafts[size.id]?.value.trim()} className={buttonClass}>افزودن</button></div>
