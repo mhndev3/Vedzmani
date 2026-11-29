@@ -16,7 +16,7 @@ type Product = {
 type ColorDraft = {
   key: number; name: string; hex_color: string;
   sizes: { size: number; stock_quantity: string }[];
-  imageFiles: File[];
+  imageFiles: { file: File; previewUrl: string }[];
 };
 
 const field = "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
@@ -93,8 +93,11 @@ export default function CreateProductWithVariantsForm({
     }));
   }
 
-  function setColorImages(colorIndex: number, imageFiles: File[]) {
-    setColors(current => current.map((color, index) => index === colorIndex ? { ...color, imageFiles } : color));
+  function setColorImages(colorIndex: number, files: File[]) {
+    const additions = files.map(file => ({ file, previewUrl: URL.createObjectURL(file) }));
+    setColors(current => current.map((color, index) => index === colorIndex
+      ? { ...color, imageFiles: [...color.imageFiles, ...additions] }
+      : color));
   }
 
   function moveColorImage(colorIndex: number, imageIndex: number, delta: number) {
@@ -109,9 +112,11 @@ export default function CreateProductWithVariantsForm({
   }
 
   function removeColorImage(colorIndex: number, imageIndex: number) {
-    setColors(current => current.map((color, index) => index === colorIndex
-      ? { ...color, imageFiles: color.imageFiles.filter((_, fileIndex) => fileIndex !== imageIndex) }
-      : color));
+    setColors(current => current.map((color, index) => {
+      if (index !== colorIndex) return color;
+      URL.revokeObjectURL(color.imageFiles[imageIndex].previewUrl);
+      return { ...color, imageFiles: color.imageFiles.filter((_, fileIndex) => fileIndex !== imageIndex) };
+    }));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -156,7 +161,7 @@ export default function CreateProductWithVariantsForm({
           for (let imageIndex = 0; imageIndex < draft.imageFiles.length; imageIndex += 1) {
             const body = new FormData();
             body.append("variant", String(createdColor.id));
-            body.append("file", draft.imageFiles[imageIndex]);
+            body.append("file", draft.imageFiles[imageIndex].file);
             body.append("alt_text", `${product.name} · ${createdColor.name} · تصویر ${imageIndex + 1}`);
             await apiUploadRequest("/api/admin/catalog/images/upload/", body);
           }
@@ -329,16 +334,21 @@ export default function CreateProductWithVariantsForm({
                   />
                 </label>
                 {color.imageFiles.length > 0 && (
-                  <ol className="mt-3 space-y-2">
-                    {color.imageFiles.map((file, imageIndex) => (
-                      <li key={`${file.name}-${file.size}-${imageIndex}`} className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2">
-                        <span className="min-w-0 flex-1 truncate text-xs">{imageIndex + 1}. {file.name}</span>
-                        <button type="button" className={secondary} disabled={saving || imageIndex === 0} onClick={() => moveColorImage(index, imageIndex, -1)}>بالا</button>
-                        <button type="button" className={secondary} disabled={saving || imageIndex === color.imageFiles.length - 1} onClick={() => moveColorImage(index, imageIndex, 1)}>پایین</button>
-                        <button type="button" className={secondary} disabled={saving} onClick={() => removeColorImage(index, imageIndex)}>حذف</button>
-                      </li>
+                  <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                    {color.imageFiles.map((item, imageIndex) => (
+                      <article key={item.previewUrl} className="overflow-hidden rounded-lg border border-border">
+                        <div className="border-b border-border bg-muted/40 py-1 text-center text-xs font-bold">{(imageIndex + 1).toLocaleString("fa-IR")}</div>
+                        <div className="aspect-square bg-muted">
+                          <img src={item.previewUrl} alt={item.file.name} className="h-full w-full object-cover" />
+                        </div>
+                        <div className="flex items-center justify-center gap-1 p-1.5">
+                          <button type="button" aria-label="انتقال تصویر به جایگاه قبلی" className={secondary} disabled={saving || imageIndex === 0} onClick={() => moveColorImage(index, imageIndex, -1)}>←</button>
+                          <button type="button" aria-label="انتقال تصویر به جایگاه بعدی" className={secondary} disabled={saving || imageIndex === color.imageFiles.length - 1} onClick={() => moveColorImage(index, imageIndex, 1)}>→</button>
+                          <button type="button" className={secondary} disabled={saving} onClick={() => removeColorImage(index, imageIndex)}>حذف</button>
+                        </div>
+                      </article>
                     ))}
-                  </ol>
+                  </div>
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">تصاویر پس از ایجاد محصول به همین ترتیب به گالری رنگ اضافه می‌شوند؛ تصویر اول، تصویر اصلی کارت محصول خواهد بود.</p>
               </div>
