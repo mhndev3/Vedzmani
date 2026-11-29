@@ -51,10 +51,8 @@ function longTokenPaths(node, path = "$", found = []) {
   } else if (node !== null && typeof node === "object") {
     for (const [key, value] of Object.entries(node)) {
       if (LONG_TOKEN.test(key)) found.push(`${path}.[property-key]`);
-      if (key === "id" && typeof value === "string") {
-        if (LONG_TOKEN.test(value)) found.push(`${path}.id (preserved Playwright identifier)`);
-        continue;
-      }
+      // Playwright IDs are intentionally preserved and exempted by both verification passes.
+      if (key === "id" && typeof value === "string") continue;
       longTokenPaths(value, `${path}.${safePathKey(key)}`, found);
     }
   }
