@@ -275,7 +275,26 @@ export function treeProblems(node, key = "", sensitive = false) {
 
 // Serialised-text safety net, independent of structure: catches sensitive shapes in places the tree walk does not
 // rewrite (for example object KEY names). Digits and token characters are not affected by JSON escaping.
+function withoutIdValues(node) {
+  if (Array.isArray(node)) return node.map(withoutIdValues);
+  if (node !== null && typeof node === "object") {
+    return Object.fromEntries(
+      Object.entries(node).map(([key, value]) => [
+        key,
+        key === "id" && typeof value === "string" ? "" : withoutIdValues(value),
+      ]),
+    );
+  }
+  return node;
+}
+
 export function serializedProblems(text) {
-  const withoutIds = text.replace(/"id":\s*"[^"]*"/g, '"id":""');
-  return [...phoneProblems(withoutIds), ...longTokenProblems(withoutIds)];
+  let scanned = text;
+  try {
+    // Preserve Playwright IDs, but continue scanning every property name and other value.
+    scanned = JSON.stringify(withoutIdValues(JSON.parse(text)));
+  } catch {
+    // Invalid JSON must never bypass the serialized safety checks.
+  }
+  return [...phoneProblems(scanned), ...longTokenProblems(scanned)];
 }
