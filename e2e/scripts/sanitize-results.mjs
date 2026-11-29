@@ -37,10 +37,12 @@ function fail(message) {
 
 const verify = (text) => [...new Set([...treeProblems(JSON.parse(text)), ...serializedProblems(text)])];
 
-const LONG_TOKEN = /\b[A-Za-z0-9_-]{32,}\b/;
+const LONG_TOKEN = /\\b[A-Za-z0-9_-]{32,}\\b/;
 const safePathKey = (key) => /^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(key) ? key : "(unusual key)";
 
 // Diagnostic only: report structural locations, never matched values or raw property names.
+// Match treeProblems/serializedProblems: Playwright's string-valued "id" fields are test identifiers,
+// not credentials, and are deliberately preserved by the sanitizer. Property names remain scanned.
 function longTokenPaths(node, path = "$", found = []) {
   if (typeof node === "string") {
     if (LONG_TOKEN.test(node)) found.push(path);
@@ -49,6 +51,7 @@ function longTokenPaths(node, path = "$", found = []) {
   } else if (node !== null && typeof node === "object") {
     for (const [key, value] of Object.entries(node)) {
       if (LONG_TOKEN.test(key)) found.push(`${path}.[property-key]`);
+      if (key === "id" && typeof value === "string") continue;
       longTokenPaths(value, `${path}.${safePathKey(key)}`, found);
     }
   }
@@ -66,7 +69,7 @@ process.on("uncaughtException", () => fail("unexpected error; no output written 
 
 let out;
 try {
-  const raw = readFileSync(src, "utf8").replace(/^\uFEFF/, "");
+  const raw = readFileSync(src, "utf8").replace(/^\\uFEFF/, "");
   out = JSON.stringify(redactTree(JSON.parse(raw)), null, 2);
 } catch (e) {
   // Never print e.message: JSON.parse errors can quote part of the input.
