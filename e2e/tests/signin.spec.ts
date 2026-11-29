@@ -108,12 +108,12 @@ test.describe("ورود با شماره موبایل", () => {
         json: { user: { id: 11, phone: "+989120000012", is_staff: false }, is_staff: false },
       });
     });
-    await page.goto("/fa/sign-in");
+    await page.goto("/fa/sign-in?next=%2Ffa%2Fcheckout");
     await phoneInput(page).fill("09120000012");
     await sendButton(page).click();
     await page.getByLabel("رمز عبور").fill("secret6");
     await page.getByRole("button", { name: "ورود به حساب کاربری" }).click();
-    await expect(page).toHaveURL("/fa");
+    await expect(page).toHaveURL(/\/fa\/checkout$/);
   });
 
   test("فراموشی رمز از همان فرم به تأیید پیامکی بازیابی می‌رود", async ({ page }) => {
