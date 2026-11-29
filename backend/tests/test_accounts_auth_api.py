@@ -107,6 +107,7 @@ def test_customer_password_login_creates_session_without_sms(api):
     assert response.json()["user"]["id"] == user.pk
     assert response.json()["is_staff"] is False
     assert api.get("/api/auth/me/").status_code == 200
+    assert api.client.session.get_expire_at_browser_close() is True
     assert not InMemoryDelivery.outbox
 
 
