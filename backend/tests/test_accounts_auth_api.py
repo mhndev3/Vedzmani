@@ -135,9 +135,15 @@ def test_customer_can_set_password_only_after_otp_verification(api):
 
 
 
-def test_passwords_accept_six_characters_and_have_no_application_maximum(api):
+def test_password_accepts_exactly_six_characters(api):
     api.login(PHONE)
     assert api.post("/api/auth/password/set/", {"password": "12345"}).status_code == 400
+    accepted = api.post("/api/auth/password/set/", {"password": "123456"})
+    assert accepted.status_code == 200
+
+
+def test_password_has_no_application_defined_maximum(api):
+    api.login(PHONE)
     long_password = "A" * 200
     created = api.post("/api/auth/password/set/", {"password": long_password})
     assert created.status_code == 200
