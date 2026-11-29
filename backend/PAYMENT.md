@@ -29,3 +29,17 @@ Order amounts are stored in Toman; SEP Amount is Rial, so the server converts th
 
 ## Safety
 No PAN, CVV2, PIN2, or cardholder credentials are stored. The callback is CSRF-exempt because it is provider-originated; its fields are only lookup hints and server-to-server verification is mandatory.
+
+## TorobPay CPG integration
+
+- API base: `https://cpg.torobpay.com`. OAuth uses `POST /api/online/v1/oauth/token` with HTTP Basic credentials and the configured username/password. Access tokens and credentials remain backend-only.
+- Eligibility is checked with `GET /api/online/offer/v1/eligible?amount=<Rial>`. The provider minimum eligibility amount is 200,000 Rial.
+- Payment creation uses `POST /api/online/payment/v1/token` with `paymentMethodTypeDto=ONLINE_CREDIT`. The backend creates a unique merchant `transactionId` and sends one cart.
+- Order prices are stored in Toman and converted to Rial by multiplying by 10. Each `cartItems[].amount` is the unit price in Rial; `count` carries the quantity. `cartList.totalAmount` is the server-owned order amount. No browser-supplied amount is trusted.
+- V1 shipping is Tipax collect-on-delivery. Freight is paid directly to Tipax and excluded from TorobPay eligibility and payment totals.
+- After token creation, the customer is redirected to the HTTPS `paymentPageUrl`. The provider returns a form POST to the backend callback with `transactionId`, `state`, and `amount`. These values are lookup hints only; callback values are not proof of payment.
+- The backend loads the stored payment attempt by its merchant transaction ID, then queries `GET /api/online/payment/v1/status?paymentToken=...`. The provider transaction ID and Rial amount must match the server-stored attempt before fulfillment.
+- For callback `state=OK`, provider status `PENDING` advances through `/verify`. Provider status `VERIFY` advances through `/settle`. After calling settle, the backend queries status again and only provider status `SETTLE`, with matching identity and amount, can mark the order paid.
+- A pre-settlement `VERIFY` payment that cannot be fulfilled or fails identity checks is reversed with `/revert`. A payment already at `SETTLE` is canceled with `/cancel`. A provider status of `REVERT` is already final.
+- Inventory is not reserved or decremented when the order is created or the payment token is generated. Exact variant rows are locked and stock is checked immediately before fulfillment. Stock decrement and the paid/confirmed order transition commit together; repeated callbacks do not decrement stock twice.
+- `TOROBPAY_ENABLED` defaults to false. Configure `TOROBPAY_CLIENT_ID`, `TOROBPAY_CLIENT_SECRET`, `TOROBPAY_USERNAME`, and `TOROBPAY_PASSWORD` only in the backend environment. Never expose them in frontend variables or logs.
