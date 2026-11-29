@@ -127,11 +127,12 @@ def test_customer_can_set_password_only_after_otp_verification(api):
     second_set = api.post("/api/auth/password/set/", {"password": "Another-Secure-Password-2026!"})
     assert second_set.status_code == 403
     api.post("/api/auth/logout/")
+    sent_before_password_login = len(InMemoryDelivery.outbox)
     cache.clear()
     login_response = api.post("/api/auth/password/login/", {"phone": PHONE, "password": "Secure-Vedzmani-2026!"})
     assert login_response.status_code == 200
     assert api.get("/api/auth/me/").status_code == 200
-    assert not InMemoryDelivery.outbox
+    assert len(InMemoryDelivery.outbox) == sent_before_password_login
 
 
 
