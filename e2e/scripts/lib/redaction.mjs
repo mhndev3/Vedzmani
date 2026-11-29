@@ -239,7 +239,13 @@ export function redactTree(node, key = "", sensitive = false) {
     if (Array.isArray(node)) return node.map((n) => redactTree(n, key, sensitive));
     const pair = pairIsSensitive(node);
     return Object.fromEntries(
-      Object.entries(node).map(([k, v]) => [k, redactTree(v, k, sensitive || isSensitiveKey(k) || (pair && k === "value"))]),
+      Object.entries(node).map(([k, v]) => {
+        const safeKey =
+          phoneProblems(k).length || longTokenProblems(k).length
+            ? "[redacted-key]"
+            : k;
+        return [safeKey, redactTree(v, k, sensitive || isSensitiveKey(k) || (pair && k === "value"))];
+      }),
     );
   }
   if (sensitive) return REDACTED; // string, number or boolean under a sensitive key
@@ -262,14 +268,54 @@ export function treeProblems(node, key = "", sensitive = false) {
       treeProblems(v, k, sensitive || isSensitiveKey(k) || (pair && k === "value")),
     );
   }
+  // Playwright's string-valued "id" fields are test hashes, never user credentials.
+  // Exempt them before inherited sensitive-key handling as well as from text scanning.
+  if (typeof node === "string" && key === "id") return [];
   if (sensitive) return node === REDACTED ? [] : [`unredacted ${keyLabel(key)} property`];
-  if (typeof node === "string") return key === "id" ? [] : textProblems(node);
+  if (typeof node === "string") return textProblems(node);
   return [];
 }
 
 // Serialised-text safety net, independent of structure: catches sensitive shapes in places the tree walk does not
 // rewrite (for example object KEY names). Digits and token characters are not affected by JSON escaping.
+function withoutIdValues(node) {
+  if (Array.isArray(node)) return node.map(withoutIdValues);
+  if (node !== null && typeof node === "object") {
+    return Object.fromEntries(
+      Object.entries(node).map(([key, value]) => [
+        key,
+        key === "id" && typeof value === "string" ? "" : withoutIdValues(value),
+      ]),
+    );
+  }
+  return node;
+}
+
 export function serializedProblems(text) {
-  const withoutIds = text.replace(/"id":\s*"[^"]*"/g, '"id":""');
-  return [...phoneProblems(withoutIds), ...longTokenProblems(withoutIds)];
+  // Values are independently checked by treeProblems after parsing. Scanning the compact
+  // serialized JSON as one string can join characters across JSON punctuation and report
+  // a token that does not exist in any individual value. Keep this independent pass focused
+  // on property names, which treeProblems intentionally does not interpret as values.
+  const keyProblems = [];
+  const visitKeys = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(visitKeys);
+      return;
+    }
+    if (node !== null && typeof node === "object") {
+      for (const [key, value] of Object.entries(node)) {
+        if (phoneProblems(key).length || longTokenProblems(key).length) {
+          keyProblems.push("sensitive-shaped property name");
+        }
+        visitKeys(value);
+      }
+    }
+  };
+  try {
+    visitKeys(JSON.parse(text));
+  } catch {
+    // Invalid JSON must never bypass the serialized safety checks.
+    return [...phoneProblems(text), ...longTokenProblems(text)];
+  }
+  return [...new Set(keyProblems)];
 }

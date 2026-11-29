@@ -27,12 +27,10 @@ ACTIVE_ATTEMPT_STATUSES = (
 )
 
 
-def _require_torobpay_ready(*, require_item_amount_mode=False):
+def _require_torobpay_ready():
     if not settings.ORDERS_ENABLED or not settings.TOROBPAY_ENABLED:
         raise PaymentRejected("payment_disabled")
-    # Tipax freight is paid to the carrier on delivery, not through TorobPay.
-    if require_item_amount_mode and settings.TOROBPAY_CART_ITEM_AMOUNT_MODE not in {"unit", "line_total"}:
-        raise PaymentRejected("cart_item_amount_mode_not_configured")
+    # Tipax freight is collect-on-delivery and is excluded from TorobPay.
     return 0
 
 
@@ -59,11 +57,7 @@ def _payment_payload(order, attempt, shipping_toman, return_url):
             "id": item.sku,
             "name": item.product_name,
             "count": item.quantity,
-            "amount": _rial_from_toman(
-                item.unit_price
-                if settings.TOROBPAY_CART_ITEM_AMOUNT_MODE == "unit"
-                else item.subtotal
-            ),
+            "amount": _rial_from_toman(item.unit_price),
             "category": item.variant_size.variant.product.category.name,
         })
 
@@ -102,7 +96,7 @@ def check_torobpay_eligibility(order, *, client=None):
 
 
 def initiate_torobpay_payment(order, *, return_url, client=None):
-    shipping_toman = _require_torobpay_ready(require_item_amount_mode=True)
+    shipping_toman = _require_torobpay_ready()
     if not isinstance(return_url, str) or not return_url.startswith("https://"):
         raise PaymentRejected("invalid_return_url")
 
@@ -204,10 +198,11 @@ def _provider_identity_error(response, attempt):
 def _finish_reversal(attempt, client, provider_state):
     """Cancel provider orders that have reached VERIFY/SETTLE; REVERT is already final."""
     try:
-        # TorobPay status=VERIFY maps to SETTLE_FOR_W, not VERIFY_FOR_W.
-        # The provider only permits /revert for VERIFY_FOR_W; /cancel is valid
-        # for SETTLE_FOR_W and ONGOING, so both VERIFY and SETTLE use cancel.
-        if provider_state in {"VERIFY", "SETTLE"}:
+        # VERIFY is pre-settlement and must use /revert.
+        # SETTLE is already settled and must use /cancel.
+        if provider_state == "VERIFY":
+            client.revert(attempt.payment_token)
+        elif provider_state == "SETTLE":
             client.cancel(attempt.payment_token)
         elif provider_state == "REVERT":
             attempt.status = TorobPayPaymentAttempt.CANCELED

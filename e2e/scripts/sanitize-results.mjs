@@ -37,6 +37,28 @@ function fail(message) {
 
 const verify = (text) => [...new Set([...treeProblems(JSON.parse(text)), ...serializedProblems(text)])];
 
+const LONG_TOKEN = /\b[A-Za-z0-9_-]{32,}\b/;
+const safePathKey = (key) => /^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(key) ? key : "(unusual key)";
+
+// Diagnostic only: report structural locations, never matched values or raw property names.
+// Match treeProblems/serializedProblems: Playwright's string-valued "id" fields are test identifiers,
+// not credentials, and are deliberately preserved by the sanitizer. Property names remain scanned.
+function longTokenPaths(node, path = "$", found = []) {
+  if (typeof node === "string") {
+    if (LONG_TOKEN.test(node)) found.push(path);
+  } else if (Array.isArray(node)) {
+    node.forEach((value, index) => longTokenPaths(value, `${path}[${index}]`, found));
+  } else if (node !== null && typeof node === "object") {
+    for (const [key, value] of Object.entries(node)) {
+      if (LONG_TOKEN.test(key)) found.push(`${path}.[property-key]`);
+      // Playwright IDs are intentionally preserved and exempted by both verification passes.
+      if (key === "id" && typeof value === "string") continue;
+      longTokenPaths(value, `${path}.${safePathKey(key)}`, found);
+    }
+  }
+  return [...new Set(found)];
+}
+
 // Must run BEFORE any deletion: if dst were the source, removing "the stale output" would destroy the input.
 if (resolve(src) === resolve(dst) || resolve(src) === resolve(tmp)) {
   console.error("sanitize-results: source and destination are the same file; refusing (nothing touched)");
@@ -62,7 +84,16 @@ try {
   fail("could not verify the sanitized report; no output written");
 }
 if (problems.length > 0) {
-  fail(`REFUSING to write ${dst}; residual sensitive-shaped content: ${problems.join(", ")}`);
+  let location = "";
+  if (problems.includes("long opaque token")) {
+    try {
+      const paths = longTokenPaths(JSON.parse(out));
+      location = paths.length ? `; long-token location(s): ${paths.join(", ")}` : "; no parsed field location (serialized-only match)";
+    } catch {
+      location = "; location unavailable";
+    }
+  }
+  fail(`REFUSING to write ${dst}; residual sensitive-shaped content: ${problems.join(", ")}${location}`);
 }
 
 try {

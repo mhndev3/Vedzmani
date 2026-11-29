@@ -135,15 +135,14 @@ const res0 = parsedProps?.suites?.[0]?.specs?.[0]?.tests?.[0]?.results?.[0];
 check("props: sensitive properties become [redacted] and keys stay", res0?.error?.otp === "[redacted]" && res0?.error?.details?.nested?.[0]?.token === "[redacted]" && res0?.statusCode === "[redacted]");
 check("props: non-sensitive properties untouched (status, duration, title, id)", res0?.status === "failed" && res0?.duration === 12 && parsedProps?.suites?.[0]?.specs?.[0]?.title === "t" && parsedProps?.suites?.[0]?.specs?.[0]?.id === ID);
 
-// ---------- NEGATIVE: fails closed, leaves no output ----------
-// An object KEY that is phone-shaped is not rewritten by the redactor, so the independent post-check must catch it.
+// ---------- SENSITIVE OBJECT KEYS: redact and preserve fail-closed verification ----------
 const stale = '{"stale":"previous run output"}';
 t = sanitize({ suites: [], [PHONES[1]]: "x" }, { pre: stale });
-check("negative: unredactable phone-shaped key -> exit 1", t.s.status === 1);
-check("negative: no output artifact left behind (stale file removed, no .tmp)", t.out === null && !t.tmpLeft);
-check("negative: message names a problem class but never prints the value", /REFUSING to write/.test(t.s.stderr) && !t.s.stderr.includes(PHONES[1]) && !t.s.stdout.includes(PHONES[1]));
+check("keys: phone-shaped property key is redacted and report written", t.s.status === 0 && t.out !== null);
+check("keys: phone-shaped key does not survive in output", t.out !== null && !t.out.includes(PHONES[1]) && t.out.includes('"[redacted-key]"'));
+check("keys: stale output replaced and no temporary file remains", t.out !== null && !t.out.includes("previous run output") && !t.tmpLeft);
 t = sanitize({ suites: [], [TOK]: 1 }, { pre: stale });
-check("negative: long opaque token as a key -> exit 1 and no output", t.s.status === 1 && t.out === null);
+check("keys: long opaque token property key is redacted", t.s.status === 0 && t.out !== null && !t.out.includes(TOK) && t.out.includes('"[redacted-key]"'));
 
 // ---------- every failure path removes the output ----------
 t = sanitize(null, { rawText: `{"message": "${TOK} not json`, pre: stale });

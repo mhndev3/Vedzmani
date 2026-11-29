@@ -102,8 +102,6 @@ class FakeTorobPayClient:
 @override_settings(
     ORDERS_ENABLED=True,
     TOROBPAY_ENABLED=True,
-    TOROBPAY_SHIPPING_AMOUNT_TOMAN=None,
-    TOROBPAY_CART_ITEM_AMOUNT_MODE="unit",
 )
 def test_torobpay_eligibility_and_token_use_server_owned_rial_amount(make_variant_size):
     order, variant_size = make_order(make_variant_size)
@@ -137,7 +135,6 @@ def test_torobpay_eligibility_and_token_use_server_owned_rial_amount(make_varian
 @override_settings(
     ORDERS_ENABLED=False,
     TOROBPAY_ENABLED=True,
-    TOROBPAY_SHIPPING_AMOUNT_TOMAN=0,
 )
 def test_torobpay_initiation_fails_closed_when_orders_are_disabled(make_variant_size):
     order, _ = make_order(make_variant_size)
@@ -156,8 +153,6 @@ def test_torobpay_initiation_fails_closed_when_orders_are_disabled(make_variant_
 @override_settings(
     ORDERS_ENABLED=True,
     TOROBPAY_ENABLED=True,
-    TOROBPAY_SHIPPING_AMOUNT_TOMAN=None,
-    TOROBPAY_CART_ITEM_AMOUNT_MODE="unit",
 )
 def test_torobpay_does_not_require_shipping_tariff_for_tipax_collect_on_delivery(make_variant_size):
     order, _ = make_order(make_variant_size)
@@ -175,7 +170,7 @@ def test_torobpay_does_not_require_shipping_tariff_for_tipax_collect_on_delivery
     assert client.payload["cartList"][0]["isShipmentIncluded"] is False
 
 
-@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True, TOROBPAY_SHIPPING_AMOUNT_TOMAN=0)
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
 def test_verified_and_settled_callback_decrements_stock_once(make_variant_size):
     order, variant_size = make_order(make_variant_size, stock=2)
     transaction_id = str(uuid.uuid4())
@@ -207,7 +202,7 @@ def test_verified_and_settled_callback_decrements_stock_once(make_variant_size):
     assert [call[0] for call in client.calls].count("settle") == 1
 
 
-@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True, TOROBPAY_SHIPPING_AMOUNT_TOMAN=0)
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
 def test_verified_callback_with_insufficient_stock_is_canceled_without_decrement(make_variant_size):
     order, variant_size = make_order(make_variant_size, stock=0)
     transaction_id = str(uuid.uuid4())
@@ -232,11 +227,11 @@ def test_verified_callback_with_insufficient_stock_is_canceled_without_decrement
     assert order.payment_status == Order.FAILED
     assert attempt.status == TorobPayPaymentAttempt.CANCELED
     assert variant_size.stock_quantity == 0
-    assert [call[0] for call in client.calls].count("cancel") == 1
+    assert [call[0] for call in client.calls].count("revert") == 1
     assert not any(call[0] == "settle" for call in client.calls)
 
 
-@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True, TOROBPAY_SHIPPING_AMOUNT_TOMAN=0)
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
 def test_callback_amount_is_untrusted_when_provider_status_matches(make_variant_size):
     order, variant_size = make_order(make_variant_size, stock=2)
     transaction_id = str(uuid.uuid4())
@@ -327,7 +322,7 @@ def test_provider_status_transaction_id_mismatch_after_verify_is_canceled(make_v
     assert attempt.status == TorobPayPaymentAttempt.CANCELED
     assert attempt.provider_status == "REVERT"
     assert variant_size.stock_quantity == 2
-    assert any(call[0] == "cancel" for call in client.calls)
+    assert any(call[0] == "revert" for call in client.calls)
     assert not any(call[0] == "settle" for call in client.calls)
 
 def test_provider_status_amount_mismatch_pending_never_verifies_or_settles(make_variant_size):
@@ -387,7 +382,7 @@ def test_provider_status_amount_mismatch_after_verify_is_canceled(make_variant_s
     assert order.payment_status == Order.FAILED
     assert attempt.status == TorobPayPaymentAttempt.CANCELED
     assert variant_size.stock_quantity == 2
-    assert [call[0] for call in client.calls].count("cancel") == 1
+    assert [call[0] for call in client.calls].count("revert") == 1
     assert not any(call[0] == "settle" for call in client.calls)
 
 
@@ -431,7 +426,7 @@ def test_torobpay_callback_get_is_non_mutating_readiness_probe():
 
 
 @pytest.mark.django_db(transaction=True)
-@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True, TOROBPAY_SHIPPING_AMOUNT_TOMAN=0)
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
 def test_concurrent_torobpay_payments_cannot_consume_the_same_last_unit(make_variant_size):
     import threading
     from django.db import connection
@@ -529,27 +524,24 @@ def test_concurrent_torobpay_payments_cannot_consume_the_same_last_unit(make_var
     assert len(client.reverted) == 1
 
 
-@override_settings(
-    ORDERS_ENABLED=True,
-    TOROBPAY_ENABLED=True,
-    TOROBPAY_SHIPPING_AMOUNT_TOMAN=200,
-    TOROBPAY_CART_ITEM_AMOUNT_MODE="",
-)
-def test_torobpay_token_creation_fails_closed_until_item_amount_semantics_are_confirmed(make_variant_size):
-    order, _ = make_order(make_variant_size)
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
+def test_torobpay_cart_items_send_unit_price_and_quantity(make_variant_size):
+    order, _ = make_order(make_variant_size, stock=20, quantity=20)
     client = FakeTorobPayClient()
 
-    with pytest.raises(PaymentRejected, match="cart_item_amount_mode_not_configured"):
-        initiate_torobpay_payment(
-            order,
-            return_url="https://vedzmani.ir/api/orders/payment/torobpay/callback/",
-            client=client,
-        )
+    attempt = initiate_torobpay_payment(
+        order,
+        return_url="https://vedzmani.ir/api/orders/payment/torobpay/callback/",
+        client=client,
+    )
 
-    assert client.calls == []
-
-
-@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True, TOROBPAY_SHIPPING_AMOUNT_TOMAN=0)
+    cart = client.payload["cartList"][0]
+    item = cart["cartItems"][0]
+    assert attempt.amount_rial == 200000
+    assert cart["totalAmount"] == 200000
+    assert item["amount"] == 10000
+    assert item["count"] == 20
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
 def test_verified_transaction_id_mismatch_is_canceled(make_variant_size):
     order, variant_size = make_order(make_variant_size, stock=2)
     transaction_id = str(uuid.uuid4())
@@ -577,11 +569,11 @@ def test_verified_transaction_id_mismatch_is_canceled(make_variant_size):
     assert order.payment_status == Order.FAILED
     assert attempt.status == TorobPayPaymentAttempt.CANCELED
     assert variant_size.stock_quantity == 2
-    assert [call[0] for call in client.calls].count("cancel") == 1
+    assert [call[0] for call in client.calls].count("revert") == 1
     assert not any(call[0] == "settle" for call in client.calls)
 
 
-@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True, TOROBPAY_SHIPPING_AMOUNT_TOMAN=0)
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
 def test_verify_identity_mismatch_from_initial_verify_state_is_canceled(make_variant_size):
     order, variant_size = make_order(make_variant_size, stock=2)
     transaction_id = str(uuid.uuid4())
@@ -613,11 +605,46 @@ def test_verify_identity_mismatch_from_initial_verify_state_is_canceled(make_var
     assert variant_size.stock_quantity == 2
     assert [call[0] for call in client.calls].count("status") == 2
     assert [call[0] for call in client.calls].count("verify") == 1
-    assert [call[0] for call in client.calls].count("cancel") == 1
+    assert [call[0] for call in client.calls].count("revert") == 1
     assert not any(call[0] == "settle" for call in client.calls)
 
 
-@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True, TOROBPAY_SHIPPING_AMOUNT_TOMAN=0)
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
+def test_settled_out_of_stock_payment_uses_cancel(make_variant_size):
+    order, variant_size = make_order(make_variant_size, stock=0)
+    transaction_id = str(uuid.uuid4())
+    attempt = TorobPayPaymentAttempt.objects.create(
+        order=order,
+        merchant_transaction_id=uuid.UUID(transaction_id),
+        payment_token="provider-token",
+        amount_toman=1000,
+        amount_rial=10000,
+        status=TorobPayPaymentAttempt.NEW,
+    )
+    client = FakeTorobPayClient(
+        provider_status="SETTLE",
+        transaction_id=transaction_id,
+    )
+
+    result = process_torobpay_callback(
+        transaction_id=transaction_id,
+        state="OK",
+        amount="10000",
+        client=client,
+    )
+
+    attempt.refresh_from_db()
+    order.refresh_from_db()
+    variant_size.refresh_from_db()
+    assert result == "out_of_stock"
+    assert attempt.status == TorobPayPaymentAttempt.CANCELED
+    assert order.payment_status == Order.FAILED
+    assert variant_size.stock_quantity == 0
+    assert [call[0] for call in client.calls].count("cancel") == 1
+    assert not any(call[0] == "revert" for call in client.calls)
+
+
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
 def test_out_of_stock_reversal_retry_preserves_out_of_stock_outcome(make_variant_size):
     order, variant_size = make_order(make_variant_size, stock=0)
     transaction_id = str(uuid.uuid4())
@@ -630,17 +657,17 @@ def test_out_of_stock_reversal_retry_preserves_out_of_stock_outcome(make_variant
         status=TorobPayPaymentAttempt.NEW,
     )
     client = FakeTorobPayClient(transaction_id=transaction_id)
-    original_cancel = client.cancel
-    cancel_calls = 0
+    original_revert = client.revert
+    revert_calls = 0
 
-    def flaky_cancel(payment_token):
-        nonlocal cancel_calls
-        cancel_calls += 1
-        if cancel_calls == 1:
+    def flaky_revert(payment_token):
+        nonlocal revert_calls
+        revert_calls += 1
+        if revert_calls == 1:
             raise TorobPayUnavailable("provider_unavailable")
-        return original_cancel(payment_token)
+        return original_revert(payment_token)
 
-    client.cancel = flaky_cancel
+    client.revert = flaky_revert
 
     first_result = process_torobpay_callback(
         transaction_id=transaction_id, state="OK", amount="10000", client=client
@@ -660,12 +687,12 @@ def test_out_of_stock_reversal_retry_preserves_out_of_stock_outcome(make_variant
     assert attempt.status == TorobPayPaymentAttempt.CANCELED
     assert order.payment_status == Order.FAILED
     assert variant_size.stock_quantity == 0
-    assert cancel_calls == 2
+    assert revert_calls == 2
     assert [call[0] for call in client.calls].count("verify") == 1
     assert not any(call[0] == "settle" for call in client.calls)
 
 
-@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True, TOROBPAY_SHIPPING_AMOUNT_TOMAN=0)
+@override_settings(ORDERS_ENABLED=True, TOROBPAY_ENABLED=True)
 def test_settle_timeout_is_reconciled_from_provider_status_without_double_decrement(make_variant_size):
     order, variant_size = make_order(make_variant_size, stock=2)
     transaction_id = str(uuid.uuid4())
