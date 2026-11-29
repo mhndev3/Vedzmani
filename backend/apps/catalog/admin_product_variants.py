@@ -8,15 +8,22 @@ from rest_framework.response import Response
 from rest_framework.validators import UniqueValidator
 from rest_framework.views import APIView
 
-from .models import Category, Collection, ColorVariant, Product, Size, VariantSize
+from .models import Category, Collection, ColorVariant, Product, Size, VariantSize, VariantSizeMeasurement
 from .admin_serializers import ProductAdminSerializer
 from apps.inventory.services import adjust_stock
 from .product_attributes import clean_optional_marker, clean_product_attributes
 
 
+class VariantMeasurementInputSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=80, trim_whitespace=True)
+    value = serializers.CharField(max_length=80, trim_whitespace=True, allow_blank=True, required=False, default="")
+    unit = serializers.CharField(max_length=30, trim_whitespace=True, allow_blank=True, required=False, default="")
+
+
 class ProductVariantSizeInputSerializer(serializers.Serializer):
     size = serializers.PrimaryKeyRelatedField(queryset=Size.objects.all())
     stock_quantity = serializers.IntegerField(min_value=0, max_value=2**31 - 1, required=False, default=0)
+    measurements = VariantMeasurementInputSerializer(many=True, required=False, default=list)
     # SKU is an internal identifier; staff should not have to invent one in the product form.
     sku = serializers.CharField(
         max_length=64,
@@ -110,7 +117,15 @@ class ProductWithVariantsInputSerializer(serializers.Serializer):
                         sku = f"{base_sku}-{suffix}"
                         suffix += 1
                 initial_stock = size_data.pop("stock_quantity", 0)
+                measurements = size_data.pop("measurements", [])
                 variant_size = VariantSize.objects.create(variant=color, size=size_data["size"], sku=sku)
+                measurement_rows = [
+                    VariantSizeMeasurement(variant_size=variant_size, position=position, **measurement)
+                    for position, measurement in enumerate(measurements)
+                    if measurement["name"].strip() and measurement["value"].strip()
+                ]
+                if measurement_rows:
+                    VariantSizeMeasurement.objects.bulk_create(measurement_rows)
                 if initial_stock:
                     adjust_stock(
                         variant_size_id=variant_size.pk,
