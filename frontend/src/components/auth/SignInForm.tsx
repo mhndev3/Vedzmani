@@ -11,6 +11,7 @@ import { fill } from "@/lib/format";
 
 type Mode = "signup" | "login";
 type Step = "phone" | "code" | "password" | "done";
+type OtpPurpose = "signup" | "password_reset";
 const inputClass = "h-14 w-full rounded-2xl border border-border bg-background/80 px-4 text-base outline-none transition duration-200 placeholder:text-muted-foreground/65 focus:border-foreground focus:ring-4 focus:ring-foreground/5 disabled:opacity-60";
 const primaryButton = "inline-flex h-14 w-full items-center justify-center rounded-2xl bg-foreground px-5 text-sm font-semibold text-background transition duration-200 hover:opacity-85 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryButton = "text-sm font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline";
@@ -31,6 +32,7 @@ export function SignInForm({ locale, t, redirectTo }: { locale: Locale; t: AuthD
  const [banner,setBanner]=useState<string|null>(null);
  const [resent,setResent]=useState(false);
  const [resetting,setResetting]=useState(false);
+ const [otpPurpose,setOtpPurpose]=useState<OtpPurpose>("signup");
  const [cooldownUntil,setCooldownUntil]=useState<number|null>(null);
  const [now,setNow]=useState(0);
  const inFlight=useRef(false);
@@ -47,11 +49,11 @@ export function SignInForm({ locale, t, redirectTo }: { locale: Locale; t: AuthD
  function clearMessages(){setError(null);setBanner(null);setResent(false);}
  function errorMessage(e:unknown){const c=classifyAuthError(e);if(c.key==="rate_limited"&&c.retryAfterSeconds){const [unit,value]=c.retryAfterSeconds<60?["second",c.retryAfterSeconds] as const:["minute",Math.ceil(c.retryAfterSeconds/60)] as const;const wait=new Intl.NumberFormat(localeMeta[locale].numberLocale,{style:"unit",unit,unitDisplay:"long"}).format(value);return fill(t.errors.rate_limitedWait,{time:wait});}return t.errors[c.key];}
  async function finish(forceProfile=false){const checkout="/"+locale+"/checkout";const isCheckout=redirectTo===checkout||redirectTo.startsWith(checkout+"?");let destination=redirectTo;try{if(await authApi.me()===null){setBanner(t.errors.no_session);return;}if(!isCheckout){const profile=await authApi.profile();if(forceProfile||!profile.is_complete)destination="/"+locale+"/profile?next="+encodeURIComponent(redirectTo);}}catch{if(!isCheckout)destination="/"+locale+"/profile?next="+encodeURIComponent(redirectTo);}if(!alive.current)return;setStep("done");router.replace(destination);}
- async function sendCode(resend=false){if(inFlight.current)return;if(!phone.trim()){setError(t.required.phone);phoneInput.current?.focus();return;}inFlight.current=true;setBusy(true);clearMessages();try{if(!resetting){const next=await authApi.login(phone.trim());if(!alive.current)return;if(next.requiresPassword){setMode("login");setPassword("");return;}}await authApi.requestOtp(phone.trim(), resetting ? "password_reset" : "signup");if(!alive.current)return;setCode("");setStep("code");startCooldown(RESEND_COOLDOWN_SECONDS);setResent(resend);}catch(e){if(!alive.current)return;setError(errorMessage(e));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
- async function verify(){if(inFlight.current)return;if(!code.trim()){setError(t.required.code);return;}inFlight.current=true;setBusy(true);clearMessages();try{const result=await authApi.verifyOtp(phone.trim(),code.trim(),resetting?"password_reset":mode==="login"?"login":"signup");if(resetting||result.isNewUser){setStep("password");return;}await finish();}catch(e){if(!alive.current)return;setError(errorMessage(e));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
+ async function sendCode(resend=false){if(inFlight.current)return;if(!phone.trim()){setError(t.required.phone);phoneInput.current?.focus();return;}inFlight.current=true;setBusy(true);clearMessages();try{let purpose:OtpPurpose=resetting?"password_reset":"signup";if(!resetting){const next=await authApi.login(phone.trim());if(!alive.current)return;if(next.requiresPassword){setMode("login");setPassword("");return;}purpose=next.otpPurpose??"signup";}await authApi.requestOtp(phone.trim(),purpose);if(!alive.current)return;setOtpPurpose(purpose);setCode("");setStep("code");startCooldown(RESEND_COOLDOWN_SECONDS);setResent(resend);}catch(e){if(!alive.current)return;setError(errorMessage(e));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
+ async function verify(){if(inFlight.current)return;if(!code.trim()){setError(t.required.code);return;}inFlight.current=true;setBusy(true);clearMessages();try{const purpose:OtpPurpose=resetting?"password_reset":otpPurpose;const result=await authApi.verifyOtp(phone.trim(),code.trim(),purpose);if(purpose==="password_reset"||result.isNewUser){setStep("password");return;}await finish();}catch(e){if(!alive.current)return;setError(errorMessage(e));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
  async function submitPassword(){if(inFlight.current)return;if(!password){setError(t.required.password);return;}if(password!==confirmPassword){setError(t.password.mismatch);return;}inFlight.current=true;setBusy(true);clearMessages();try{await authApi.setPassword(password);await finish();}catch(e){if(alive.current)setError(errorMessage(e));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
- async function login(event?:FormEvent<HTMLFormElement>){event?.preventDefault();if(inFlight.current)return;if(!phone.trim()){setError(t.required.phone);return;}if(!password){setError(t.required.password);return;}inFlight.current=true;setBusy(true);clearMessages();try{const result=await authApi.login(phone.trim(),password);if(!alive.current)return;if(result.isStaff){router.replace("/"+locale+"/admin-panel");return;}setCode("");setStep("code");startCooldown(RESEND_COOLDOWN_SECONDS);}catch(e){if(alive.current)setError(errorMessage(e));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
- function switchMode(next:Mode){setMode(next);setStep("phone");setPassword("");setConfirmPassword("");setCode("");setResetting(false);clearMessages();}
+ async function login(event?:FormEvent<HTMLFormElement>){event?.preventDefault();if(inFlight.current)return;if(!phone.trim()){setError(t.required.phone);return;}if(!password){setError(t.required.password);return;}inFlight.current=true;setBusy(true);clearMessages();try{const result=await authApi.login(phone.trim(),password);if(!alive.current)return;if(!result.user){setError(t.errors.generic);return;}if(result.isStaff){router.replace("/"+locale+"/admin-panel");return;}await finish();}catch(e){if(alive.current)setError(errorMessage(e));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
+
  function forgotPassword(){setResetting(true);setMode("signup");setStep("phone");setPassword("");setConfirmPassword("");clearMessages();}
  if(step==="done")return <section className="rounded-3xl border border-border bg-card p-8 text-center" role="status"><div className="mx-auto mb-5 grid size-14 place-items-center rounded-full bg-muted text-2xl">✓</div><h2 className="text-xl font-semibold">{t.done.title}</h2><p className="mt-2 text-sm text-muted-foreground">{t.done.body}</p><Link href={redirectTo} className={secondaryButton}>{t.done.continue}</Link></section>;
 
@@ -91,7 +93,7 @@ export function SignInForm({ locale, t, redirectTo }: { locale: Locale; t: AuthD
     <button className={primaryButton} disabled={busy}>{busy?t.password.creating:t.password.create}</button>
    </form>
   )}
-  {step==="phone"&&!resetting&&<div className="mt-7 flex items-center justify-center gap-2 text-sm text-muted-foreground"><span>{mode==="signup"?t.modes.loginHint:t.modes.signupHint}</span><button type="button" className="font-semibold text-foreground underline underline-offset-4" onClick={()=>switchMode(mode==="signup"?"login":"signup")}>{mode==="signup"?t.modes.switchLogin:t.modes.switchSignup}</button></div>}
+
   <p className="mt-8 text-center text-xs leading-6 text-muted-foreground">با ادامه، شرایط استفاده و حریم خصوصی فروشگاه را می‌پذیرید.</p>
  </section>;
 }
