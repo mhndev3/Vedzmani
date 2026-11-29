@@ -239,7 +239,13 @@ export function redactTree(node, key = "", sensitive = false) {
     if (Array.isArray(node)) return node.map((n) => redactTree(n, key, sensitive));
     const pair = pairIsSensitive(node);
     return Object.fromEntries(
-      Object.entries(node).map(([k, v]) => [k, redactTree(v, k, sensitive || isSensitiveKey(k) || (pair && k === "value"))]),
+      Object.entries(node).map(([k, v]) => {
+        const safeKey =
+          phoneProblems(k).length || longTokenProblems(k).length
+            ? "[redacted-key]"
+            : k;
+        return [safeKey, redactTree(v, k, sensitive || isSensitiveKey(k) || (pair && k === "value"))];
+      }),
     );
   }
   if (sensitive) return REDACTED; // string, number or boolean under a sensitive key
