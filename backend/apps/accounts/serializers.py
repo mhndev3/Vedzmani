@@ -76,8 +76,8 @@ class CustomerProfileSerializer(serializers.ModelSerializer):
 
 class PasswordLoginSerializer(serializers.Serializer):
     phone = PhoneField()
-    password = serializers.CharField(trim_whitespace=False, write_only=True, max_length=128, required=False, allow_blank=True)
+    password = serializers.CharField(trim_whitespace=False, write_only=True, required=False, allow_blank=True)
 
 
 class SetPasswordSerializer(serializers.Serializer):
-    password = serializers.CharField(trim_whitespace=False, write_only=True, min_length=6, max_length=128)
+    password = serializers.CharField(trim_whitespace=False, write_only=True, min_length=6)
