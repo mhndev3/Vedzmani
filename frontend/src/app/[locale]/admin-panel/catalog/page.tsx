@@ -6,13 +6,12 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import { apiMultipartRequest, apiRequest, BrowserApiError } from "@/lib/browser-api";
 import VariantImageManager, { type VariantImageDraft } from "./VariantImageManager";
-import ProductMeasurementManager from "./ProductMeasurementManager";
 import InventoryHistory from "./InventoryHistory";
 import CreateProductWithVariantsForm from "./CreateProductWithVariantsForm";
 
 type Page<T> = { results: T[]; next: string | null; count: number };
 type ProductField = { key: string; label: string; type: "text" | "number"; unit: string; required: boolean };
-type Category = { id: number; name: string; slug: string; is_active: boolean; position: number; product_fields: ProductField[]; sizes: number[] };
+type Category = { id: number; name: string; slug: string; is_active: boolean; position: number; product_fields: ProductField[]; measurement_fields: { name: string; unit: string }[]; sizes: number[] };
 type Collection = { id: number; name: string; slug: string; is_active: boolean; position: number };
 type Size = { id: number; code: string; label: string; position: number };
 type Product = { id: number; product_code: string | null; name: string; slug: string; description: string; attributes: Record<string, string>; price: string; sale_price: string | null; category: number; collections: number[]; is_active: boolean };
@@ -633,7 +632,6 @@ export default function AdminCatalogPage() {
                   </div>
                 </div>
               </section>
-              <ProductMeasurementManager productId={selected.id} categoryId={selected.category} sizes={sizes} colors={selectedColors} variantSizes={variantSizes.filter((item) => selectedColors.some((color) => color.id === item.variant))} />
               <section className="rounded-2xl border border-border bg-card p-5">
                 <h3 className="font-bold">رنگ‌های محصول</h3>
                 <p className="mt-1 text-xs text-muted-foreground">برای هر رنگ یک کارت مستقل ساخته می‌شود؛ کد عددی کارت را سیستم خودکار اختصاص می‌دهد.</p>
