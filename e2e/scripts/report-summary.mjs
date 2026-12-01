@@ -55,7 +55,7 @@ for (const t of tests.filter((x) => x.status === "flaky")) {
 const required = [
   { suffix: "purchase-journey.spec.ts", exactly: 1, firstTry: true },
   { suffix: "checkout.spec.ts", atLeast: 1, firstTry: false },
-  { suffix: "admin-panel.spec.ts", exactly: 4, firstTry: false },
+  { suffix: "admin-panel.spec.ts", exactly: 5, firstTry: false },
 ];
 for (const { suffix, exactly, atLeast, firstTry } of required) {
   const found = tests.filter((t) => t.file.endsWith(suffix));
