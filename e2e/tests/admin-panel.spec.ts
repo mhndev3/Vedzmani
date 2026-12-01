@@ -87,7 +87,14 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByPlaceholder("مثلاً 3XL یا ۴۶").fill("E2E Size");
     await page.getByRole("button", { name: "＋ افزودن سایز" }).click();
     await page.getByRole("checkbox", { name: "E2E Size" }).check();
-    await page.getByLabel("موجودی سایز E2E Size").fill("3");
+    const stockInput = page.getByLabel("موجودی سایز E2E Size");
+    const increaseStock = page.getByRole("button", { name: "افزایش موجودی سایز E2E Size" });
+    await increaseStock.click();
+    await increaseStock.click();
+    await increaseStock.click();
+    await expect(stockInput).toHaveValue("3");
+    await page.getByRole("button", { name: "کاهش موجودی سایز E2E Size" }).click();
+    await increaseStock.click();
     await page.getByRole("button", { name: "＋ افزودن اندازه" }).click();
     await page.getByLabel("نام اندازه").fill("قد لباس");
     await page.getByLabel("مقدار").fill("65");
