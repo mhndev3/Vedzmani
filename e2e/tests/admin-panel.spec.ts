@@ -87,7 +87,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByPlaceholder("مثلاً 3XL یا ۴۶").fill("E2E Size");
     await page.getByRole("button", { name: "＋ افزودن سایز" }).click();
     await page.getByRole("checkbox", { name: "E2E Size" }).check();
-    const stockInput = page.getByLabel("موجودی سایز E2E Size");
+    const stockInput = page.getByRole("spinbutton", { name: "موجودی سایز E2E Size" });
     const increaseStock = page.getByRole("button", { name: "افزایش موجودی سایز E2E Size" });
     await increaseStock.click();
     await increaseStock.click();
@@ -191,7 +191,8 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.goto("/fa/admin-panel/orders");
     await expect(page.getByRole("heading", { name: "مدیریت سفارش‌ها" })).toBeVisible();
 
-    const orderButton = page.getByRole("button", { name: new RegExp(`سفارش #${customer.orderId}`) });
+    const localizedOrderId = Number(customer.orderId).toLocaleString("fa-IR");
+    const orderButton = page.getByRole("button", { name: new RegExp(`سفارش #${localizedOrderId}`) });
     await expect(orderButton).toBeVisible();
     await orderButton.click();
     await expect(page.getByText("درحال بررسی").first()).toBeVisible();
