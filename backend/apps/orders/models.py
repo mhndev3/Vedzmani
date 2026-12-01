@@ -47,6 +47,9 @@ class Order(models.Model):
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default=UNPAID)
     customer_phone = models.CharField(max_length=16)
     recipient_name = models.CharField(max_length=120, default="")
+    recipient_first_name = models.CharField(max_length=150, blank=True, default="")
+    recipient_last_name = models.CharField(max_length=150, blank=True, default="")
+    national_code = models.CharField(max_length=10, blank=True, default="")
     province = models.CharField(max_length=60, default="")
     city = models.CharField(max_length=60, default="")
     address = models.CharField(max_length=255, default="")
@@ -65,6 +68,10 @@ class Order(models.Model):
         ordering = ["-created_at", "-id"]
         constraints = [
             models.CheckConstraint(condition=Q(total__gt=0), name="order_total_positive"),
+            models.CheckConstraint(
+                condition=Q(national_code="") | Q(national_code__regex=r"^[0-9]{10}$"),
+                name="order_national_code_10_digits",
+            ),
         ]
         indexes = [models.Index(fields=["user", "-created_at"], name="order_user_created_idx")]
 
