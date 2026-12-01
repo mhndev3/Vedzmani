@@ -114,10 +114,10 @@ export default function AdminOrdersPage() {
         note: statusNote.trim(),
       });
       setStatusNote("");
+      await load();
       const refreshed = await apiRequest<Order>("GET", `/api/admin/orders/${selected.id}/`);
       setSelected(refreshed);
       setStatusDraft(refreshed.status);
-      await load();
     } catch (cause) {
       setError(cause instanceof BrowserApiError && cause.status === 400
         ? "وضعیت انتخاب‌شده معتبر نیست."
@@ -129,6 +129,7 @@ export default function AdminOrdersPage() {
 
   async function openOrder(order: Order) {
     setSelected(order);
+    setStatusDraft(order.status);
     try {
       const detail = await apiRequest<Order>("GET", `/api/admin/orders/${order.id}/`);
       setSelected(detail);
