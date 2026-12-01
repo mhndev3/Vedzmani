@@ -41,6 +41,7 @@ from django.test import Client
 
 from django.contrib.auth.models import Permission
 from django.db.models import Q
+from django.utils import timezone
 from decimal import Decimal
 
 from apps.accounts.models import User
@@ -114,6 +115,7 @@ elif action == "paid_order":
         postal_code="1234567890",
         total=Decimal("1000"),
         payment_status=Order.PAID,
+        paid_at=timezone.now(),
         status=Order.UNDER_REVIEW,
     )
     OrderItem.objects.create(
