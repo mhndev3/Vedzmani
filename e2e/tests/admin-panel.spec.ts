@@ -77,7 +77,6 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(navigationDialog.getByRole("link", { name: renamedCategory })).toBeVisible();
 
     await page.goto("/fa/admin-panel/catalog/taxonomy");
-    const renamed = page.locator("article").filter({ hasText: renamedCategory });
     await expect(renamed).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
     await renamed.getByRole("button", { name: "غیرفعال‌سازی" }).click();
