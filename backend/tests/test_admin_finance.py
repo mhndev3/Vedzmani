@@ -13,14 +13,6 @@ pytestmark = pytest.mark.django_db
 
 def make_order(*, amount, payment_status, day, variant_size=None, quantity=1):
     user = get_user_model().objects.create_user(new_phone())
-    order = Order.objects.create(
-        user=user,
-        customer_phone=user.phone,
-        total=Decimal(str(amount)),
-        payment_status=payment_status,
-        status=Order.UNDER_REVIEW if payment_status == Order.PAID else Order.PENDING,
-        **DELIVERY,
-    )
     local_noon = (
         timezone.localtime() - timedelta(minutes=5)
         if day == timezone.localdate()
@@ -28,6 +20,15 @@ def make_order(*, amount, payment_status, day, variant_size=None, quantity=1):
             datetime.combine(day, time(hour=12)),
             timezone.get_current_timezone(),
         )
+    )
+    order = Order.objects.create(
+        user=user,
+        customer_phone=user.phone,
+        total=Decimal(str(amount)),
+        payment_status=payment_status,
+        paid_at=local_noon if payment_status == Order.PAID else None,
+        status=Order.UNDER_REVIEW if payment_status == Order.PAID else Order.PENDING,
+        **DELIVERY,
     )
     Order.objects.filter(pk=order.pk).update(created_at=local_noon)
     if variant_size is not None:
