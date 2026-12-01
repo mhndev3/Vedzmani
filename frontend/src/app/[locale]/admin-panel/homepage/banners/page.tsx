@@ -147,6 +147,7 @@ export default function AdminHomepageBannersPage() {
 
   async function saveBanner(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (!editingId && !desktopFile && !desktopMediaRef) {
       setError("برای بنر جدید، تصویر دسکتاپ الزامی است.");
       return;
@@ -180,7 +181,7 @@ export default function AdminHomepageBannersPage() {
         await apiMultipartRequest("POST", "/api/admin/homepage/banners/", data);
       }
       await refresh();
-      event.currentTarget.reset();
+      form.reset();
       setEditingId(null);
       setDesktopFile(null);
       setMobileFile(null);
