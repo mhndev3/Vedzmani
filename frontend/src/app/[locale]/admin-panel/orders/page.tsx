@@ -23,6 +23,9 @@ type Order = {
   customer_phone: string;
   customer_account_id: number;
   recipient_name: string;
+  recipient_first_name: string;
+  recipient_last_name: string;
+  national_code: string;
   province: string;
   city: string;
   address: string;
@@ -191,7 +194,10 @@ export default function AdminOrdersPage() {
                 <p>تلفن: <span dir="ltr">{selected.customer_phone}</span></p>
                 {selected.pii_hidden ? <p className="rounded-lg bg-muted p-3 text-xs leading-6 text-muted-foreground">اطلاعات گیرنده و نشانی برای حساب شما مخفی است. برای مشاهده آن‌ها مجوز orders.view_order_pii لازم است.</p> : (
                   <div className="rounded-lg bg-muted p-3 leading-7">
-                    <p>گیرنده: {selected.recipient_name}</p><p>استان و شهر: {selected.province}، {selected.city}</p>
+                    <p>گیرنده: {selected.recipient_name}</p>
+                    <p>نام: {selected.recipient_first_name || "—"} · نام خانوادگی: {selected.recipient_last_name || "—"}</p>
+                    <p>کد ملی: <span dir="ltr">{selected.national_code || "ثبت نشده"}</span></p>
+                    <p>استان و شهر: {selected.province}، {selected.city}</p>
                     <p>نشانی: {selected.address}</p><p>کد پستی: <span dir="ltr">{selected.postal_code}</span></p>
                   </div>
                 )}
