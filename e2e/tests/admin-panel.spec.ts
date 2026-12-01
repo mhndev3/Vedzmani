@@ -119,6 +119,32 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByText("۱۱۲٬۵۰۰ تومان").first()).toBeVisible();
   });
 
+  test("مدیر متن و برچسب یک بخش صفحه اصلی را ویرایش و منتشر می‌کند", async ({ page, baseURL }) => {
+    test.skip(!backendDir, "E2E_BACKEND_DIR not set");
+    const session = createSession("admin_session");
+    await applySession(page, session, baseURL!);
+    const originalTitle = `E2E Home Section ${Date.now()}`;
+    const updatedTitle = `${originalTitle} Updated`;
+
+    await page.goto("/fa/admin-panel/homepage");
+    await expect(page.getByRole("heading", { name: "مدیریت صفحه اصلی" })).toBeVisible();
+    await page.getByLabel("عنوان بخش").fill(originalTitle);
+    await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Text Label");
+    await page.getByLabel("وضعیت").selectOption("published");
+    await page.getByRole("button", { name: "ساخت بخش" }).click();
+    await expect(page.getByRole("heading", { name: originalTitle })).toBeVisible();
+
+    const sectionCard = page.locator("article").filter({ hasText: originalTitle });
+    await sectionCard.getByRole("button", { name: "ویرایش" }).click();
+    await page.getByLabel("عنوان بخش").fill(updatedTitle);
+    await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Updated Label");
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
+
+    await page.goto("/fa");
+    await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
+  });
+
   test("مدیر چند بنر را مدیریت می‌کند و اسلایدر سایت خودکار جابه‌جا می‌شود", async ({ page, baseURL }) => {
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
