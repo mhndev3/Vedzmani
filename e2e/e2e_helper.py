@@ -40,9 +40,12 @@ if settings.SETTINGS_MODULE not in ("config.settings.dev", "config.settings.test
 from django.test import Client
 
 from django.contrib.auth.models import Permission
+from django.db.models import Q
+from decimal import Decimal
 
 from apps.accounts.models import User
 from apps.catalog.models import VariantSize
+from apps.orders.models import Order, OrderItem
 
 action = os.environ["E2E_ACTION"]
 
@@ -67,15 +70,47 @@ elif action == "admin_session":
     user.is_active = True
     user.save(update_fields=["is_staff", "is_active"])
     permissions = Permission.objects.filter(
-        content_type__app_label="catalog",
-        codename__in=["view_category", "add_category", "change_category"],
+        Q(content_type__app_label="catalog", codename__in=["view_category", "add_category", "change_category"])
+        | Q(content_type__app_label="orders", codename__in=["view_order", "change_order", "view_order_pii"])
     )
-    if permissions.count() != 3:
-        raise SystemExit("required catalog category permissions were not found")
+    if permissions.count() != 6:
+        raise SystemExit("required catalog and order admin permissions were not found")
     user.user_permissions.add(*permissions)
     client = Client()
     client.force_login(user)
     out = {"sessionid": client.cookies["sessionid"].value, "phone": user.phone}
+elif action == "paid_order":
+    # Create one synthetic paid order for fulfillment E2E, using only the disposable seeded catalog.
+    variant_size = VariantSize.objects.select_related("variant__product", "size").order_by("id").first()
+    if variant_size is None:
+        raise SystemExit("the E2E catalog has no variant size")
+    customer, _created = User.objects.get_or_create_by_phone(os.environ["E2E_PHONE"])
+    order = Order.objects.create(
+        user=customer,
+        customer_phone=customer.phone,
+        recipient_name="E2E Recipient",
+        province="Tehran",
+        city="Tehran",
+        address="E2E Test Address",
+        postal_code="1234567890",
+        total=Decimal("1000"),
+        payment_status=Order.PAID,
+        status=Order.UNDER_REVIEW,
+    )
+    OrderItem.objects.create(
+        order=order,
+        variant_size=variant_size,
+        product_name=variant_size.variant.product.name,
+        color_name=variant_size.variant.name,
+        size_label=variant_size.size.label,
+        sku=variant_size.sku,
+        unit_price=Decimal("1000"),
+        quantity=1,
+        subtotal=Decimal("1000"),
+    )
+    client = Client()
+    client.force_login(customer)
+    out = {"sessionid": client.cookies["sessionid"].value, "phone": customer.phone, "orderId": order.pk}
 elif action == "set_stock":
     updated = VariantSize.objects.filter(sku=os.environ["E2E_SKU"]).update(
         stock_quantity=int(os.environ["E2E_STOCK"])
