@@ -246,7 +246,13 @@ class ProductWithVariantsCreateView(APIView):
                             upload=upload,
                             alt_text=f"{product.name} · {color.name} · تصویر {image_index + 1}",
                         )
-                        created_storage_keys.append(image.storage_key)
+                        created_storage_keys.extend(
+                            key for key in (
+                                image.storage_key,
+                                image.thumbnail_storage_key,
+                                image.display_storage_key,
+                            ) if key
+                        )
         except IntegrityError:
             for key in created_storage_keys:
                 (Path(settings.MEDIA_ROOT) / key).unlink(missing_ok=True)
