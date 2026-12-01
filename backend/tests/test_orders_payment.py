@@ -92,6 +92,9 @@ def test_verified_callback_decrements_once_and_replay_is_idempotent(make_variant
     assert order.payment_status == Order.PAID and order.status == Order.UNDER_REVIEW
     assert order.paid_at is not None
     assert attempt.status == SepPaymentAttempt.PAID and vs.stock_quantity == 1
+    transition = order.status_history.get()
+    assert transition.previous_status == Order.PENDING
+    assert transition.new_status == Order.UNDER_REVIEW
 
 @override_settings(SEP_TERMINAL_ID="12345")
 def test_verified_amount_mismatch_triggers_reverse(make_variant_size):
