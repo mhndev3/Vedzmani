@@ -5,6 +5,7 @@ Related records are managed through their own permission-checked endpoints. Stoc
 never writable through these serializers.
 """
 from uuid import uuid4
+from decimal import Decimal, ROUND_HALF_UP
 
 from rest_framework import serializers
 from PIL import Image, UnidentifiedImageError
