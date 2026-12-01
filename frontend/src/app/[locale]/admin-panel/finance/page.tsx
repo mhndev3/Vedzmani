@@ -42,27 +42,40 @@ export default function AdminFinancePage() {
   const [comparing, setComparing] = useState(false);
   const [error, setError] = useState("");
 
+  const fetchReport = useCallback(async (start?: string, end?: string) => {
+    const query = new URLSearchParams();
+    if (start && end) {
+      query.set("start_date", start);
+      query.set("end_date", end);
+    }
+    const suffix = query.toString();
+    return apiRequest<Report>("GET", "/api/admin/finance/report/" + (suffix ? "?" + suffix : ""));
+  }, []);
+
   const load = useCallback(async (start?: string, end?: string) => {
     setLoading(true);
     setError("");
     try {
-      const query = new URLSearchParams();
-      if (start && end) {
-        query.set("start_date", start);
-        query.set("end_date", end);
-      }
-      const suffix = query.toString();
-      const data = await apiRequest<Report>("GET", "/api/admin/finance/report/" + (suffix ? "?" + suffix : ""));
-      setReport(data);
+      setReport(await fetchReport(start, end));
     } catch (cause) {
       setError(errorText(cause));
     } finally {
       setLoading(false);
       setComparing(false);
     }
-  }, []);
+  }, [fetchReport]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    void fetchReport().then((data) => {
+      if (active) setReport(data);
+    }).catch((cause) => {
+      if (active) setError(errorText(cause));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [fetchReport]);
 
   const points = useMemo(() => report?.series[period] ?? [], [report, period]);
   const maxRevenue = Math.max(1, ...points.map((point) => Number(point.revenue)));
