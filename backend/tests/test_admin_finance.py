@@ -21,9 +21,13 @@ def make_order(*, amount, payment_status, day, variant_size=None, quantity=1):
         status=Order.UNDER_REVIEW if payment_status == Order.PAID else Order.PENDING,
         **DELIVERY,
     )
-    local_noon = timezone.make_aware(
-        datetime.combine(day, time(hour=12)),
-        timezone.get_current_timezone(),
+    local_noon = (
+        timezone.localtime() - timedelta(minutes=5)
+        if day == timezone.localdate()
+        else timezone.make_aware(
+            datetime.combine(day, time(hour=12)),
+            timezone.get_current_timezone(),
+        )
     )
     Order.objects.filter(pk=order.pk).update(created_at=local_noon)
     if variant_size is not None:
