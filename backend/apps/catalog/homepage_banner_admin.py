@@ -1,8 +1,12 @@
 """Staff-only homepage banner management API."""
 from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+from io import BytesIO
+from pathlib import Path
+import warnings
 from django.db import transaction
 from django.utils import timezone
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.decorators import action
@@ -133,16 +137,37 @@ class HomepageBannerAdminSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("حجم هر تصویر باید بیشتر از صفر و حداکثر ۸ مگابایت باشد.")
         try:
             value.seek(0)
-            with Image.open(value) as image:
-                if image.format not in {"JPEG", "PNG", "WEBP"}:
-                    raise serializers.ValidationError("فرمت تصویر باید JPEG، PNG یا WebP باشد.")
-                if image.width < 1 or image.height < 1 or image.width * image.height > 40_000_000:
-                    raise serializers.ValidationError("ابعاد تصویر بیش از حد مجاز است.")
-                image.verify()
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                with Image.open(value) as source:
+                    if source.format not in {"JPEG", "PNG", "WEBP"}:
+                        raise serializers.ValidationError("فرمت تصویر باید JPEG، PNG یا WebP باشد.")
+                    if getattr(source, "n_frames", 1) != 1:
+                        raise serializers.ValidationError("تصاویر متحرک برای بنر پشتیبانی نمی‌شوند.")
+                    if source.width < 1 or source.height < 1 or source.width * source.height > 40_000_000:
+                        raise serializers.ValidationError("ابعاد تصویر بیش از حد مجاز است.")
+                    source.verify()
             value.seek(0)
-        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
-            raise serializers.ValidationError("فایل تصویر معتبر یا قابل خواندن نیست.") from exc
-        return value
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                with Image.open(value) as source:
+                    image = ImageOps.exif_transpose(source)
+                    image.load()
+                    if image.width < 1 or image.height < 1 or image.width * image.height > 40_000_000:
+                        raise serializers.ValidationError("ابعاد تصویر معتبر نیست.")
+                    has_alpha = "A" in image.getbands() or "transparency" in image.info
+                    converted = image.convert("RGBA" if has_alpha else "RGB")
+                    output = BytesIO()
+                    try:
+                        converted.save(output, format="WEBP", quality=88, method=6)
+                    finally:
+                        converted.close()
+                    stem = Path(value.name).stem[:80] or "banner"
+                    return ContentFile(output.getvalue(), name=f"{stem}.webp")
+        except serializers.ValidationError:
+            raise
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+            raise serializers.ValidationError("فایل تصویر معتبر یا قابل پردازش نیست.") from exc
 
     def validate_desktop_image(self, value):
         return self._validate_image(value, "desktop_image")
