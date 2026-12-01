@@ -97,10 +97,17 @@ elif action == "paid_order":
     if variant_size is None:
         raise SystemExit("the E2E catalog has no variant size")
     customer, _created = User.objects.get_or_create_by_phone(os.environ["E2E_PHONE"])
+    customer.first_name = "E2E"
+    customer.last_name = "Customer"
+    customer.national_code = "1" + customer.phone[-9:]
+    customer.save(update_fields=["first_name", "last_name", "national_code"])
     order = Order.objects.create(
         user=customer,
         customer_phone=customer.phone,
         recipient_name="E2E Recipient",
+        recipient_first_name=customer.first_name,
+        recipient_last_name=customer.last_name,
+        national_code=customer.national_code,
         province="Tehran",
         city="Tehran",
         address="E2E Test Address",
