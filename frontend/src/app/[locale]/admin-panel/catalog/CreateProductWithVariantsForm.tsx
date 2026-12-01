@@ -184,9 +184,15 @@ export default function CreateProductWithVariantsForm({
       setError("موجودی هر سایز باید یک عدد صحیح بین صفر و ۲٬۱۴۷٬۴۸۳٬۶۴۷ باشد.");
       return;
     }
+    const imageFiles = colors.flatMap(color => color.imageFiles.map(item => item.file));
+    if (imageFiles.length > 20 || imageFiles.some(file => file.size <= 0 || file.size > 8 * 1024 * 1024) ||
+      imageFiles.reduce((total, file) => total + file.size, 0) > 24 * 1024 * 1024) {
+      setError("حداکثر ۲۰ تصویر، هر تصویر تا ۸ مگابایت و مجموع تصاویر تا ۲۴ مگابایت مجاز است.");
+      return;
+    }
     setSaving(true);
     try {
-      const product = await apiRequest<Product>("POST", "/api/admin/catalog/products/create-with-variants/", {
+      const workspace = {
         name: name.trim(),
         description,
         price,
@@ -197,32 +203,23 @@ export default function CreateProductWithVariantsForm({
         colors: colors.map(color => ({
           name: color.name.trim(),
           hex_color: color.hex_color,
+          image_count: color.imageFiles.length,
           sizes: color.sizes.map(item => ({
             size: item.size,
             stock_quantity: Number(item.stock_quantity),
             measurements: item.measurements.filter(row => row.name.trim() && row.value.trim()).map(({ name, value, unit }) => ({ name: name.trim(), value: value.trim(), unit: unit.trim() })),
           })),
         })),
+      };
+      const body = new FormData();
+      body.append("workspace", JSON.stringify(workspace));
+      colors.forEach((color, colorIndex) => {
+        color.imageFiles.forEach((image, imageIndex) => {
+          body.append(`image_${colorIndex}_${imageIndex}`, image.file, image.file.name);
+        });
       });
-
-      let imagesUploaded = true;
-      try {
-        for (let colorIndex = 0; colorIndex < product.colors.length; colorIndex += 1) {
-          const createdColor = product.colors[colorIndex];
-          const draft = colors[colorIndex];
-          for (let imageIndex = 0; imageIndex < draft.imageFiles.length; imageIndex += 1) {
-            const body = new FormData();
-            body.append("variant", String(createdColor.id));
-            body.append("file", draft.imageFiles[imageIndex].file);
-            body.append("alt_text", `${product.name} · ${createdColor.name} · تصویر ${imageIndex + 1}`);
-            await apiUploadRequest("/api/admin/catalog/images/upload/", body);
-          }
-        }
-      } catch {
-        // The product already exists; never invite a retry that would create a duplicate product.
-        imagesUploaded = false;
-      }
-      await onCreated(product, imagesUploaded);
+      const product = await apiUploadRequest<Product>("/api/admin/catalog/products/create-with-variants/", body);
+      await onCreated(product, true);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
