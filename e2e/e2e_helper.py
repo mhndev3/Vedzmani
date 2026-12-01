@@ -72,9 +72,13 @@ elif action == "admin_session":
     permissions = Permission.objects.filter(
         Q(content_type__app_label="catalog", codename__in=["view_category", "add_category", "change_category"])
         | Q(content_type__app_label="orders", codename__in=["view_order", "change_order", "view_order_pii"])
+        | Q(content_type__app_label="catalog", codename__in=[
+            "view_homepagebanner", "add_homepagebanner", "change_homepagebanner",
+            "view_homepagebannergroup", "add_homepagebannergroup", "change_homepagebannergroup",
+        ])
     )
-    if permissions.count() != 6:
-        raise SystemExit("required catalog and order admin permissions were not found")
+    if permissions.count() != 12:
+        raise SystemExit("required catalog, order and homepage banner admin permissions were not found")
     user.user_permissions.add(*permissions)
     client = Client()
     client.force_login(user)
