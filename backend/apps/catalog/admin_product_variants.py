@@ -1,16 +1,21 @@
 """Atomic staff workflow for creating a product with its colors and size SKUs."""
+import json
+from pathlib import Path
 from uuid import uuid4
 from decimal import Decimal, ROUND_HALF_UP
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.validators import UniqueValidator
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.views import APIView
 
 from .models import Category, Collection, ColorVariant, Product, Size, VariantSize, VariantSizeMeasurement
 from .admin_serializers import ProductAdminSerializer
+from .admin_media import upload_variant_image
 from apps.inventory.services import adjust_stock
 from .product_attributes import clean_optional_marker, clean_product_attributes
 
@@ -38,6 +43,7 @@ class ProductVariantSizeInputSerializer(serializers.Serializer):
 
 class ProductColorInputSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=60, trim_whitespace=True)
+    image_count = serializers.IntegerField(min_value=0, max_value=8, required=False, default=0)
     slug = serializers.SlugField(max_length=80, required=False, allow_blank=True, default="")
     hex_color = serializers.RegexField(
         regex=r"^#[0-9A-Fa-f]{6}$", required=False, allow_blank=True, default=""
@@ -115,6 +121,7 @@ class ProductWithVariantsInputSerializer(serializers.Serializer):
 
         for color_position, color_data in enumerate(colors_data):
             sizes_data = color_data.pop("sizes")
+            color_data.pop("image_count", None)
             color = ColorVariant.objects.create(
                 product=product,
                 position=color_position,
@@ -176,6 +183,9 @@ class ProductWithVariantsInputSerializer(serializers.Serializer):
 
 class ProductWithVariantsCreateView(APIView):
     permission_classes = [IsAuthenticated]
+    parser_classes = [JSONParser, FormParser, MultiPartParser]
+    MAX_TOTAL_IMAGE_BYTES = 24 * 1024 * 1024
+    MAX_TOTAL_IMAGES = 20
 
     def post(self, request):
         user = request.user
@@ -191,13 +201,67 @@ class ProductWithVariantsCreateView(APIView):
         ):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
-        serializer = ProductWithVariantsInputSerializer(data=request.data, context={"request": request})
+        raw_data = request.data
+        if "workspace" in request.data:
+            try:
+                raw_data = json.loads(request.data["workspace"])
+            except (TypeError, ValueError):
+                return Response(
+                    {"workspace": "ساختار اطلاعات محصول معتبر نیست."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        if not isinstance(raw_data, dict):
+            return Response({"detail": "اطلاعات محصول معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
+
+        image_count = sum(
+            int(color.get("image_count", 0))
+            for color in raw_data.get("colors", [])
+            if isinstance(color, dict)
+        )
+        uploads = list(request.FILES.values())
+        if image_count != len(uploads) or image_count > self.MAX_TOTAL_IMAGES:
+            return Response(
+                {"images": "تعداد تصاویر ارسالی با پیش‌نویس رنگ‌ها مطابقت ندارد یا بیش از حد مجاز است."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if sum(upload.size for upload in uploads) > self.MAX_TOTAL_IMAGE_BYTES:
+            return Response(
+                {"images": "حجم مجموع تصاویر این محصول نباید بیشتر از ۲۴ مگابایت باشد."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if image_count and not user.has_perm("catalog.add_variantimage"):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        serializer = ProductWithVariantsInputSerializer(data=raw_data, context={"request": request})
         serializer.is_valid(raise_exception=True)
+        created_storage_keys = []
         try:
-            product = serializer.save()
+            with transaction.atomic():
+                product = serializer.save()
+                colors = list(product.color_variants.order_by("position", "id"))
+                for color_index, color in enumerate(colors):
+                    color_payload = raw_data["colors"][color_index]
+                    for image_index in range(int(color_payload.get("image_count", 0))):
+                        upload = request.FILES.get(f"image_{color_index}_{image_index}")
+                        if upload is None:
+                            raise serializers.ValidationError({"images": "یکی از فایل‌های تصویر ارسال نشده است."})
+                        image = upload_variant_image(
+                            variant_id=color.pk,
+                            upload=upload,
+                            alt_text=f"{product.name} · {color.name} · تصویر {image_index + 1}",
+                        )
+                        created_storage_keys.append(image.storage_key)
         except IntegrityError:
+            for key in created_storage_keys:
+                (Path(settings.MEDIA_ROOT) / key).unlink(missing_ok=True)
             return Response(
                 {"detail": "یکی از شناسه‌ها یا SKUها قبلاً ثبت شده است؛ اطلاعات را بررسی کنید."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        except Exception:
+            # Image bytes are written outside the database transaction; remove them if any
+            # later image or database operation rolls back the product creation.
+            for key in created_storage_keys:
+                (Path(settings.MEDIA_ROOT) / key).unlink(missing_ok=True)
+            raise
         return Response(serializer.to_representation(product), status=status.HTTP_201_CREATED)
