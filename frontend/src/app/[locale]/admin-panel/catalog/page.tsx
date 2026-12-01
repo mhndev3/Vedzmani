@@ -642,11 +642,11 @@ export default function AdminCatalogPage() {
               <div className="mb-4 flex items-center justify-between gap-3"><button type="button" className={secondaryClass} onClick={() => setSelected(null)}>← بازگشت به فهرست محصولات</button><span className="text-xs text-muted-foreground">مدیریت محصول</span></div>
               <section className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="text-xs text-muted-foreground">ویرایش اطلاعات محصول</p><h2 className="mt-1 text-lg font-bold text-foreground">{selected.name}</h2><p className="mt-1 text-xs text-muted-foreground">کد محصول: {selected.product_code || "—"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">ویرایش اطلاعات محصول</p><h2 className="mt-1 text-lg font-bold text-foreground">{selected.name}</h2><p className="mt-1 text-xs text-muted-foreground">کد محصول: {selected.product_code || "—"}</p><p className="mt-2 text-xs text-muted-foreground">ناموجود کردن، محصول را از ویترین خارج می‌کند و موجودی و سوابق انبار را تغییر نمی‌دهد.</p></div>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={secondaryClass} onClick={() => resetProductForm(selected)}>ویرایش مشخصات</button>
                     <button type="button" disabled={saving} className={buttonClass} onClick={() => void saveWorkspace()}>{saving ? "در حال ذخیره…" : "ذخیره همه تغییرات"}</button>
-                    <button type="button" disabled={saving} className={selected.is_active ? secondaryClass : buttonClass} onClick={() => void toggleProductPublication()}>{saving ? "در حال ذخیره…" : selected.is_active ? "خروج از فروشگاه" : "انتشار محصول"}</button>
+                    <button type="button" disabled={saving} className={selected.is_active ? secondaryClass : buttonClass} onClick={() => void toggleProductPublication()}>{saving ? "در حال ذخیره…" : selected.is_active ? "ناموجود کردن محصول" : "بازگرداندن به فروشگاه"}</button>
                   </div>
                 </div>
               </section>
