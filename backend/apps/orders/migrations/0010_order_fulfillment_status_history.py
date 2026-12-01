@@ -6,6 +6,22 @@ import django.db.models.deletion
 
 def backfill_paid_orders(apps, schema_editor):
     Order = apps.get_model("orders", "Order")
+    OrderStatusHistory = apps.get_model("orders", "OrderStatusHistory")
+    paid_orders = list(
+        Order.objects.filter(payment_status="paid").values_list("pk", "status")
+    )
+    OrderStatusHistory.objects.bulk_create(
+        [
+            OrderStatusHistory(
+                order_id=order_id,
+                previous_status=previous_status,
+                new_status="under_review",
+                note="Initial paid-order fulfillment status backfill",
+            )
+            for order_id, previous_status in paid_orders
+        ],
+        batch_size=500,
+    )
     Order.objects.filter(payment_status="paid").update(status="under_review")
 
 
