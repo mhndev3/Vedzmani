@@ -26,6 +26,7 @@ from apps.catalog.models import (
 from apps.inventory.models import InventoryAdjustment
 from apps.inventory.services import adjust_stock
 from apps.catalog.storage import public_image_url
+from apps.catalog.upload_image_processing import uploaded_image_to_webp
 from apps.catalog.product_attributes import clean_optional_marker, clean_product_attributes, validate_product_field_schema
 
 
