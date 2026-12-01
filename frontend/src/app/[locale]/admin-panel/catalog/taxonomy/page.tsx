@@ -29,6 +29,8 @@ async function getAllCategories(): Promise<Category[]> {
 function errorMessage(error: unknown) {
   if (error instanceof BrowserApiError && (error.status === 401 || error.status === 403)) return "دسترسی مدیریت دسته‌بندی‌ها برای حساب شما فعال نیست.";
   if (error instanceof BrowserApiError && error.status === 400) return "نام دسته‌بندی معتبر نیست یا تکراری است.";
+  if (error instanceof BrowserApiError && error.status === 403) return "برای حذف دسته‌بندی مجوز جداگانه لازم است.";
+  if (error instanceof BrowserApiError && error.status === 409) return "این دسته‌بندی هنوز به محصول یا بخش صفحه اصلی متصل است و حذف آن امن نیست.";
   if (error instanceof BrowserApiError && error.status === 0) return "ارتباط با سرور برقرار نشد.";
   return "ذخیره اطلاعات انجام نشد. دوباره تلاش کنید.";
 }
@@ -123,6 +125,22 @@ export default function AdminTaxonomyPage() {
     }
   }
 
+  async function safeDelete(category: Category) {
+    if (!window.confirm(`دسته‌بندی «${category.name}» برای همیشه حذف شود؟ فقط دسته‌های بدون محصول و بدون استفاده در صفحه اصلی قابل حذف هستند.`)) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await apiRequest("POST", `/api/admin/catalog/categories/${category.id}/safe-delete/`);
+      await refresh();
+      setNotice("دسته‌بندی خالی با موفقیت حذف شد.");
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function move(category: Category, delta: number) {
     const ordered = [...categories];
     const index = ordered.findIndex(item => item.id === category.id);
@@ -187,6 +205,7 @@ export default function AdminTaxonomyPage() {
                   <button type="button" disabled={saving || index === categories.length - 1} onClick={() => void move(category, 1)} className={secondaryClass}>پایین</button>
                   <button type="button" disabled={saving} onClick={() => startEdit(category)} className={secondaryClass}>ویرایش نام</button>
                   <button type="button" disabled={saving} onClick={() => void toggleActive(category)} className={secondaryClass}>{category.is_active ? "غیرفعال‌سازی" : "فعال‌سازی"}</button>
+                  <button type="button" disabled={saving} onClick={() => void safeDelete(category)} className={secondaryClass}>حذف امن</button>
                 </div>
               </article>;
             })}
