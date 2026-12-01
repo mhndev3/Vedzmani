@@ -56,6 +56,13 @@ const workspaceItems = [
     icon: "⌂",
     featured: false,
   },
+  {
+    title: "شخصی‌سازی ظاهر فروشگاه",
+    description: "تنظیم رنگ‌ها، فونت، گوشه‌ها و حرکت اجزای سایت",
+    href: (locale: string) => `/${locale}/admin-panel/storefront/theme`,
+    icon: "◈",
+    featured: false,
+  },
 ];
 
 export default function AdminWorkspacePage() {
