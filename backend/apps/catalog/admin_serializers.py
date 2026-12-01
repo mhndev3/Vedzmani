@@ -149,12 +149,16 @@ class SizeAdminSerializer(serializers.ModelSerializer):
 
 class ProductAdminSerializer(serializers.ModelSerializer):
     attributes = serializers.JSONField(required=False)
+    discount_percent = serializers.DecimalField(
+        max_digits=5, decimal_places=2, min_value=Decimal("0"), max_value=Decimal("99.99"),
+        required=False, write_only=True,
+    )
 
     class Meta:
         model = Product
         fields = [
             "id", "product_code", "name", "slug", "description", "attributes", "price", "sale_price",
-            "category", "collections", "is_active", "created_at", "updated_at",
+            "discount_percent", "category", "collections", "is_active", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 
@@ -162,6 +166,7 @@ class ProductAdminSerializer(serializers.ModelSerializer):
         return clean_optional_marker(value)
 
     def validate(self, attrs):
+        discount_percent = attrs.pop("discount_percent", None)
         category = attrs.get("category", self.instance.category if self.instance else None)
         attributes = attrs.get("attributes", self.instance.attributes if self.instance else {})
         if category is not None:
@@ -183,8 +188,15 @@ class ProductAdminSerializer(serializers.ModelSerializer):
         # Validate the final effective values, not only fields included in a PATCH.
         # Otherwise changing the base price could silently leave a discount at or above it.
         price = attrs.get("price", self.instance.price if self.instance else None)
+        if discount_percent is not None and price is not None:
+            if discount_percent == 0:
+                attrs["sale_price"] = None
+            else:
+                attrs["sale_price"] = (
+                    price * (Decimal("100") - discount_percent) / Decimal("100")
+                ).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
         sale_price = attrs.get("sale_price", self.instance.sale_price if self.instance else None)
-        if sale_price is not None and price is not None and sale_price >= price:
+        if sale_price is not None and price is not None and (sale_price >= price or sale_price < 1):
             raise serializers.ValidationError({
                 "sale_price": "قیمت با تخفیف باید کمتر از قیمت اصلی باشد."
             })
