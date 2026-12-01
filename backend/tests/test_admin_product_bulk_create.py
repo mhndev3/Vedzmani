@@ -240,3 +240,46 @@ def test_bulk_product_creation_saves_measurements_for_each_exact_color_size(make
         ("Waist", "کش", "", 0),
         ("Hip", "98", "cm", 1),
     ]
+
+
+
+def test_bulk_product_creation_calculates_discount_percentage_on_server(make_staff):
+    category = Category.objects.create(name="لباس", slug="bulk-discount-server")
+    size = Size.objects.create(code="discount-m", label="M")
+    client = client_for(make_staff(*create_permissions()))
+    response = client.post(
+        "/api/admin/catalog/products/create-with-variants/",
+        {
+            "name": "محصول تخفیف‌دار",
+            "slug": "admin-bulk-discount-server",
+            "price": "100000",
+            "discount_percent": "20.00",
+            "category": category.pk,
+            "colors": [{"name": "مشکی", "sizes": [{"size": size.pk}]}],
+        },
+        content_type="application/json",
+    )
+    assert response.status_code == 201, response.content
+    product = Product.objects.get(slug="admin-bulk-discount-server")
+    assert product.price == 100000
+    assert product.sale_price == 80000
+
+
+def test_bulk_product_creation_rejects_discount_that_rounds_to_zero(make_staff):
+    category = Category.objects.create(name="لباس", slug="bulk-discount-round-zero")
+    size = Size.objects.create(code="discount-zero-m", label="M")
+    client = client_for(make_staff(*create_permissions()))
+    response = client.post(
+        "/api/admin/catalog/products/create-with-variants/",
+        {
+            "name": "محصول تخفیف نامعتبر",
+            "slug": "admin-bulk-discount-round-zero",
+            "price": "1000",
+            "discount_percent": "99.99",
+            "category": category.pk,
+            "colors": [{"name": "مشکی", "sizes": [{"size": size.pk}]}],
+        },
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    assert not Product.objects.filter(slug="admin-bulk-discount-round-zero").exists()
