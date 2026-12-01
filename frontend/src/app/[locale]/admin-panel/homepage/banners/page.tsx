@@ -244,7 +244,7 @@ export default function AdminHomepageBannersPage() {
   }
 
   const visibleBanners = banners.filter((banner) => String(banner.group) === selectedGroup);
-  const activeGroups = groups.filter((group) => group.is_active);
+  const activeGroups = groups.filter((group) => group.is_active || String(group.id) === draft.group);
 
   return (
     <main dir="rtl" className="admin-panel mx-auto w-full max-w-7xl px-4 py-8 sm:py-10">
