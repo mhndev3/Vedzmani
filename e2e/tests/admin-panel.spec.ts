@@ -224,7 +224,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const publicBanners = await page.request.get(new URL("/api/catalog/homepage-banners/", baseURL!).toString());
     expect(publicBanners.ok()).toBeTruthy();
     const payload = await publicBanners.json();
-    const bannerItems = Array.isArray(payload) ? payload : payload.results ?? [];
+    const bannerItems = Array.isArray(payload) ? payload : payload.banners ?? [];
     expect(bannerItems.length).toBeGreaterThanOrEqual(2);
   });
 
