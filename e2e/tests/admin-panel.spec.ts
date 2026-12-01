@@ -99,11 +99,10 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByLabel("نام اندازه").fill("قد لباس");
     await page.getByLabel("مقدار").fill("65");
     await page.getByLabel("واحد (اختیاری)").fill("سانتی‌متر");
-    await page.getByLabel("تصاویر این رنگ (اختیاری)").setInputFiles({
-      name: "e2e-product.png",
-      mimeType: "image/png",
-      buffer: png,
-    });
+    await page.getByLabel("تصاویر این رنگ (اختیاری)").setInputFiles([
+      { name: "e2e-product-front.png", mimeType: "image/png", buffer: png },
+      { name: "e2e-product-back.png", mimeType: "image/png", buffer: png },
+    ]);
     await expect(page.getByText("مجموع موجودی اولیه محصول")).toBeVisible();
     await expect(page.getByText("۳ عدد")).toBeVisible();
     await page.getByRole("button", { name: "ذخیره محصول" }).click();
