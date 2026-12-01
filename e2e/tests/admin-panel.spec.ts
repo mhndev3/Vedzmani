@@ -59,14 +59,26 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const renamed = page.locator("article").filter({ hasText: renamedCategory });
     await expect(renamed).toBeVisible();
 
+    // Verify navigation from the storefront itself. The admin taxonomy page
+    // can be scrolled, which intentionally hides the sticky header.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "باز کردن منو" }).click();
+    const navigationResponse = page.waitForResponse((response) =>
+      response.url().includes("/api/catalog/navigation-categories/") && response.ok()
+    );
+    await page.goto("/fa");
+    await navigationResponse;
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const openMenuButton = page.getByRole("button", { name: "باز کردن منو" });
+    await expect(openMenuButton).toBeVisible();
+    await openMenuButton.click();
     const navigationDialog = page.getByRole("dialog", { name: "منو" });
     await expect(navigationDialog).toBeVisible();
     await navigationDialog.locator("details summary").click();
     await expect(navigationDialog.getByRole("link", { name: renamedCategory })).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 900 });
 
+    await page.goto("/fa/admin-panel/catalog/taxonomy");
+    const renamed = page.locator("article").filter({ hasText: renamedCategory });
+    await expect(renamed).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
     await renamed.getByRole("button", { name: "غیرفعال‌سازی" }).click();
     await expect(page.getByRole("status")).toContainText("دسته‌بندی غیرفعال شد");
