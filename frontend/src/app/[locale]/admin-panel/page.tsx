@@ -30,7 +30,7 @@ const workspaceItems = [
   },
   {
     title: "بنر صفحه اصلی",
-    description: "جایگزینی تصویر بنر اصلی سایت با یک فایل جدید",
+    description: "مدیریت چند بنر، متن، ترتیب و زمان نمایش در صفحه اصلی",
     href: (locale: string) => `/${locale}/admin-panel/homepage/banners`,
     icon: "▧",
     featured: false,
