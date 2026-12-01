@@ -89,7 +89,7 @@ def test_verified_callback_decrements_once_and_replay_is_idempotent(make_variant
         assert process_sep_callback(res_num=attempt.res_num, ref_num="ref-paid") == "paid"
     verify.assert_called_once_with("ref-paid")
     order.refresh_from_db(); attempt.refresh_from_db(); vs.refresh_from_db()
-    assert order.payment_status == Order.PAID and order.status == Order.CONFIRMED
+    assert order.payment_status == Order.PAID and order.status == Order.UNDER_REVIEW
     assert attempt.status == SepPaymentAttempt.PAID and vs.stock_quantity == 1
 
 @override_settings(SEP_TERMINAL_ID="12345")
@@ -237,7 +237,7 @@ def test_second_successful_attempt_for_paid_order_is_reversed_without_second_ful
     assert verify.call_count == 2
     reverse.assert_called_once_with("ref-second")
     order.refresh_from_db(); first.refresh_from_db(); second.refresh_from_db(); vs.refresh_from_db()
-    assert order.payment_status == Order.PAID and order.status == Order.CONFIRMED
+    assert order.payment_status == Order.PAID and order.status == Order.UNDER_REVIEW
     assert first.status == SepPaymentAttempt.PAID and first.ref_num == "ref-first"
     assert second.status == SepPaymentAttempt.REVERSED and second.ref_num == "ref-second"
     assert vs.stock_quantity == 2
@@ -422,5 +422,5 @@ def test_retry_sep_verifications_reconciles_only_after_matching_provider_verify(
     vs.refresh_from_db()
     assert attempt.status == SepPaymentAttempt.PAID
     assert order.payment_status == Order.PAID
-    assert order.status == Order.CONFIRMED
+    assert order.status == Order.UNDER_REVIEW
     assert vs.stock_quantity == 1
