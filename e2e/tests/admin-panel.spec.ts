@@ -173,7 +173,9 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     const secondBannerCard = page.locator("article").filter({ hasText: "E2E Banner Two" });
     await secondBannerCard.getByRole("button", { name: "بالا" }).click();
-    await expect(page.getByRole("status")).toContainText("ترتیب بنرهای این گروه ذخیره شد");
+    await expect(page.getByRole("status")).toContainText("ترتیب بنرهای صفحه اصلی ذخیره شد");
+    await page.getByRole("checkbox").check();
+    await expect(page.getByRole("status")).toContainText("نمایش اسلایدی فعال شد");
 
     await page.goto("/fa");
     await page.mouse.move(0, 0);
@@ -198,11 +200,21 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const detailsPanel = page.locator("main > div.grid > section").nth(1);
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال بررسی");
 
-    await detailsPanel.getByRole("button", { name: "تأیید سفارش" }).click();
+    const statusSelect = detailsPanel.getByLabel("وضعیت سفارش");
+    await statusSelect.selectOption("confirmed");
+    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("تأیید شده");
-    await detailsPanel.getByRole("button", { name: "ثبت درحال ارسال" }).click();
+    await statusSelect.selectOption("shipping");
+    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال ارسال");
-    await detailsPanel.getByRole("button", { name: "ثبت ارسال‌شده" }).click();
+    await statusSelect.selectOption("shipped");
+    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
+    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("ارسال شده");
+    await statusSelect.selectOption("confirmed");
+    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
+    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("تأیید شده");
+    await statusSelect.selectOption("shipped");
+    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("ارسال شده");
 
     const customerContext = await page.context().browser()!.newContext();
