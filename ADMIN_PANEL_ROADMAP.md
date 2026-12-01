@@ -191,60 +191,66 @@ Record an answer here when the owner decides:
 The PR should be implemented in small, testable phases, all on this branch.
 
 ### E2E coverage added (2026-12-01)
-- [x] Reuse the repository's existing Playwright setup and isolated Compose E2E workflow; do not introduce a second browser-testing framework.
-- [x] Add an E2E-only `admin_session` helper action guarded by `E2E_THROWAWAY_DB=1` and dev/test settings. It creates a real Django staff session with only category view/add/change permissions.
-- [x] Add `e2e/tests/admin-panel.spec.ts`: staff dashboard access, category create/rename/deactivate through the real UI and API, and customer denial at both the admin API and dashboard.
-- [ ] Verify the new spec is discovered and passes in GitHub Actions on PR #190. A committed test is not a passing test until the workflow run proves it.
+- [x] Reuse the repository's existing Playwright setup and isolated Compose E2E workflow; no second browser-testing framework.
+- [x] Add guarded E2E helper actions for a narrowly permissioned staff session and a synthetic paid customer order. Helpers require `E2E_THROWAWAY_DB=1` and development/test settings.
+- [x] Expand the E2E staff permissions only inside the throwaway test database for catalog, inventory, order PII, and homepage banner workflows.
+- [x] Add five required Playwright scenarios: category create/edit/deactivate; product create with percentage discount, manual size, plus/minus stock, measurement and image followed by product edit; multiple banner creation and five-second carousel rotation; paid-order fulfillment transitions and customer profile visibility; ordinary-customer denial.
+- [ ] Verify all five scenarios are discovered, not skipped, and pass in GitHub Actions on the latest PR #190 commit.
 
-### Phase 0 — Audit and Contract (current)
+### Phase 0 — Audit and Contract
 - [x] Create this English roadmap/handoff document.
-- [ ] Inspect all current admin routes, API endpoints, serializers, permissions, models, tests, and public storefront consumers.
-- [ ] Map every requirement to existing code, missing behavior, and planned changes.
-- [ ] Record decisions from Section 5.
-- [ ] Add/refresh API and data-flow diagrams or concise written contracts where helpful.
+- [x] Trace product creation/editing, image upload/storage, category APIs and public category filtering, homepage/banner/theme APIs and storefront rendering, order APIs/permissions and customer order history, finance/payment states, and the actual About route.
+- [x] Reuse existing product workspace, catalog WebP pipeline, banner/group/revision models, theme editor, homepage section editor, and customer profile identity fields rather than creating duplicate systems.
+- [x] Record unresolved policy and schema constraints in Section 5.
+- [x] Record the API/data-flow contracts and implementation details in this roadmap.
 
 ### Phase 1 — Safe Shared Foundations
-- [ ] Verify and harden the server-side image optimization pipeline to WebP.
-- [ ] Add shared admin API permission/validation patterns where existing code lacks them.
-- [ ] Add audit/history support for sensitive stock and fulfillment changes.
-- [ ] Confirm product create/update API atomicity and transaction boundaries.
+- [x] Preserve and reuse the existing product-image decode/re-encode pipeline; homepage banner uploads now also decode and re-encode JPEG/PNG/WebP to static WebP with byte, pixel, frame and output-size limits.
+- [x] Keep staff permissions enforced by Django/DRF; new order fulfillment and finance endpoints have explicit server-side staff permission checks.
+- [x] Add append-only order fulfillment status history, including a migration backfill event for existing paid orders.
+- [x] Make product, color, size, initial inventory, and per-color image creation one transaction; clean generated files if any image or database operation fails.
+- [ ] Review test results for the latest branch head before considering this phase complete.
 
 ### Phase 2 — Product Workflow
-- [ ] Rebuild the product creation flow around the approved end-to-end sequence.
-- [ ] Ensure color-specific images and first-image card representation.
-- [ ] Ensure per-color/per-size initial stock and measurements save correctly.
-- [ ] Rebuild product cards and complete product editor.
-- [ ] Add product availability/deactivation action consistent with inventory history.
-- [ ] Add backend, frontend, and Playwright coverage.
+- [x] Keep the unified create flow and add percentage discount input with a server-calculated sale price. Integer Toman rounding is `ROUND_HALF_UP`; the browser preview is informational.
+- [x] Submit all per-color image files with the product workspace payload; the backend creates variants, sizes, initial stock, measurements, and images atomically.
+- [x] Preserve ordered per-color images; the first active image is set as the representative image.
+- [x] Add visible plus/minus controls for initial stock and retain the draft total stock preview.
+- [x] Preserve the visual catalog cards and complete product editor; add the same server-calculated percentage discount behavior to editing.
+- [x] Clarify the availability action: it deactivates the product in the storefront and does not rewrite stock or inventory history.
+- [x] Add backend tests for discount calculations, image upload conversion/rollback, and E2E coverage for create/edit.
 
 ### Phase 3 — Categories and Storefront Customization
-- [ ] Complete category CRUD/reorder/activation with safe delete behavior.
-- [ ] Verify inactive category filtering in all public category/product discovery APIs.
-- [ ] Complete text/banner editing and persisted ordering.
-- [ ] Implement accessible five-second automatic banner slider for multiple active banners.
-- [ ] Add API and Playwright coverage.
+- [x] Add safe category deletion only when the category has no products and is not referenced by homepage sections; referenced categories remain protected and can be deactivated.
+- [x] Verify public category/product/homepage discovery filters inactive categories.
+- [x] Reuse homepage section text editing and storefront theme controls; rebuild banner UI for group selection, multiple banners, title/subtitle/CTA editing, scheduling, ordering, publish/draft and reversible removal from public display.
+- [x] Add a five-second accessible carousel with manual pause, previous/next controls, pause on hover/focus, and reduced-motion support.
+- [x] Add API tests for safe category deletion and WebP banner ingestion, plus Playwright coverage for banner creation and rotation.
 
 ### Phase 4 — Orders
-- [ ] Design additive fulfillment status model/migration and transition service.
-- [ ] Ensure paid-order filtering uses verified server-owned payment state.
-- [ ] Add permission-gated PII details without leaking them in list/search/logs.
-- [ ] Add admin status update UI and customer order status display.
-- [ ] Backfill existing paid orders safely after reviewing migration plan.
-- [ ] Add tests for transitions, permissions, customer isolation, and payment/fulfillment separation.
+- [x] Add additive migration `0010_order_fulfillment_status_history` with `under_review`, `confirmed`, `shipping`, and `shipped` states; existing paid orders are backfilled to `under_review` with an audit event.
+- [x] SEP verification and TorobPay settlement now start newly paid orders in `under_review`; payment state remains separate from fulfillment state.
+- [x] Admin list/detail endpoints only return `payment_status=paid` orders.
+- [x] Add audited status transitions behind both `orders.view_order` and `orders.change_order`.
+- [x] Add migration `0011_order_recipient_profile_snapshot`; new orders snapshot first name, last name, and national code from the existing customer profile. Older orders remain blank rather than being backfilled from a potentially changed current profile.
+- [x] Gate recipient name, first/last name, national code, address, postal code, and phone behind `orders.view_order_pii`; customer-owned order responses remain user-scoped.
+- [x] Add customer profile fulfillment progress UI and backend/E2E tests for permission gating and customer-visible status.
+- [ ] Owner confirmation is still required for the sequential transition rule (see Section 5).
 
 ### Phase 5 — Finance
-- [ ] Confirm settled-payment semantics and timezone boundaries.
-- [ ] Add server-side daily/weekly/monthly/yearly aggregation endpoint.
-- [ ] Add best-selling product and period comparison endpoints.
-- [ ] Add finance chart and comparison UI.
-- [ ] Add date-boundary and payment-state tests.
+- [x] Add staff-protected server-side reporting based only on verified paid orders, using Django's configured business timezone.
+- [x] Add today/week/month/year totals and daily/weekly/monthly/yearly chart series.
+- [x] Add current-month best seller by units sold and revenue.
+- [x] Add selected-period comparison against the immediately preceding equal-length period.
+- [x] Add finance dashboard UI and backend tests for paid-only aggregation, date boundaries, invalid ranges, and PII exclusion.
+- [x] Document that shipping is collect-on-delivery and excluded from online order totals, and that current reporting is gross verified paid revenue rather than net profit/refund-adjusted revenue.
 
 ### Phase 6 — About Page and Final Integration
-- [ ] Locate the About page route and add the supplied developer links.
-- [ ] Run backend checks, migrations check, focused tests, full tests where feasible.
-- [ ] Run frontend lint, typecheck, production build.
-- [ ] Run Playwright coverage for admin flows and customer-visible effects.
-- [ ] Update this document with exact completed work, test outputs, known limitations, and deployment notes.
+- [x] Locate the existing dynamic About page route and add the two supplied GitHub/Telegram profile cards at the bottom, using the supplied handles as labels.
+- [ ] Run backend checks, migrations check, focused tests, full tests where feasible on the latest commit.
+- [ ] Run frontend lint, typecheck, production build on the latest commit.
+- [ ] Run Playwright coverage for admin flows and customer-visible effects on the latest commit.
+- [ ] Update this document with final test outputs, known limitations, migration plan, and deployment notes.
 
 ## 7. Definition of Done
 
@@ -280,11 +286,19 @@ Any agent continuing this work must:
 ## 9. Current Status
 
 - **Branch:** `feat/comprehensive-admin-panel`
-- **PR:** Not yet opened at initial document creation.
-- **Base:** latest `main` at branch creation.
-- **Completed in this branch:** English roadmap/handoff contract. A preliminary follow-up audit confirmed an existing documented WebP image pipeline (`docs/ADMIN_CATALOG_IMAGES.md`) and read-only staff order APIs with PII gating (`backend/apps/orders/admin_api.py`). Existing product creation UI already has multi-color drafts, per-color images, per-size stock and measurement inputs, and total initial stock, but needs a complete audit against the approved UX and save atomicity requirements.
-- **Implementation status:** functional changes have not started. The preliminary audit is not a substitute for a full code audit.
-- **Tests:** not run for this documentation checkpoint.
-- **Database migrations:** none created or applied in this checkpoint.
-- **Production:** untouched.
-- **Next exact task:** finish Phase 0 by tracing the product create/update API and image upload sequence, image processing implementation/tests, public category filtering, banner APIs and storefront rendering, admin order routes/permissions and customer order status UI, finance/payment state semantics, and the actual About page route. Then update the requirement-to-code matrix and begin implementation by reusing existing safe foundations.
+- **PR:** [#190](https://github.com/mhndev3/Vedzmani/pull/190), open and Draft.
+- **Latest reviewed feature scope:** complete functional implementation for product create/edit pricing and atomic image uploads, safe category deletion, banner group/content management and carousel, paid-order fulfillment status workflow with recipient profile snapshots and PII gating, finance reporting, and About attribution.
+- **Latest known commit at this update:** refresh from GitHub before handoff; workflow runs are still in progress and prior commits exposed lint/type/test issues that have been corrected in later commits. Do not mark checks green until the latest head's CI and E2E workflows complete successfully.
+- **Migrations added (not applied to Production):**
+  - `orders.0010_order_fulfillment_status_history`: fulfillment states, status history, and paid-order initial status backfill.
+  - `orders.0011_order_recipient_profile_snapshot`: first/last name and national-code snapshots for new orders; existing order snapshots remain blank.
+- **Tests added:** finance aggregation/permissions, order status transitions and PII gating, discount calculation, atomic product image upload/rollback, safe category deletion, WebP banner upload validation, and five required admin E2E scenarios.
+- **Known behavior/limitations:**
+  - Banner removal is a reversible unpublish-to-draft action. The existing banner API intentionally has no physical-delete endpoint because revisions and media references must be preserved.
+  - Product “ناموجود کردن” deactivates the product in the storefront; it does not mutate stock.
+  - National code is copied from the existing user profile only when present. It is not newly required at checkout. New order snapshots are PII-gated; older orders are not reconstructed from current profile data.
+  - Finance reports gross verified paid order totals in Toman. Tipax is collect-on-delivery and excluded; refunds are not represented as a separate net-revenue ledger in this model.
+  - Fulfillment transitions are currently sequential: `under_review → confirmed → shipping → shipped`. Owner confirmation is still required before merge.
+  - Discount percentages are calculated server-side with whole-Toman `ROUND_HALF_UP` rounding.
+- **Production:** untouched. No merge, deploy, production migration, payment flag, or checkout setting change has been performed.
+- **Next exact task:** wait for the latest GitHub CI and E2E workflows; inspect and fix every remaining failure, then update the PR description and roadmap with final test evidence. Keep PR #190 Draft and do not merge/deploy without explicit owner approval.
