@@ -71,7 +71,7 @@ export default function AdminOrdersPage() {
   const [status, setStatus] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
   const [statusNote, setStatusNote] = useState("");
-  const [statusDraft, setStatusDraft] = useState("");
+  const [statusDraft, setStatusDraft] = useState<{ orderId: number; status: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -102,13 +102,13 @@ export default function AdminOrdersPage() {
     void Promise.resolve().then(() => load());
   }, [load]);
 
-  useEffect(() => {
-    setStatusDraft(selected?.status ?? "");
-  }, [selected?.id, selected?.status]);
+  const selectedStatusDraft = selected && statusDraft?.orderId === selected.id
+    ? statusDraft.status
+    : selected?.status ?? "";
 
   async function updateOrderStatus() {
     if (!selected) return;
-    const target = statusDraft;
+    const target = selectedStatusDraft;
     if (!target || target === selected.status) return;
     setSavingStatus(true);
     setError("");
@@ -118,10 +118,11 @@ export default function AdminOrdersPage() {
         note: statusNote.trim(),
       });
       setStatusNote("");
+      setStatusDraft(null);
       await load();
       const refreshed = await apiRequest<Order>("GET", `/api/admin/orders/${selected.id}/`);
       setSelected(refreshed);
-      setStatusDraft(refreshed.status);
+      setStatusDraft(null);
     } catch (cause) {
       setError(cause instanceof BrowserApiError && cause.status === 400
         ? "وضعیت انتخاب‌شده معتبر نیست."
@@ -133,12 +134,12 @@ export default function AdminOrdersPage() {
 
   async function openOrder(order: Order) {
     setSelected(order);
-    setStatusDraft(order.status);
+    setStatusDraft(null);
     setStatusNote("");
     try {
       const detail = await apiRequest<Order>("GET", `/api/admin/orders/${order.id}/`);
       setSelected(detail);
-      setStatusDraft(detail.status);
+      setStatusDraft(null);
     } catch (cause) {
       setError(errorText(cause));
     }
@@ -218,14 +219,14 @@ export default function AdminOrdersPage() {
               </div>
               <div className="my-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
                 <label className="block text-xs text-muted-foreground">وضعیت سفارش
-                  <select className={inputClass + " mt-1 w-full"} value={statusDraft || selected.status} onChange={event => setStatusDraft(event.target.value)}>
+                  <select className={inputClass + " mt-1 w-full"} value={selectedStatusDraft} onChange={event => setStatusDraft({ orderId: selected.id, status: event.target.value })}>
                     {fulfillmentStatuses.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                 </label>
                 <label className="mt-3 block text-xs text-muted-foreground">یادداشت داخلی (اختیاری)
                   <input className={inputClass + " mt-1 w-full"} value={statusNote} onChange={event => setStatusNote(event.target.value)} maxLength={200} placeholder="مثلاً اصلاح وضعیت پس از تماس با مشتری" />
                 </label>
-                <button type="button" className="mt-3 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={savingStatus || !statusDraft || statusDraft === selected.status} onClick={() => void updateOrderStatus()}>
+                <button type="button" className="mt-3 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={savingStatus || !selectedStatusDraft || selectedStatusDraft === selected.status} onClick={() => void updateOrderStatus()}>
                   {savingStatus ? "در حال ثبت…" : "ذخیره وضعیت"}
                 </button>
                 <p className="mt-2 text-xs text-muted-foreground">وضعیت سفارش قابل اصلاح است؛ تمام تغییرها با نام مدیر و یادداشت در سابقه ثبت می‌شوند.</p>
