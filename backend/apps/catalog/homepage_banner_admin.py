@@ -10,6 +10,7 @@ from rest_framework.permissions import BasePermission, DjangoModelPermissions
 from rest_framework.response import Response
 
 from .models import HomepageBanner, HomepageBannerGroup, HomepageBannerRevision, VariantImage
+from .storage import public_image_url
 from .upload_image_processing import uploaded_image_to_webp
 
 
@@ -131,10 +132,10 @@ class HomepageBannerAdminSerializer(serializers.ModelSerializer):
         }
 
     def get_desktop_image_url(self, obj):
-        return obj.desktop_image.url if obj.desktop_image else None
+        return public_image_url(obj.desktop_image.name) if obj.desktop_image else None
 
     def get_mobile_image_url(self, obj):
-        return obj.mobile_image.url if obj.mobile_image else None
+        return public_image_url(obj.mobile_image.name) if obj.mobile_image else None
 
     def _validate_image(self, value, field):
         if not value:
