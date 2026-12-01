@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import serializers
 
-from .models import Order, OrderItem
+from .models import Order, OrderItem, OrderStatusHistory
 from .permissions import has_order_pii_permission, mask_phone
 
 
@@ -35,8 +35,20 @@ class AdminOrderItemSerializer(serializers.ModelSerializer):
         )
 
 
+class AdminOrderStatusHistorySerializer(serializers.ModelSerializer):
+    changed_by_label = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderStatusHistory
+        fields = ("previous_status", "new_status", "changed_by_label", "note", "created_at")
+
+    def get_changed_by_label(self, obj):
+        return obj.changed_by.get_username() if obj.changed_by_id else "مدیر حذف‌شده"
+
+
 class AdminOrderSerializer(serializers.ModelSerializer):
     items = AdminOrderItemSerializer(many=True, read_only=True)
+    status_history = AdminOrderStatusHistorySerializer(many=True, read_only=True)
     customer_phone = serializers.SerializerMethodField()
     pii_hidden = serializers.SerializerMethodField()
     recipient_name = serializers.SerializerMethodField()
@@ -51,7 +63,8 @@ class AdminOrderSerializer(serializers.ModelSerializer):
         fields = (
             "id", "status", "payment_status", "customer_phone", "customer_account_id",
             "recipient_name", "province", "city", "address", "postal_code", "pii_hidden",
-            "total", "created_at", "updated_at", "items",
+            "shipping_provider", "shipping_payment", "total", "created_at", "updated_at",
+            "items", "status_history",
         )
 
     def _can_view_pii(self, obj):
@@ -95,8 +108,11 @@ class AdminOrderListView(APIView):
     pagination_class = AdminOrderPagination
 
     def get(self, request):
-        queryset = Order.objects.select_related("user").prefetch_related(
-            Prefetch("items", queryset=OrderItem.objects.order_by("id"))
+        # This workspace is a fulfillment queue, not a payment troubleshooting screen.
+        # Unpaid/failed orders must never appear as eligible fulfillment work.
+        queryset = Order.objects.filter(payment_status=Order.PAID).select_related("user").prefetch_related(
+            Prefetch("items", queryset=OrderItem.objects.order_by("id")),
+            Prefetch("status_history", queryset=OrderStatusHistory.objects.select_related("changed_by")),
         ).order_by("-created_at", "-id")
 
         status_filter = request.query_params.get("status")
@@ -105,13 +121,6 @@ class AdminOrderListView(APIView):
             if status_filter not in valid:
                 return Response({"error": {"code": "invalid_status"}}, status=400)
             queryset = queryset.filter(status=status_filter)
-
-        payment_filter = request.query_params.get("payment_status")
-        if payment_filter:
-            valid = {value for value, _ in Order.PAYMENT_STATUS_CHOICES}
-            if payment_filter not in valid:
-                return Response({"error": {"code": "invalid_payment_status"}}, status=400)
-            queryset = queryset.filter(payment_status=payment_filter)
 
         term = (request.query_params.get("search") or "").strip()
         if term:
@@ -132,8 +141,9 @@ class AdminOrderDetailView(APIView):
 
     def get(self, request, order_id):
         order = get_object_or_404(
-            Order.objects.select_related("user").prefetch_related(
-                Prefetch("items", queryset=OrderItem.objects.order_by("id"))
+            Order.objects.filter(payment_status=Order.PAID).select_related("user").prefetch_related(
+                Prefetch("items", queryset=OrderItem.objects.order_by("id")),
+                Prefetch("status_history", queryset=OrderStatusHistory.objects.select_related("changed_by")),
             ),
             pk=order_id,
         )
