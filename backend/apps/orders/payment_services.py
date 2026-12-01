@@ -7,7 +7,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F, Q
 from django.utils import timezone
 from apps.catalog.models import VariantSize
-from .models import Order, SepPaymentAttempt
+from .models import Order, OrderStatusHistory, SepPaymentAttempt
 from .sep import SepClient, SepError, SepUnavailable
 
 class PaymentRejected(Exception):
@@ -180,9 +180,16 @@ def process_sep_callback(*, res_num, ref_num):
                                     raise PaymentRejected("stock_changed_during_payment")
                             attempt.status = SepPaymentAttempt.PAID
                             attempt.save(update_fields=["provider_result_code", "provider_rrn", "status", "updated_at"])
+                            previous_status = order.status
                             order.payment_status, order.status = Order.PAID, Order.UNDER_REVIEW
                             order.paid_at = timezone.now()
                             order.save(update_fields=["payment_status", "status", "paid_at", "updated_at"])
+                            OrderStatusHistory.objects.create(
+                                order=order,
+                                previous_status=previous_status,
+                                new_status=Order.UNDER_REVIEW,
+                                note="پرداخت از طریق درگاه سداد تأیید شد",
+                            )
                             outcome = "paid"
     except SepUnavailable:
         # The atomic block rolled back the tentative RefNum write. Preserve the
