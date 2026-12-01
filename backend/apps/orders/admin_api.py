@@ -1,7 +1,8 @@
-"""Read-only staff order API for the custom admin workspace.
+"""Paid-order fulfillment queue for the custom admin workspace.
 
-Order lifecycle mutations are intentionally absent: cancellation, refunds, delivery transitions and stock
-restoration need a separately reviewed business workflow. Customer PII is independently permission-gated.
+Only audited fulfillment-stage transitions are writable through the dedicated action endpoint.
+Payment state, refunds, cancellation and stock restoration remain separate workflows.
+Customer PII is independently permission-gated.
 """
 from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
