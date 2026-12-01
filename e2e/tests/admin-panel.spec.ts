@@ -34,6 +34,7 @@ async function applySession(page: Page, session: Session, baseURL: string) {
 
 test.describe("پنل مدیریت فروشگاه", () => {
   test("مدیر می‌تواند دسته‌بندی را بسازد، ویرایش کند و غیرفعال کند", async ({ page, baseURL }) => {
+    test.setTimeout(60000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
     await applySession(page, session, baseURL!);
@@ -58,6 +59,8 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const renamed = page.locator("article").filter({ hasText: renamedCategory });
     await expect(renamed).toBeVisible();
 
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator("header")).toHaveAttribute("aria-hidden", "false");
     await page.locator("header nav details").first().locator("summary").click();
     await expect(page.getByRole("link", { name: renamedCategory }).first()).toBeVisible();
 

@@ -71,7 +71,7 @@ export default function AdminOrdersPage() {
   const [status, setStatus] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
   const [statusNote, setStatusNote] = useState("");
-  const [statusDraft, setStatusDraft] = useState<{ orderId: number; status: string } | null>(null);
+  const [statusDraft, setStatusDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -102,9 +102,7 @@ export default function AdminOrdersPage() {
     void Promise.resolve().then(() => load());
   }, [load]);
 
-  const selectedStatusDraft = selected && statusDraft?.orderId === selected.id
-    ? statusDraft.status
-    : selected?.status ?? "";
+  const selectedStatusDraft = statusDraft || selected?.status || "";
 
   async function updateOrderStatus() {
     if (!selected) return;
@@ -118,11 +116,10 @@ export default function AdminOrdersPage() {
         note: statusNote.trim(),
       });
       setStatusNote("");
-      setStatusDraft(null);
       await load();
       const refreshed = await apiRequest<Order>("GET", `/api/admin/orders/${selected.id}/`);
       setSelected(refreshed);
-      setStatusDraft(null);
+      setStatusDraft(refreshed.status);
     } catch (cause) {
       setError(cause instanceof BrowserApiError && cause.status === 400
         ? "وضعیت انتخاب‌شده معتبر نیست."
@@ -134,12 +131,12 @@ export default function AdminOrdersPage() {
 
   async function openOrder(order: Order) {
     setSelected(order);
-    setStatusDraft(null);
+    setStatusDraft(order.status);
     setStatusNote("");
     try {
       const detail = await apiRequest<Order>("GET", `/api/admin/orders/${order.id}/`);
       setSelected(detail);
-      setStatusDraft(null);
+      setStatusDraft(detail.status);
     } catch (cause) {
       setError(errorText(cause));
     }
@@ -219,7 +216,7 @@ export default function AdminOrdersPage() {
               </div>
               <div className="my-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
                 <label className="block text-xs text-muted-foreground">وضعیت سفارش
-                  <select className={inputClass + " mt-1 w-full"} value={selectedStatusDraft} onChange={event => setStatusDraft({ orderId: selected.id, status: event.target.value })}>
+                  <select className={inputClass + " mt-1 w-full"} value={selectedStatusDraft} onChange={event => setStatusDraft(event.target.value)}>
                     {fulfillmentStatuses.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                 </label>
