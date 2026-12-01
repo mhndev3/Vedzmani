@@ -155,7 +155,7 @@ export default function AdminWorkspacePage() {
       <header className="flex flex-col gap-5 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold tracking-wide text-muted-foreground">VEDZMANI · WORKSPACE</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">مدیریت فروشگاه</h1>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">پنل مدیریت</h1>
           <p className="mt-2 text-sm leading-7 text-muted-foreground">همه ابزارهای موردنیاز برای اداره فروشگاه، در یک نمای ساده و مرتب.</p>
         </div>
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
