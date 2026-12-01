@@ -180,7 +180,7 @@ def process_sep_callback(*, res_num, ref_num):
                                     raise PaymentRejected("stock_changed_during_payment")
                             attempt.status = SepPaymentAttempt.PAID
                             attempt.save(update_fields=["provider_result_code", "provider_rrn", "status", "updated_at"])
-                            order.payment_status, order.status = Order.PAID, Order.CONFIRMED
+                            order.payment_status, order.status = Order.PAID, Order.UNDER_REVIEW
                             order.save(update_fields=["payment_status", "status", "updated_at"])
                             outcome = "paid"
     except SepUnavailable:
