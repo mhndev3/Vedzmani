@@ -171,11 +171,15 @@ test.describe("پنل مدیریت فروشگاه", () => {
       await expect(page.getByRole("status")).toContainText("اطلاعات بنر ذخیره شد");
     }
 
+    const secondBannerCard = page.locator("article").filter({ hasText: "E2E Banner Two" });
+    await secondBannerCard.getByRole("button", { name: "بالا" }).click();
+    await expect(page.getByRole("status")).toContainText("ترتیب بنرهای این گروه ذخیره شد");
+
     await page.goto("/fa");
     await page.mouse.move(0, 0);
-    await expect(page.getByText("E2E Banner One")).toBeVisible();
+    await expect(page.getByText("E2E Banner Two")).toBeVisible();
     await expect(page.getByRole("button", { name: "بنر بعدی" })).toBeVisible();
-    await expect(page.getByText("E2E Banner Two")).toBeVisible({ timeout: 7000 });
+    await expect(page.getByText("E2E Banner One")).toBeVisible({ timeout: 7000 });
   });
 
   test("مدیر وضعیت سفارش پرداخت‌شده را تغییر می‌دهد و مشتری همان وضعیت را در پروفایل می‌بیند", async ({ page, baseURL }) => {
