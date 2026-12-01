@@ -52,7 +52,7 @@ export default function CreateProductWithVariantsForm({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [salePrice, setSalePrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [collectionIds, setCollectionIds] = useState<number[]>([]);
   const [attributes, setAttributes] = useState<Record<string, string>>({});
@@ -67,6 +67,11 @@ export default function CreateProductWithVariantsForm({
   const [creatingSize, setCreatingSize] = useState(false);
   const selectedCategory = categories.find(item => item.id === Number(categoryId));
   const categorySizes = selectedCategory ? [...sizes, ...customSizes].filter(size => selectedCategory.sizes.includes(size.id) || customSizes.some(custom => custom.id === size.id && custom.categoryId === selectedCategory.id)) : [];
+  const numericPrice = Number(price);
+  const numericDiscount = Number(discountPercent || "0");
+  const previewSalePrice = price && discountPercent && Number.isFinite(numericPrice) && Number.isFinite(numericDiscount)
+    ? Math.round(numericPrice * (100 - numericDiscount) / 100)
+    : null;
   const totalInitialStock = colors.reduce(
     (total, color) => total + color.sizes.reduce((subtotal, item) => subtotal + (Number(item.stock_quantity) || 0), 0),
     0,
@@ -157,6 +162,14 @@ export default function CreateProductWithVariantsForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (discountPercent.trim() !== "" && (!Number.isFinite(numericDiscount) || numericDiscount < 0 || numericDiscount > 99.99)) {
+      setError("درصد تخفیف باید بین صفر تا ۹۹٫۹۹ باشد.");
+      return;
+    }
+    if (previewSalePrice !== null && previewSalePrice < 1) {
+      setError("قیمت پس از تخفیف باید حداقل یک تومان باشد.");
+      return;
+    }
     if (!categoryId) {
       setError("دسته‌بندی محصول را انتخاب کنید.");
       return;
@@ -177,7 +190,7 @@ export default function CreateProductWithVariantsForm({
         name: name.trim(),
         description,
         price,
-        sale_price: salePrice || null,
+        discount_percent: discountPercent.trim() === "" ? 0 : Number(discountPercent),
         category: Number(categoryId),
         collections: collectionIds,
         attributes: Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, value.trim() === "//" ? "" : value.trim()])),
@@ -237,9 +250,20 @@ export default function CreateProductWithVariantsForm({
           setColors(current => current.map(color => ({ ...color, sizes: [] })));
         }} className={field}><option value="">انتخاب دسته‌بندی</option>{categories.filter(item => item.is_active).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label className="text-sm">قیمت اصلی (تومان)<input required type="number" min="1" step="1" value={price} onChange={event => setPrice(event.target.value)} className={field} dir="ltr" /></label>
-        <label className="text-sm">قیمت با تخفیف (اختیاری)<input type="number" min="1" step="1" value={salePrice} onChange={event => setSalePrice(event.target.value)} className={field} dir="ltr" /></label>
+        <label className="text-sm">درصد تخفیف (اختیاری)<input type="number" min="0" max="99.99" step="0.01" value={discountPercent} onChange={event => setDiscountPercent(event.target.value)} className={field} dir="ltr" placeholder="مثلاً ۲۰" /></label>
         <label className="text-sm sm:col-span-2 lg:col-span-1">توضیحات<textarea value={description} onChange={event => setDescription(event.target.value)} rows={2} className={field} /></label>
       </div>
+
+      {previewSalePrice !== null && numericDiscount > 0 && price && (
+        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4">
+          <p className="text-xs text-muted-foreground">پیش‌نمایش قیمت با تخفیف؛ مبلغ نهایی در سرور محاسبه می‌شود.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <span className="text-sm text-muted-foreground line-through">{numericPrice.toLocaleString("fa-IR")} تومان</span>
+            <strong className="text-lg">{previewSalePrice.toLocaleString("fa-IR")} تومان</strong>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold">{numericDiscount.toLocaleString("fa-IR")}٪ تخفیف</span>
+          </div>
+        </div>
+      )}
 
       {(selectedCategory?.product_fields ?? []).length > 0 && (
         <section className="mt-5 rounded-xl border border-border p-4">
