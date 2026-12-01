@@ -58,6 +58,10 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const renamed = page.locator("article").filter({ hasText: renamedCategory });
     await expect(renamed).toBeVisible();
 
+    await page.goto("/fa");
+    await expect(page.getByRole("link", { name: renamedCategory }).first()).toBeVisible();
+    await page.goto("/fa/admin-panel/catalog/taxonomy");
+
     page.once("dialog", (dialog) => dialog.accept());
     await renamed.getByRole("button", { name: "غیرفعال‌سازی" }).click();
     await expect(page.getByRole("status")).toContainText("دسته‌بندی غیرفعال شد");
@@ -174,6 +178,13 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const secondBannerCard = page.locator("article").filter({ hasText: "E2E Banner Two" });
     await secondBannerCard.getByRole("button", { name: "بالا" }).click();
     await expect(page.getByRole("status")).toContainText("ترتیب بنرهای صفحه اصلی ذخیره شد");
+
+    await page.goto("/fa");
+    await expect(page.getByText("E2E Banner Two")).toBeVisible();
+    await expect(page.getByRole("button", { name: "بنر بعدی" })).toHaveCount(0);
+    await expect(page.getByText("E2E Banner One")).toHaveCount(0);
+
+    await page.goto("/fa/admin-panel/homepage/banners");
     await page.getByRole("checkbox").check();
     await expect(page.getByRole("status")).toContainText("نمایش اسلایدی فعال شد");
 
