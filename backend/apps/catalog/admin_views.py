@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
+from django.db.models.deletion import ProtectedError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import DjangoModelPermissions
 from rest_framework.response import Response
@@ -180,6 +181,29 @@ class CategoryAdminViewSet(StaffModelPermissionViewSet):
         ordered_ids = _validated_taxonomy_ids(request.data.get("entry_ids"))
         rows = _reorder_taxonomy_rows(Category.objects.all(), ordered_ids)
         return Response(self.get_serializer(rows, many=True).data)
+
+    @action(detail=True, methods=["post"], url_path="safe-delete")
+    def safe_delete(self, request, pk=None):
+        if not request.user.has_perm("catalog.delete_category"):
+            return Response({"detail": "مجوز حذف دسته‌بندی را ندارید."}, status=status.HTTP_403_FORBIDDEN)
+        with transaction.atomic():
+            category = get_object_or_404(
+                Category.objects.select_for_update(),
+                pk=pk,
+            )
+            if category.products.exists() or category.homepage_sections.exists():
+                return Response(
+                    {"error": {"code": "category_in_use", "message": "این دسته‌بندی به محصولات یا بخش‌های صفحه اصلی متصل است؛ ابتدا آن‌ها را منتقل یا غیرفعال کنید."}},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            try:
+                category.delete()
+            except ProtectedError:
+                return Response(
+                    {"error": {"code": "category_protected", "message": "به‌دلیل سوابق وابسته، حذف این دسته‌بندی امن نیست."}},
+                    status=status.HTTP_409_CONFLICT,
+                )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CollectionAdminViewSet(StaffModelPermissionViewSet):
