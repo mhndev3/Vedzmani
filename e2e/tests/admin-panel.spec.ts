@@ -59,10 +59,11 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const renamed = page.locator("article").filter({ hasText: renamedCategory });
     await expect(renamed).toBeVisible();
 
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator("header")).toHaveAttribute("aria-hidden", "false");
-    await page.locator("header nav details").first().locator("summary").click();
-    await expect(page.getByRole("link", { name: renamedCategory }).first()).toBeVisible();
+    await page.getByRole("button", { name: "باز کردن منو" }).click();
+    const navigationDialog = page.getByRole("dialog", { name: "منو" });
+    await expect(navigationDialog).toBeVisible();
+    await navigationDialog.locator("details summary").click();
+    await expect(navigationDialog.getByRole("link", { name: renamedCategory })).toBeVisible();
 
     page.once("dialog", (dialog) => dialog.accept());
     await renamed.getByRole("button", { name: "غیرفعال‌سازی" }).click();
