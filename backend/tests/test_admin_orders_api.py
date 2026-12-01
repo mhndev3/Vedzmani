@@ -16,6 +16,10 @@ def create_order(*, paid=True):
     customer_client = ApiClient()
     customer_client.login("09120000991")
     customer = User.objects.get(phone=normalize_phone("09120000991"))
+    customer.first_name = "مینا"
+    customer.last_name = "احمدی"
+    customer.national_code = "1234567891"
+    customer.save(update_fields=["first_name", "last_name", "national_code"])
     fill_cart(customer, (make_vs(stock=5), 1))
     order = services.create_order(customer, DELIVERY)
     if paid:
@@ -112,3 +116,21 @@ def test_staff_without_change_permission_cannot_change_order_status(make_staff):
     assert response.status_code == 403
     order.refresh_from_db()
     assert order.status == Order.UNDER_REVIEW and order.status_history.count() == 0
+
+
+
+def test_order_recipient_profile_snapshot_is_pii_permission_gated(make_staff):
+    order = create_order()
+    masked_client = client_for(make_staff("orders.view_order"))
+    masked = masked_client.get(f"/api/admin/orders/{order.pk}/").json()
+    assert masked["pii_hidden"] is True
+    assert masked["recipient_first_name"] == ""
+    assert masked["recipient_last_name"] == ""
+    assert masked["national_code"] == ""
+
+    authorized_client = client_for(make_staff("orders.view_order", "orders.view_order_pii"))
+    visible = authorized_client.get(f"/api/admin/orders/{order.pk}/").json()
+    assert visible["pii_hidden"] is False
+    assert visible["recipient_first_name"] == "مینا"
+    assert visible["recipient_last_name"] == "احمدی"
+    assert visible["national_code"] == "1234567891"
