@@ -172,8 +172,11 @@ class HomepageBannerAdminSerializer(serializers.ModelSerializer):
                         converted.save(output, format="WEBP", quality=88, method=6)
                     finally:
                         converted.close()
+                    payload = output.getvalue()
+                    if len(payload) > 8 * 1024 * 1024:
+                        raise serializers.ValidationError("حجم تصویر بهینه‌شده بیش از ۸ مگابایت است.")
                     stem = Path(value.name).stem[:80] or "banner"
-                    return ContentFile(output.getvalue(), name=f"{stem}.webp")
+                    return ContentFile(payload, name=f"{stem}.webp")
         except serializers.ValidationError:
             raise
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
