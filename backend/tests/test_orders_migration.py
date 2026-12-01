@@ -34,6 +34,7 @@ def test_existing_order_survives_the_delivery_details_migration():
         assert migrated.payment_status == "unpaid"
         assert migrated.status == "pending" and migrated.total == Decimal("100")
         assert migrated.customer_phone == "+989120000077"
+        assert migrated.paid_at is None
     finally:
         MigrationExecutor(connection).migrate(latest)
 
@@ -84,7 +85,18 @@ def test_fulfillment_backfill_only_advances_paid_pending_orders():
             pending_unpaid.pk: "pending",
         }
         for order_id, expected_status in expected_statuses.items():
-            assert NewOrder.objects.get(pk=order_id).status == expected_status
+            migrated = NewOrder.objects.get(pk=order_id)
+            assert migrated.status == expected_status
+
+        # Historical payment verification times are unavailable. Keep them
+        # NULL rather than inventing a timestamp from order creation time.
+        for order_id in [
+            pending_paid.pk,
+            confirmed_paid.pk,
+            shipping_paid.pk,
+            shipped_paid.pk,
+        ]:
+            assert NewOrder.objects.get(pk=order_id).paid_at is None
 
         history = list(
             OrderStatusHistory.objects.filter(order_id=pending_paid.pk).values(
