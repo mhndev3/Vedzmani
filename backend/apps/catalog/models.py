@@ -465,9 +465,17 @@ class HomepageBannerGroup(models.Model):
 
 
 def default_homepage_banner_group():
-    group, _ = HomepageBannerGroup.objects.get_or_create(
+    # Keep this callable safe while historical migrations are still adding
+    # columns to HomepageBannerGroup. Migration 0021 creates the main group
+    # before it applies this callable as the FK default.
+    group_id = HomepageBannerGroup.objects.filter(slug="main").values_list("pk", flat=True).first()
+    if group_id is not None:
+        return group_id
+    group = HomepageBannerGroup.objects.create(
+        name="بنرهای اصلی",
         slug="main",
-        defaults={"name": "بنرهای اصلی", "position": 0, "is_active": True},
+        position=0,
+        is_active=True,
     )
     return group.pk
 
