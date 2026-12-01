@@ -39,16 +39,14 @@ export function HomepageHeroSlider({
   }, []);
 
   useEffect(() => {
-    setIndex((current) => Math.min(current, Math.max(0, banners.length - 1)));
-  }, [banners.length]);
-
-  useEffect(() => {
     if (banners.length < 2 || reducedMotion || hovered || focusWithin || manuallyPaused) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % banners.length);
     }, 5000);
     return () => window.clearInterval(timer);
   }, [banners.length, reducedMotion, hovered, focusWithin, manuallyPaused]);
+
+  const safeIndex = Math.min(index, Math.max(0, banners.length - 1));
 
   if (banners.length === 0) {
     return (
@@ -61,7 +59,7 @@ export function HomepageHeroSlider({
     );
   }
 
-  const banner = banners[index] ?? banners[0];
+  const banner = banners[safeIndex] ?? banners[0];
   const move = (delta: number) => setIndex((current) => (current + delta + banners.length) % banners.length);
 
   return (
@@ -83,7 +81,7 @@ export function HomepageHeroSlider({
             {banner.mobile_image ? (
               <picture>
                 <source media="(max-width: 639px)" srcSet={banner.mobile_image} />
-                <Image src={banner.desktop_image} alt={banner.alt_text} fill priority={index === 0} sizes="(max-width: 768px) 100vw, 1440px" className="object-cover" unoptimized />
+                <Image src={banner.desktop_image} alt={banner.alt_text} fill priority={safeIndex === 0} sizes="(max-width: 768px) 100vw, 1440px" className="object-cover" unoptimized />
               </picture>
             ) : (
               <Image src={banner.desktop_image} alt={banner.alt_text} fill priority={index === 0} sizes="(max-width: 768px) 100vw, 1440px" className="object-cover" unoptimized />
@@ -114,7 +112,7 @@ export function HomepageHeroSlider({
               >
                 {manuallyPaused ? "ادامه پخش" : "توقف"}
               </button>
-              <span className="rounded-full bg-black/55 px-3 py-2 text-xs text-white backdrop-blur" aria-label={`بنر ${index + 1} از ${banners.length}`}>
+              <span className="rounded-full bg-black/55 px-3 py-2 text-xs text-white backdrop-blur" aria-label={`بنر ${safeIndex + 1} از ${banners.length}`}>
                 {String(index + 1).toLocaleString("fa-IR")} / {String(banners.length).toLocaleString("fa-IR")}
               </span>
             </div>
@@ -129,8 +127,8 @@ export function HomepageHeroSlider({
                   type="button"
                   onClick={() => setIndex(itemIndex)}
                   aria-label={`نمایش بنر ${itemIndex + 1}`}
-                  aria-current={index === itemIndex ? "true" : undefined}
-                  className={`size-2.5 rounded-full ${index === itemIndex ? "bg-white" : "bg-white/50"}`}
+                  aria-current={safeIndex === itemIndex ? "true" : undefined}
+                  className={`size-2.5 rounded-full ${safeIndex === itemIndex ? "bg-white" : "bg-white/50"}`}
                 />
               ))}
             </div>
