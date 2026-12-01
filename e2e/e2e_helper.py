@@ -39,6 +39,8 @@ if settings.SETTINGS_MODULE not in ("config.settings.dev", "config.settings.test
 
 from django.test import Client
 
+from django.contrib.auth.models import Permission
+
 from apps.accounts.models import User
 from apps.catalog.models import VariantSize
 
@@ -57,6 +59,23 @@ if action == "session":
             variant.sku: variant.stock_quantity for variant in variants
         },
     }
+elif action == "admin_session":
+    # A real staff session with only the catalog-category permissions exercised by the admin E2E spec.
+    # This action is permitted only on the guarded disposable E2E database above.
+    user, _created = User.objects.get_or_create_by_phone(os.environ["E2E_PHONE"])
+    user.is_staff = True
+    user.is_active = True
+    user.save(update_fields=["is_staff", "is_active"])
+    permissions = Permission.objects.filter(
+        content_type__app_label="catalog",
+        codename__in=["view_category", "add_category", "change_category"],
+    )
+    if permissions.count() != 3:
+        raise SystemExit("required catalog category permissions were not found")
+    user.user_permissions.add(*permissions)
+    client = Client()
+    client.force_login(user)
+    out = {"sessionid": client.cookies["sessionid"].value, "phone": user.phone}
 elif action == "set_stock":
     updated = VariantSize.objects.filter(sku=os.environ["E2E_SKU"]).update(
         stock_quantity=int(os.environ["E2E_STOCK"])
