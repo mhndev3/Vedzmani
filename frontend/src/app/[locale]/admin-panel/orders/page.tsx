@@ -102,6 +102,10 @@ export default function AdminOrdersPage() {
     void Promise.resolve().then(() => load());
   }, [load]);
 
+  useEffect(() => {
+    setStatusDraft(selected?.status ?? "");
+  }, [selected?.id, selected?.status]);
+
   async function updateOrderStatus() {
     if (!selected) return;
     const target = statusDraft;
