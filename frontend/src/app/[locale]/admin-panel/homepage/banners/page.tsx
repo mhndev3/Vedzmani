@@ -156,17 +156,15 @@ export default function AdminHomepageBannersPage() {
     setNotice("");
     const data = new FormData();
     data.set("group", draft.group);
-    data.set("title", draft.title.trim());
-    data.set("subtitle", draft.subtitle.trim());
-    data.set("alt_text", draft.alt_text.trim());
-    data.set("cta_label", draft.cta_label.trim());
-    data.set("cta_url", draft.cta_url.trim());
-    data.set("position", draft.position || "0");
-    data.set("status", draft.status);
-    if (draft.starts_at) data.set("starts_at", new Date(draft.starts_at).toISOString());
-    else data.set("starts_at", "");
-    if (draft.ends_at) data.set("ends_at", new Date(draft.ends_at).toISOString());
-    else data.set("ends_at", "");
+    data.set("title", "");
+    data.set("subtitle", "");
+    data.set("alt_text", "بنر صفحه اصلی");
+    data.set("cta_label", "");
+    data.set("cta_url", "");
+    data.set("position", editingId ? (String(banners.find((item) => item.id === editingId)?.position ?? 0)) : String(visibleBanners.length));
+    data.set("status", "published");
+    data.set("starts_at", "");
+    data.set("ends_at", "");
     if (desktopFile) data.set("desktop_image", desktopFile);
     else if (desktopMediaRef) data.set("desktop_image_media_ref", desktopMediaRef);
     if (mobileFile) data.set("mobile_image", mobileFile);
@@ -309,9 +307,9 @@ export default function AdminHomepageBannersPage() {
                   <article key={banner.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3">
                     {banner.desktop_image_url && <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg bg-muted"><Image src={banner.desktop_image_url} alt={banner.alt_text} fill unoptimized sizes="128px" className="object-cover" /></div>}
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{banner.title || banner.alt_text || `بنر ${banner.id}`}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{banner.status === "published" ? "منتشرشده" : "پیش‌نویس"} · جایگاه {banner.position + 1}</p>
-                      <p className="mt-1 truncate text-xs text-muted-foreground">{banner.subtitle}</p>
+                      <p className="font-semibold">{`تصویر ${index + 1}`}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{banner.status === "published" ? "فعال" : "غیرفعال"}</p>
+                      
                     </div>
                     <div className="flex flex-wrap gap-1">
                       <button type="button" disabled={saving || index === 0} onClick={() => void moveBanner(banner, -1)} className={secondary}>بالا</button>
@@ -332,52 +330,25 @@ export default function AdminHomepageBannersPage() {
               {editingId && <button type="button" onClick={resetForm} className={secondary}>لغو ویرایش</button>}
             </div>
             <form onSubmit={saveBanner} className="mt-4 space-y-3">
-              <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">این بنر فقط در اسلایدر صفحه اصلی وب‌سایت نمایش داده می‌شود.</p>
-              <label className="block text-sm">عنوان بنر<input value={draft.title} onChange={(event) => updateDraft("title", event.target.value)} className={field} maxLength={180} /></label>
-              <label className="block text-sm">متن کوتاه<input value={draft.subtitle} onChange={(event) => updateDraft("subtitle", event.target.value)} className={field} maxLength={300} /></label>
-              <label className="block text-sm">متن جایگزین تصویر (برای دسترس‌پذیری)<input required value={draft.alt_text} onChange={(event) => updateDraft("alt_text", event.target.value)} className={field} maxLength={200} /></label>
-              <label className="block text-sm">متن دکمه لینک<input value={draft.cta_label} onChange={(event) => updateDraft("cta_label", event.target.value)} className={field} maxLength={80} /></label>
-              <label className="block text-sm">لینک داخلی سایت<input value={draft.cta_url} onChange={(event) => updateDraft("cta_url", event.target.value)} className={field} placeholder="/products" maxLength={500} dir="ltr" /></label>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm">جایگاه<input type="number" min="0" value={draft.position} onChange={(event) => updateDraft("position", event.target.value)} className={field} /></label>
-                <label className="block text-sm">وضعیت انتشار<select value={draft.status} onChange={(event) => updateDraft("status", event.target.value as BannerDraft["status"])} className={field}><option value="draft">پیش‌نویس</option><option value="published">انتشار</option></select></label>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm">شروع نمایش (اختیاری)<input type="datetime-local" value={draft.starts_at} onChange={(event) => updateDraft("starts_at", event.target.value)} className={field} /></label>
-                <label className="block text-sm">پایان نمایش (اختیاری)<input type="datetime-local" value={draft.ends_at} onChange={(event) => updateDraft("ends_at", event.target.value)} className={field} /></label>
-              </div>
-              <label className="block text-sm">تصویر دسکتاپ (JPEG، PNG یا WebP، حداکثر ۸ مگابایت)<input type="file" accept="image/jpeg,image/png,image/webp" required={!editingId && !desktopMediaRef} onChange={(event) => { const file = event.target.files?.[0] ?? null; setDesktopFile(file); if (file) setDesktopMediaRef(""); setDesktopPreview(file ? URL.createObjectURL(file) : desktopPreview); }} className={field} /></label>
+              <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">فقط تصویر بنر صفحه اصلی را انتخاب یا بارگذاری کن. ترتیب نمایش را از فهرست کنار این بخش تغییر بده.</p>
+              <label className="block text-sm font-medium">تصویر بنر (JPEG، PNG یا WebP، حداکثر ۸ مگابایت)
+                <input type="file" accept="image/jpeg,image/png,image/webp" required={!editingId && !desktopMediaRef} onChange={(event) => { const file = event.target.files?.[0] ?? null; setDesktopFile(file); if (file) setDesktopMediaRef(""); setDesktopPreview(file ? URL.createObjectURL(file) : desktopPreview); }} className={field} />
+              </label>
               {banners.some((item) => item.desktop_image_url) && (
                 <div className="rounded-xl border border-border p-3">
-                  <p className="mb-2 text-xs font-semibold">انتخاب تصویر از بنرهای قبلی</p>
+                  <p className="mb-2 text-xs font-semibold">یا یکی از تصاویر قبلی را انتخاب کن</p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {banners.filter((item) => item.desktop_image_url).map((item) => (
                       <button key={item.id} type="button" onClick={() => { setDesktopFile(null); setDesktopMediaRef(`banner-${item.id}-desktop_image`); setDesktopPreview(item.desktop_image_url ?? ""); }} className={`overflow-hidden rounded-lg border p-1 text-right text-xs ${desktopMediaRef === `banner-${item.id}-desktop_image` ? "border-primary bg-primary/5" : "border-border"}`}>
-                        <span className="relative block aspect-[16/7] overflow-hidden rounded-md"><Image src={item.desktop_image_url!} alt={item.alt_text} fill unoptimized sizes="160px" className="object-cover" /></span>
-                        <span className="mt-1 block truncate">{item.title || item.alt_text || `بنر ${item.id}`}</span>
+                        <span className="relative block aspect-[16/7] overflow-hidden rounded-md"><Image src={item.desktop_image_url!} alt="تصویر بنر" fill unoptimized sizes="160px" className="object-cover" /></span>
+                        <span className="mt-1 block truncate">تصویر {item.id.toLocaleString("fa-IR")}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
-              {desktopPreview && <div className="relative mt-2 aspect-[2048/746] overflow-hidden rounded-xl bg-muted"><Image src={desktopPreview} alt="پیش‌نمایش بنر دسکتاپ" fill unoptimized sizes="(max-width: 768px) 100vw, 600px" className="object-cover" /></div>}
-              <label className="block text-sm">تصویر موبایل (اختیاری)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0] ?? null; setMobileFile(file); if (file) setMobileMediaRef(""); setMobilePreview(file ? URL.createObjectURL(file) : mobilePreview); }} className={field} /></label>
-              {banners.some((item) => item.mobile_image_url) && (
-                <div className="rounded-xl border border-border p-3">
-                  <p className="mb-2 text-xs font-semibold">انتخاب تصویر موبایل از بنرهای قبلی</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {banners.filter((item) => item.mobile_image_url).map((item) => (
-                      <button key={item.id} type="button" onClick={() => { setMobileFile(null); setMobileMediaRef(`banner-${item.id}-mobile_image`); setMobilePreview(item.mobile_image_url ?? ""); }} className={`overflow-hidden rounded-lg border p-1 text-xs ${mobileMediaRef === `banner-${item.id}-mobile_image` ? "border-primary bg-primary/5" : "border-border"}`}>
-                        <span className="relative block aspect-[4/5] overflow-hidden rounded-md"><Image src={item.mobile_image_url!} alt={item.alt_text} fill unoptimized sizes="96px" className="object-cover" /></span>
-                        <span className="mt-1 block truncate">{item.title || item.alt_text || `بنر ${item.id}`}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground">حجم هر تصویر حداکثر ۸ مگابایت و مجموع تصویر دسکتاپ و موبایل در هر بار ذخیره حداکثر ۱۶ مگابایت است.</p>
-              {mobilePreview && <div className="relative mx-auto mt-2 aspect-[4/5] max-w-48 overflow-hidden rounded-xl bg-muted"><Image src={mobilePreview} alt="پیش‌نمایش بنر موبایل" fill unoptimized sizes="192px" className="object-cover" /></div>}
-              <button type="submit" disabled={saving || !draft.group || !draft.alt_text.trim()} className={primary}>{saving ? "در حال ذخیره…" : editingId ? "ذخیره تغییرات بنر" : "ساخت و ذخیره بنر"}</button>
+              {desktopPreview && <div className="relative mt-2 aspect-[16/7] overflow-hidden rounded-xl bg-muted"><Image src={desktopPreview} alt="پیش‌نمایش بنر" fill unoptimized sizes="(max-width: 768px) 100vw, 600px" className="object-cover" /></div>}
+              <button type="submit" disabled={saving || !draft.group || (!editingId && !desktopFile && !desktopMediaRef)} className={primary}>{saving ? "در حال ذخیره…" : editingId ? "ذخیره تصویر" : "افزودن تصویر بنر"}</button>
             </form>
           </section>
         </div>
