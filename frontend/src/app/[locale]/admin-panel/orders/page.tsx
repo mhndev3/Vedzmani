@@ -130,6 +130,7 @@ export default function AdminOrdersPage() {
   async function openOrder(order: Order) {
     setSelected(order);
     setStatusDraft(order.status);
+    setStatusNote("");
     try {
       const detail = await apiRequest<Order>("GET", `/api/admin/orders/${order.id}/`);
       setSelected(detail);
