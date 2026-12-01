@@ -62,25 +62,13 @@ const workspaceGroups: { title: string; description: string; links: WorkspaceLin
   },
   {
     title: "محتوای فروشگاه",
-    description: "مدیریت بخش‌هایی که مشتری در فروشگاه می‌بیند",
+    description: "مدیریت بنرهای صفحه اصلی فروشگاه",
     links: [
       {
-        title: "صفحه اصلی",
-        description: "مدیریت بخش‌ها، متن‌ها و ترتیب نمایش محتوا",
-        href: (locale) => `/${locale}/admin-panel/homepage`,
-        icon: "⌂",
-      },
-      {
-        title: "بنرها",
-        description: "مدیریت تصاویر، متن، ترتیب و زمان نمایش بنرها",
+        title: "بنرهای صفحه اصلی",
+        description: "انتخاب تصاویر، حذف، مرتب‌سازی و تنظیم نمایش اسلایدی",
         href: (locale) => `/${locale}/admin-panel/homepage/banners`,
         icon: "▧",
-      },
-      {
-        title: "ظاهر فروشگاه",
-        description: "تنظیم رنگ‌ها، فونت، گوشه‌ها و حرکت اجزای سایت",
-        href: (locale) => `/${locale}/admin-panel/storefront/theme`,
-        icon: "◈",
       },
     ],
   },

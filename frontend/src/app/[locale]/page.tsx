@@ -20,10 +20,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           key={group.id}
           banners={group.banners}
           locale={locale}
-          groupTitle={group.slug === "main" ? undefined : group.name}
+          slideshow={group.is_slideshow}
         />
       )) : (
-        <HomepageHeroSlider banners={content.banners} locale={locale} />
+        <HomepageHeroSlider banners={content.banners.slice(0, 1)} locale={locale} slideshow={false} />
       )}
       <HomeCategoryGrid locale={locale} categories={content.categories} />
       <NewestProductsCarousel

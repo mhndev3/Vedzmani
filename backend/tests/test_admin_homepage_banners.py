@@ -87,52 +87,54 @@ def test_homepage_banner_rejects_external_cta_and_invalid_schedule(make_staff):
     assert "ends_at" in response.json()["error"]["details"]
 
 
-def test_banner_groups_can_be_created_and_render_as_independent_sliders(make_staff, settings, tmp_path):
+def test_only_main_group_is_public_and_slideshow_setting_is_exposed(make_staff, settings, tmp_path):
     settings.MEDIA_ROOT = str(tmp_path)
-    permissions = (
-        "catalog.add_homepagebanner",
-        "catalog.view_homepagebanner",
-        "catalog.change_homepagebanner",
-        "catalog.add_homepagebannergroup",
-        "catalog.view_homepagebannergroup",
-        "catalog.change_homepagebannergroup",
+    main, _ = HomepageBannerGroup.objects.get_or_create(
+        slug="main",
+        defaults={"name": "بنرهای صفحه اصلی", "position": 0, "is_active": True, "is_slideshow": True},
     )
-    client = client_for(make_staff(*permissions))
-    created_group = client.post(
-        "/api/admin/homepage/banner-groups/",
-        {"name": "پیشنهادهای ویژه", "slug": "special-offers", "position": 1, "is_active": True},
-        content_type="application/json",
+    main.is_active = True
+    main.is_slideshow = True
+    main.save(update_fields=["is_active", "is_slideshow"])
+    other = HomepageBannerGroup.objects.create(
+        name="گروه قدیمی", slug="legacy-special", position=1, is_active=True,
     )
-    assert created_group.status_code == 201, created_group.content
-    group_id = created_group.json()["id"]
-
-    created_banner = client.post("/api/admin/homepage/banners/", {
-        "group": group_id,
-        "title": "تخفیف ویژه",
-        "alt_text": "بنر تخفیف ویژه",
-        "desktop_image": image_file("special.png"),
-        "position": 0,
-        "status": "published",
-    })
-    assert created_banner.status_code == 201, created_banner.content
-    banner = HomepageBanner.objects.get(pk=created_banner.json()["id"])
-    assert banner.group_id == group_id
+    client = client_for(make_staff(
+        "catalog.add_homepagebanner", "catalog.view_homepagebanner", "catalog.change_homepagebanner",
+        "catalog.add_homepagebannergroup", "catalog.view_homepagebannergroup", "catalog.change_homepagebannergroup",
+    ))
+    for group_id, filename in ((main.pk, "main.png"), (other.pk, "other.png")):
+        created = client.post("/api/admin/homepage/banners/", {
+            "group": group_id, "title": filename, "alt_text": filename,
+            "desktop_image": image_file(filename), "status": "published",
+        })
+        assert created.status_code == 201, created.content
 
     public = client.get("/api/catalog/homepage-banners/")
     assert public.status_code == 200
-    assert [group["id"] for group in public.json()["groups"]] == [group_id]
-    assert public.json()["groups"][0]["name"] == "پیشنهادهای ویژه"
-    assert public.json()["groups"][0]["banners"][0]["id"] == banner.pk
-    assert public.json()["banners"][0]["id"] == banner.pk
+    assert [group["slug"] for group in public.json()["groups"]] == ["main"]
+    assert public.json()["groups"][0]["is_slideshow"] is True
+    assert len(public.json()["banners"]) == 1
+    assert public.json()["banners"][0]["title"] == "main.png"
 
-    disabled = client.patch(
-        f"/api/admin/homepage/banner-groups/{group_id}/",
-        {"is_active": False},
-        content_type="application/json",
-    )
-    assert disabled.status_code == 200, disabled.content
-    assert client.get("/api/catalog/homepage-banners/").json()["groups"] == []
-    assert HomepageBanner.objects.filter(pk=banner.pk).exists()
+
+@pytest.mark.django_db(transaction=True)
+def test_banner_delete_removes_record_and_unreferenced_image(make_staff, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    client = client_for(make_staff(
+        "catalog.add_homepagebanner", "catalog.view_homepagebanner",
+        "catalog.change_homepagebanner", "catalog.delete_homepagebanner",
+    ))
+    created = client.post("/api/admin/homepage/banners/", {
+        "title": "برای حذف", "alt_text": "بنر آزمایشی",
+        "desktop_image": image_file("delete.png"), "status": "draft",
+    })
+    assert created.status_code == 201, created.content
+    banner = HomepageBanner.objects.get(pk=created.json()["id"])
+    image_path = banner.desktop_image.path
+    assert client.delete(f"/api/admin/homepage/banners/{banner.pk}/").status_code == 204
+    assert not HomepageBanner.objects.filter(pk=banner.pk).exists()
+    assert not __import__("os").path.exists(image_path)
 
 
 def test_banner_revision_snapshot_keeps_its_group(make_staff, settings, tmp_path):

@@ -10,6 +10,7 @@ urlpatterns = [
     path("homepage-sections/", HomepageSectionsPublicView.as_view(), name="catalog-homepage-sections"),
     path("homepage-banners/", HomepageBannersPublicView.as_view(), name="catalog-homepage-banners"),
     path("filters/", views.FilterOptionsView.as_view(), name="catalog-filter-options"),
+    path("navigation-categories/", views.NavigationCategoriesView.as_view(), name="catalog-navigation-categories"),
     path("products/", views.ProductListView.as_view(), name="catalog-product-list"),
     path("variant-products/", views.VariantProductListView.as_view(), name="catalog-variant-product-list"),
     path("products/<slug:slug>/", views.ProductDetailView.as_view(), name="catalog-product-detail"),

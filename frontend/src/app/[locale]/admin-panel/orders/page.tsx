@@ -46,8 +46,12 @@ const buttonClass = "rounded-xl border border-border px-3 py-2 text-sm hover:bg-
 const dateFormat = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" });
 const money = (value: string) => Number(value).toLocaleString("fa-IR") + " تومان";
 const orderStatus: Record<string, string> = { pending: "در انتظار پرداخت", under_review: "درحال بررسی", confirmed: "تأیید شده", shipping: "درحال ارسال", shipped: "ارسال شده" };
-const nextStatus: Record<string, string> = { under_review: "confirmed", confirmed: "shipping", shipping: "shipped" };
-const nextStatusLabel: Record<string, string> = { confirmed: "تأیید سفارش", shipping: "ثبت درحال ارسال", shipped: "ثبت ارسال‌شده" };
+const fulfillmentStatuses = [
+  { value: "under_review", label: "درحال بررسی" },
+  { value: "confirmed", label: "تأیید شده" },
+  { value: "shipping", label: "درحال ارسال" },
+  { value: "shipped", label: "ارسال شده" },
+];
 const paymentStatus: Record<string, string> = { unpaid: "پرداخت‌نشده", paid: "پرداخت‌شده", failed: "ناموفق" };
 
 function errorText(error: unknown) {
@@ -67,6 +71,7 @@ export default function AdminOrdersPage() {
   const [status, setStatus] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
   const [statusNote, setStatusNote] = useState("");
+  const [statusDraft, setStatusDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -99,8 +104,8 @@ export default function AdminOrdersPage() {
 
   async function updateOrderStatus() {
     if (!selected) return;
-    const target = nextStatus[selected.status];
-    if (!target) return;
+    const target = statusDraft;
+    if (!target || target === selected.status) return;
     setSavingStatus(true);
     setError("");
     try {
@@ -109,12 +114,13 @@ export default function AdminOrdersPage() {
         note: statusNote.trim(),
       });
       setStatusNote("");
-      await load();
       const refreshed = await apiRequest<Order>("GET", `/api/admin/orders/${selected.id}/`);
       setSelected(refreshed);
+      setStatusDraft(refreshed.status);
+      await load();
     } catch (cause) {
       setError(cause instanceof BrowserApiError && cause.status === 400
-        ? "تغییر وضعیت باید به ترتیب مراحل ارسال انجام شود."
+        ? "وضعیت انتخاب‌شده معتبر نیست."
         : errorText(cause));
     } finally {
       setSavingStatus(false);
@@ -126,6 +132,7 @@ export default function AdminOrdersPage() {
     try {
       const detail = await apiRequest<Order>("GET", `/api/admin/orders/${order.id}/`);
       setSelected(detail);
+      setStatusDraft(detail.status);
     } catch (cause) {
       setError(errorText(cause));
     }
@@ -203,17 +210,20 @@ export default function AdminOrdersPage() {
                 )}
                 <p className="text-xs text-muted-foreground">ثبت: {dateFormat.format(new Date(selected.created_at))}</p>
               </div>
-              {nextStatus[selected.status] && (
-                <div className="my-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
-                  <label className="block text-xs text-muted-foreground">یادداشت داخلی (اختیاری)
-                    <input className={inputClass + " mt-1 w-full"} value={statusNote} onChange={event => setStatusNote(event.target.value)} maxLength={200} placeholder="مثلاً تحویل به واحد بسته‌بندی" />
-                  </label>
-                  <button type="button" className="mt-3 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={savingStatus} onClick={() => void updateOrderStatus()}>
-                    {savingStatus ? "در حال ثبت…" : nextStatusLabel[nextStatus[selected.status]]}
-                  </button>
-                  <p className="mt-2 text-xs text-muted-foreground">وضعیت‌ها به ترتیب تغییر می‌کنند و هر تغییر در سابقه سفارش ثبت می‌شود.</p>
-                </div>
-              )}
+              <div className="my-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
+                <label className="block text-xs text-muted-foreground">وضعیت سفارش
+                  <select className={inputClass + " mt-1 w-full"} value={statusDraft || selected.status} onChange={event => setStatusDraft(event.target.value)}>
+                    {fulfillmentStatuses.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </label>
+                <label className="mt-3 block text-xs text-muted-foreground">یادداشت داخلی (اختیاری)
+                  <input className={inputClass + " mt-1 w-full"} value={statusNote} onChange={event => setStatusNote(event.target.value)} maxLength={200} placeholder="مثلاً اصلاح وضعیت پس از تماس با مشتری" />
+                </label>
+                <button type="button" className="mt-3 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={savingStatus || !statusDraft || statusDraft === selected.status} onClick={() => void updateOrderStatus()}>
+                  {savingStatus ? "در حال ثبت…" : "ذخیره وضعیت"}
+                </button>
+                <p className="mt-2 text-xs text-muted-foreground">وضعیت سفارش قابل اصلاح است؛ تمام تغییرها با نام مدیر و یادداشت در سابقه ثبت می‌شوند.</p>
+              </div>
               {selected.status_history?.length > 0 && (
                 <section className="my-4 border-t border-border pt-3">
                   <h3 className="mb-2 font-semibold">سابقه وضعیت سفارش</h3>

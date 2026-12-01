@@ -83,27 +83,26 @@ def test_order_workspace_excludes_unpaid_orders(make_staff):
     assert client.get("/api/admin/orders/").json()["count"] == 0
 
 
-def test_paid_order_status_transitions_are_sequential_and_audited(make_staff):
+def test_paid_order_status_can_move_forward_and_backward_with_audit_history(make_staff):
     order = create_order()
     client = client_for(make_staff("orders.view_order", "orders.change_order"))
-    for next_status in ("shipping", "shipped"):
+    for requested in ("shipping", "shipped", "confirmed", "under_review", "shipped"):
         response = client.post(
             f"/api/admin/orders/{order.pk}/status/",
-            {"status": next_status},
-            content_type="application/json",
-        )
-        assert response.status_code == 400
-    for next_status in ("confirmed", "shipping", "shipped"):
-        response = client.post(
-            f"/api/admin/orders/{order.pk}/status/",
-            {"status": next_status, "note": "تست وضعیت"},
+            {"status": requested, "note": "اصلاح وضعیت"},
             content_type="application/json",
         )
         assert response.status_code == 200, response.content
+    invalid = client.post(
+        f"/api/admin/orders/{order.pk}/status/",
+        {"status": "pending"},
+        content_type="application/json",
+    )
+    assert invalid.status_code == 400
     order.refresh_from_db()
     assert order.status == Order.SHIPPED
     assert list(order.status_history.values_list("new_status", flat=True)) == [
-        Order.CONFIRMED, Order.SHIPPING, Order.SHIPPED,
+        Order.SHIPPING, Order.SHIPPED, Order.CONFIRMED, Order.UNDER_REVIEW, Order.SHIPPED,
     ]
 
 

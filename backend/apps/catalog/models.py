@@ -453,6 +453,7 @@ class HomepageBannerGroup(models.Model):
     slug = models.SlugField(max_length=120, unique=True)
     position = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    is_slideshow = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

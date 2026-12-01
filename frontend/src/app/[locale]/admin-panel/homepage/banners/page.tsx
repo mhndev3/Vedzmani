@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import { apiMultipartRequest, apiRequest, BrowserApiError } from "@/lib/browser-api";
 
-type BannerGroup = { id: number; name: string; slug: string; position: number; is_active: boolean };
+type BannerGroup = { id: number; name: string; slug: string; position: number; is_active: boolean; is_slideshow: boolean };
 type Banner = {
   id: number; group: number; title: string; subtitle: string; alt_text: string;
   desktop_image_url: string | null; mobile_image_url: string | null;
@@ -54,7 +54,8 @@ export default function AdminHomepageBannersPage() {
   const [mobileFile, setMobileFile] = useState<File | null>(null);
   const [desktopPreview, setDesktopPreview] = useState("");
   const [mobilePreview, setMobilePreview] = useState("");
-  const [groupName, setGroupName] = useState("");
+  const [desktopMediaRef, setDesktopMediaRef] = useState("");
+  const [mobileMediaRef, setMobileMediaRef] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -69,9 +70,7 @@ export default function AdminHomepageBannersPage() {
     const orderedBanners = [...nextBanners].sort((a, b) => a.group - b.group || a.position - b.position || a.id - b.id);
     setGroups(orderedGroups);
     setBanners(orderedBanners);
-    setSelectedGroup((current) => current && orderedGroups.some((item) => String(item.id) === current)
-      ? current
-      : String(orderedGroups.find((item) => item.slug === "main" && item.is_active)?.id ?? orderedGroups.find((item) => item.is_active)?.id ?? ""));
+    setSelectedGroup(String(orderedGroups.find((item) => item.slug === "main")?.id ?? ""));
   }, []);
 
   useEffect(() => {
@@ -87,11 +86,7 @@ export default function AdminHomepageBannersPage() {
         const orderedBanners = [...nextBanners].sort((a, b) => a.group - b.group || a.position - b.position || a.id - b.id);
         setGroups(orderedGroups);
         setBanners(orderedBanners);
-        setSelectedGroup(String(
-          orderedGroups.find((item) => item.slug === "main" && item.is_active)?.id
-          ?? orderedGroups.find((item) => item.is_active)?.id
-          ?? "",
-        ));
+        setSelectedGroup(String(orderedGroups.find((item) => item.slug === "main")?.id ?? ""));
       } catch (cause) {
         if (active) setError(errorMessage(cause));
       } finally {
@@ -117,6 +112,8 @@ export default function AdminHomepageBannersPage() {
     setMobileFile(null);
     setDesktopPreview("");
     setMobilePreview("");
+    setDesktopMediaRef("");
+    setMobileMediaRef("");
   }
 
   function editBanner(banner: Banner) {
@@ -136,6 +133,8 @@ export default function AdminHomepageBannersPage() {
     });
     setDesktopFile(null);
     setMobileFile(null);
+    setDesktopMediaRef("");
+    setMobileMediaRef("");
     setDesktopPreview(banner.desktop_image_url ?? "");
     setMobilePreview(banner.mobile_image_url ?? "");
     setError("");
@@ -144,7 +143,7 @@ export default function AdminHomepageBannersPage() {
 
   async function saveBanner(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editingId && !desktopFile) {
+    if (!editingId && !desktopFile && !desktopMediaRef) {
       setError("برای بنر جدید، تصویر دسکتاپ الزامی است.");
       return;
     }
@@ -169,7 +168,9 @@ export default function AdminHomepageBannersPage() {
     if (draft.ends_at) data.set("ends_at", new Date(draft.ends_at).toISOString());
     else data.set("ends_at", "");
     if (desktopFile) data.set("desktop_image", desktopFile);
+    else if (desktopMediaRef) data.set("desktop_image_media_ref", desktopMediaRef);
     if (mobileFile) data.set("mobile_image", mobileFile);
+    else if (mobileMediaRef) data.set("mobile_image_media_ref", mobileMediaRef);
     try {
       if (editingId) {
         await apiMultipartRequest("PATCH", `/api/admin/homepage/banners/${editingId}/`, data);
@@ -203,6 +204,44 @@ export default function AdminHomepageBannersPage() {
     }
   }
 
+  async function deleteBanner(banner: Banner) {
+    if (!window.confirm(`بنر «${banner.title || banner.alt_text}» و سابقه نسخه‌های آن به‌طور کامل حذف شود؟`)) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await apiRequest("DELETE", `/api/admin/homepage/banners/${banner.id}/`);
+      if (editingId === banner.id) resetForm();
+      await refresh();
+      setNotice("بنر حذف شد.");
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleSlideshow() {
+    const mainGroup = groups.find((group) => group.slug === "main");
+    if (!mainGroup) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await apiRequest<BannerGroup>("PATCH", `/api/admin/homepage/banner-groups/${mainGroup.id}/`, {
+        is_slideshow: !mainGroup.is_slideshow,
+      });
+      setGroups((current) => current.map((group) => group.id === updated.id ? updated : group));
+      setNotice(updated.is_slideshow
+        ? "نمایش اسلایدی فعال شد؛ بنرها هر ۵ ثانیه با محوشدن نرم جابه‌جا می‌شوند."
+        : "نمایش اسلایدی خاموش شد؛ فقط بنر اول صفحه اصلی نمایش داده می‌شود.");
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function moveBanner(banner: Banner, delta: number) {
     const ordered = banners.filter((item) => item.group === banner.group).sort((a, b) => a.position - b.position || a.id - b.id);
     const index = ordered.findIndex((item) => item.id === banner.id);
@@ -217,7 +256,7 @@ export default function AdminHomepageBannersPage() {
         apiRequest("PATCH", `/api/admin/homepage/banners/${item.id}/`, { position }),
       ));
       await refresh();
-      setNotice("ترتیب بنرهای این گروه ذخیره شد.");
+      setNotice("ترتیب بنرهای صفحه اصلی ذخیره شد.");
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -225,46 +264,9 @@ export default function AdminHomepageBannersPage() {
     }
   }
 
-  async function toggleGroup(group: BannerGroup) {
-    setSaving(true);
-    setError("");
-    try {
-      await apiRequest("PATCH", `/api/admin/homepage/banner-groups/${group.id}/`, { is_active: !group.is_active });
-      await refresh();
-      setNotice(group.is_active ? "گروه غیرفعال شد و بنرهای آن در سایت نمایش داده نمی‌شوند." : "گروه دوباره فعال شد.");
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function createGroup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const clean = groupName.trim();
-    if (!clean) return;
-    setSaving(true);
-    setError("");
-    try {
-      const created = await apiRequest<BannerGroup>("POST", "/api/admin/homepage/banner-groups/", {
-        name: clean,
-        slug: `banner-group-${Date.now().toString(36)}`,
-        position: groups.length,
-        is_active: true,
-      });
-      await refresh();
-      setSelectedGroup(String(created.id));
-      setGroupName("");
-      setNotice("گروه جدید بنر ساخته شد.");
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
-
+  const mainGroup = groups.find((group) => group.slug === "main") ?? null;
   const visibleBanners = banners.filter((banner) => String(banner.group) === selectedGroup);
-  const activeGroups = groups.filter((group) => group.is_active || String(group.id) === draft.group);
+
 
   return (
     <main dir="rtl" className="admin-panel mx-auto w-full max-w-7xl px-4 py-8 sm:py-10 admin-workspace">
@@ -278,32 +280,23 @@ export default function AdminHomepageBannersPage() {
       {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
 
       <section className="mb-6 rounded-2xl border border-border bg-card p-5">
-        <h2 className="font-bold">گروه‌های بنر</h2>
-        <form onSubmit={createGroup} className="mt-3 flex flex-wrap gap-2">
-          <input className={field + " min-w-56 flex-1"} value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="نام گروه جدید، مثلاً پیشنهادهای ویژه" maxLength={100} />
-          <button type="submit" disabled={saving || !groupName.trim()} className={primary}>افزودن گروه</button>
-        </form>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {groups.map((group) => (
-            <div key={group.id} className="flex items-center gap-2 rounded-xl border border-border p-2">
-              <button type="button" onClick={() => { setSelectedGroup(String(group.id)); resetForm(); }} className={`rounded-lg px-3 py-2 text-sm ${selectedGroup === String(group.id) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
-                {group.name}
-              </button>
-              <span className="text-[11px] text-muted-foreground">{group.is_active ? "فعال" : "خاموش"}</span>
-              <button type="button" disabled={saving} onClick={() => void toggleGroup(group)} className={secondary}>{group.is_active ? "خاموش‌کردن" : "فعال‌کردن"}</button>
-            </div>
-          ))}
-        </div>
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" className="mt-1 size-4 accent-current" checked={mainGroup?.is_slideshow ?? false} disabled={!mainGroup || saving} onChange={() => void toggleSlideshow()} />
+          <span>
+            <strong className="block text-sm">بنر اسلایدی</strong>
+            <span className="mt-1 block text-xs leading-6 text-muted-foreground">در حالت روشن، بنرهای منتشرشده صفحه اصلی هر ۵ ثانیه با افکت محوشدن نرم جابه‌جا می‌شوند. در حالت خاموش فقط اولین بنر منتشرشده نمایش داده می‌شود.</span>
+          </span>
+        </label>
       </section>
 
       {loading ? <p className="py-12 text-center text-sm text-muted-foreground">در حال دریافت بنرها…</p> : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,.9fr)]">
           <section className="rounded-2xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h2 className="font-bold">بنرهای این گروه</h2><p className="mt-1 text-xs text-muted-foreground">{visibleBanners.length.toLocaleString("fa-IR")} بنر · ترتیب از بالا به پایین</p></div>
+              <div><h2 className="font-bold">بنرهای این گروه</h2><p className="mt-1 text-xs text-muted-foreground">{visibleBanners.length.toLocaleString("fa-IR")} بنر · ترتیب نمایش از بالا به پایین</p></div>
               <button type="button" disabled={!selectedGroup || saving} onClick={() => { resetForm(); setDraft(blankDraft(selectedGroup)); }} className={primary}>＋ بنر جدید</button>
             </div>
-            {visibleBanners.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">هنوز بنری در این گروه ثبت نشده است.</p> : (
+            {visibleBanners.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">هنوز بنری برای صفحه اصلی ثبت نشده است.</p> : (
               <div className="mt-4 space-y-3">
                 {visibleBanners.map((banner, index) => (
                   <article key={banner.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3">
@@ -317,7 +310,8 @@ export default function AdminHomepageBannersPage() {
                       <button type="button" disabled={saving || index === 0} onClick={() => void moveBanner(banner, -1)} className={secondary}>بالا</button>
                       <button type="button" disabled={saving || index === visibleBanners.length - 1} onClick={() => void moveBanner(banner, 1)} className={secondary}>پایین</button>
                       <button type="button" disabled={saving} onClick={() => editBanner(banner)} className={secondary}>ویرایش</button>
-                      {banner.status === "published" && <button type="button" disabled={saving} onClick={() => void removeFromSite(banner)} className={secondary}>حذف از سایت</button>}
+                      {banner.status === "published" && <button type="button" disabled={saving} onClick={() => void removeFromSite(banner)} className={secondary}>پیش‌نویس</button>}
+                      <button type="button" disabled={saving} onClick={() => void deleteBanner(banner)} className={secondary}>حذف</button>
                     </div>
                   </article>
                 ))}
@@ -331,7 +325,7 @@ export default function AdminHomepageBannersPage() {
               {editingId && <button type="button" onClick={resetForm} className={secondary}>لغو ویرایش</button>}
             </div>
             <form onSubmit={saveBanner} className="mt-4 space-y-3">
-              <label className="block text-sm">گروه نمایش<select required value={draft.group} onChange={(event) => updateDraft("group", event.target.value)} className={field}><option value="">انتخاب گروه</option>{activeGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+              <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">این بنر فقط در اسلایدر صفحه اصلی وب‌سایت نمایش داده می‌شود.</p>
               <label className="block text-sm">عنوان بنر<input value={draft.title} onChange={(event) => updateDraft("title", event.target.value)} className={field} maxLength={180} /></label>
               <label className="block text-sm">متن کوتاه<input value={draft.subtitle} onChange={(event) => updateDraft("subtitle", event.target.value)} className={field} maxLength={300} /></label>
               <label className="block text-sm">متن جایگزین تصویر (برای دسترس‌پذیری)<input required value={draft.alt_text} onChange={(event) => updateDraft("alt_text", event.target.value)} className={field} maxLength={200} /></label>
@@ -345,9 +339,35 @@ export default function AdminHomepageBannersPage() {
                 <label className="block text-sm">شروع نمایش (اختیاری)<input type="datetime-local" value={draft.starts_at} onChange={(event) => updateDraft("starts_at", event.target.value)} className={field} /></label>
                 <label className="block text-sm">پایان نمایش (اختیاری)<input type="datetime-local" value={draft.ends_at} onChange={(event) => updateDraft("ends_at", event.target.value)} className={field} /></label>
               </div>
-              <label className="block text-sm">تصویر دسکتاپ (JPEG، PNG یا WebP، حداکثر ۸ مگابایت)<input type="file" accept="image/jpeg,image/png,image/webp" required={!editingId} onChange={(event) => { const file = event.target.files?.[0] ?? null; setDesktopFile(file); setDesktopPreview(file ? URL.createObjectURL(file) : desktopPreview); }} className={field} /></label>
+              <label className="block text-sm">تصویر دسکتاپ (JPEG، PNG یا WebP، حداکثر ۸ مگابایت)<input type="file" accept="image/jpeg,image/png,image/webp" required={!editingId && !desktopMediaRef} onChange={(event) => { const file = event.target.files?.[0] ?? null; setDesktopFile(file); if (file) setDesktopMediaRef(""); setDesktopPreview(file ? URL.createObjectURL(file) : desktopPreview); }} className={field} /></label>
+              {banners.some((item) => item.desktop_image_url) && (
+                <div className="rounded-xl border border-border p-3">
+                  <p className="mb-2 text-xs font-semibold">انتخاب تصویر از بنرهای قبلی</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {banners.filter((item) => item.desktop_image_url).map((item) => (
+                      <button key={item.id} type="button" onClick={() => { setDesktopFile(null); setDesktopMediaRef(`banner-${item.id}-desktop_image`); setDesktopPreview(item.desktop_image_url ?? ""); }} className={`overflow-hidden rounded-lg border p-1 text-right text-xs ${desktopMediaRef === `banner-${item.id}-desktop_image` ? "border-primary bg-primary/5" : "border-border"}`}>
+                        <span className="relative block aspect-[16/7] overflow-hidden rounded-md"><Image src={item.desktop_image_url!} alt={item.alt_text} fill unoptimized sizes="160px" className="object-cover" /></span>
+                        <span className="mt-1 block truncate">{item.title || item.alt_text || `بنر ${item.id}`}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {desktopPreview && <div className="relative mt-2 aspect-[2048/746] overflow-hidden rounded-xl bg-muted"><Image src={desktopPreview} alt="پیش‌نمایش بنر دسکتاپ" fill unoptimized sizes="(max-width: 768px) 100vw, 600px" className="object-cover" /></div>}
-              <label className="block text-sm">تصویر موبایل (اختیاری)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0] ?? null; setMobileFile(file); setMobilePreview(file ? URL.createObjectURL(file) : mobilePreview); }} className={field} /></label>
+              <label className="block text-sm">تصویر موبایل (اختیاری)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0] ?? null; setMobileFile(file); if (file) setMobileMediaRef(""); setMobilePreview(file ? URL.createObjectURL(file) : mobilePreview); }} className={field} /></label>
+              {banners.some((item) => item.mobile_image_url) && (
+                <div className="rounded-xl border border-border p-3">
+                  <p className="mb-2 text-xs font-semibold">انتخاب تصویر موبایل از بنرهای قبلی</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {banners.filter((item) => item.mobile_image_url).map((item) => (
+                      <button key={item.id} type="button" onClick={() => { setMobileFile(null); setMobileMediaRef(`banner-${item.id}-mobile_image`); setMobilePreview(item.mobile_image_url ?? ""); }} className={`overflow-hidden rounded-lg border p-1 text-xs ${mobileMediaRef === `banner-${item.id}-mobile_image` ? "border-primary bg-primary/5" : "border-border"}`}>
+                        <span className="relative block aspect-[4/5] overflow-hidden rounded-md"><Image src={item.mobile_image_url!} alt={item.alt_text} fill unoptimized sizes="96px" className="object-cover" /></span>
+                        <span className="mt-1 block truncate">{item.title || item.alt_text || `بنر ${item.id}`}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">حجم هر تصویر حداکثر ۸ مگابایت و مجموع تصویر دسکتاپ و موبایل در هر بار ذخیره حداکثر ۱۶ مگابایت است.</p>
               {mobilePreview && <div className="relative mx-auto mt-2 aspect-[4/5] max-w-48 overflow-hidden rounded-xl bg-muted"><Image src={mobilePreview} alt="پیش‌نمایش بنر موبایل" fill unoptimized sizes="192px" className="object-cover" /></div>}
               <button type="submit" disabled={saving || !draft.group || !draft.alt_text.trim()} className={primary}>{saving ? "در حال ذخیره…" : editingId ? "ذخیره تغییرات بنر" : "ساخت و ذخیره بنر"}</button>
@@ -355,7 +375,7 @@ export default function AdminHomepageBannersPage() {
           </section>
         </div>
       )}
-      <p className="mt-5 text-xs leading-6 text-muted-foreground">برای حذف از نمایش عمومی، بنر را به پیش‌نویس تبدیل کنید. سابقه نسخه‌ها و فایل‌های رسانه‌ای حفظ می‌شوند تا حذف ناخواسته باعث از بین رفتن سوابق نشود. اگر چند بنر منتشرشده در یک گروه باشند، اسلایدر سایت هر ۵ ثانیه جابه‌جا می‌شود؛ با کاهش حرکت سیستم، توقف، hover یا focus، پخش خودکار متوقف می‌شود.</p>
+      <p className="mt-5 text-xs leading-6 text-muted-foreground">همه بنرها فقط در صفحه اصلی استفاده می‌شوند. با انتخاب «پیش‌نویس» بنر از سایت پنهان می‌شود و با «حذف» رکورد و سابقه آن حذف خواهد شد. تصاویر مشترک با بنرهای دیگر هنگام حذف حفظ می‌شوند.</p>
     </main>
   );
 }
