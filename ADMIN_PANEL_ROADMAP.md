@@ -247,7 +247,7 @@ The PR should be implemented in small, testable phases, all on this branch.
 - [ ] Owner confirmation is still required for the sequential transition rule (see Section 5).
 
 ### Phase 5 — Finance
-- [x] Add staff-protected server-side reporting based only on verified paid orders, using Django's configured business timezone.
+- [x] Add staff-protected server-side reporting based only on verified paid orders, using Django's configured business timezone and the payment verification timestamp (`paid_at`).
 - [x] Add today/week/month/year totals and daily/weekly/monthly/yearly chart series.
 - [x] Add current-month best seller by units sold and revenue.
 - [x] Add selected-period comparison against the immediately preceding equal-length period.
@@ -301,12 +301,13 @@ Any agent continuing this work must:
 - **Migrations added (not applied to Production):**
   - `orders.0010_order_fulfillment_status_history`: fulfillment states, status history, and paid-order initial status backfill.
   - `orders.0011_order_recipient_profile_snapshot`: first/last name and national-code snapshots for new orders; existing order snapshots remain blank.
+  - `orders.0012_order_paid_at`: verified payment timestamp for accurate sales periods; legacy paid orders use `created_at` as a documented approximation because their exact historical payment time is unavailable.
 - **Tests added:** finance aggregation/permissions, order status transitions and PII gating, discount calculation, atomic product image upload/rollback, safe category deletion, WebP banner upload validation, and five required admin E2E scenarios.
 - **Known behavior/limitations:**
   - Banner removal is a reversible unpublish-to-draft action. The existing banner API intentionally has no physical-delete endpoint because revisions and media references must be preserved.
   - Product “ناموجود کردن” deactivates the product in the storefront; it does not mutate stock.
   - National code is copied from the existing user profile only when present. It is not newly required at checkout. New order snapshots are PII-gated; older orders are not reconstructed from current profile data.
-  - Finance reports gross verified paid order totals in Toman. Tipax is collect-on-delivery and excluded; refunds are not represented as a separate net-revenue ledger in this model.
+  - Finance reports gross verified paid order totals in Toman grouped by `paid_at`. Legacy orders use `created_at` as an approximation. Tipax is collect-on-delivery and excluded; refunds are not represented as a separate net-revenue ledger in this model.
   - Fulfillment transitions are currently sequential: `under_review → confirmed → shipping → shipped`. Owner confirmation is still required before merge.
   - Discount percentages are calculated server-side with whole-Toman `ROUND_HALF_UP` rounding.
 - **Production:** untouched. No merge, deploy, production migration, payment flag, or checkout setting change has been performed.
