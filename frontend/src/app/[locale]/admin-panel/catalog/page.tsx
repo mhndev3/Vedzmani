@@ -78,7 +78,7 @@ export default function AdminCatalogPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [salePrice, setSalePrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [collectionIds, setCollectionIds] = useState<number[]>([]);
   const [attributes, setAttributes] = useState<Record<string, string>>({});
@@ -170,7 +170,13 @@ export default function AdminCatalogPage() {
     ...variantSizes.filter((item) => selectedColors.some((color) => color.id === item.variant)).map((item) => item.size),
   ]);
   const formatPrice = (value: string | number) => Number(value).toLocaleString("fa-IR") + " تومان";
-  const salePriceInvalid = salePrice.trim() !== "" && price.trim() !== "" && Number(salePrice) >= Number(price);
+  const numericDiscountPercent = Number(discountPercent || "0");
+  const salePricePreview = price && discountPercent.trim() !== ""
+    ? Math.round(Number(price) * (100 - numericDiscountPercent) / 100)
+    : null;
+  const discountPercentInvalid = discountPercent.trim() !== "" &&
+    (!Number.isFinite(numericDiscountPercent) || numericDiscountPercent < 0 || numericDiscountPercent > 99.99 ||
+      (salePricePreview !== null && salePricePreview < 1));
 
   function resetProductForm(product?: Product) {
     const nextCategoryId = product?.category ?? categories.find((c) => c.is_active)?.id ?? 0;
@@ -178,7 +184,9 @@ export default function AdminCatalogPage() {
     setName(product?.name ?? "");
     setDescription(product?.description ?? "");
     setPrice(product?.price ?? "");
-    setSalePrice(product?.sale_price ?? "");
+    setDiscountPercent(product?.sale_price && Number(product.price) > 0
+      ? ((1 - Number(product.sale_price) / Number(product.price)) * 100).toFixed(2)
+      : "");
     setCategoryId(String(nextCategoryId || ""));
     setCollectionIds(product?.collections ?? []);
     setAttributes(Object.fromEntries((nextCategory?.product_fields ?? []).map(field => [
@@ -210,13 +218,13 @@ export default function AdminCatalogPage() {
         ...Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, value.trim() === "//" ? "" : value.trim()])),
       },
       price,
-      sale_price: salePrice || null,
+      discount_percent: discountPercent.trim() === "" ? 0 : Number(discountPercent),
       category: Number(categoryId),
       collections: collectionIds,
     } : {};
 
-    if (productFormMode === "edit" && salePriceInvalid) {
-      setError("قیمت با تخفیف باید کمتر از قیمت اصلی باشد.");
+    if (productFormMode === "edit" && discountPercentInvalid) {
+      setError("درصد تخفیف باید بین صفر تا ۹۹٫۹۹ باشد و قیمت نهایی حداقل یک تومان بماند.");
       return;
     }
 
@@ -488,7 +496,7 @@ export default function AdminCatalogPage() {
               setAttributes(old => Object.fromEntries((nextCategory?.product_fields ?? []).map(field => [field.key, old[field.key] ?? ""])));
             }} className={inputClass}><option value="">انتخاب دسته‌بندی</option>{categories.filter((c) => c.is_active).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <label className="text-sm">قیمت اصلی (تومان)<input required type="number" min="1" step="1" value={price} onChange={(e) => setPrice(e.target.value)} className={inputClass} dir="ltr" /></label>
-            <label className="text-sm">قیمت با تخفیف (اختیاری)<input type="number" min="1" step="1" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} className={inputClass} dir="ltr" aria-invalid={salePriceInvalid} />{salePriceInvalid && <span className="mt-1 block text-xs text-destructive">قیمت با تخفیف باید کمتر از قیمت اصلی باشد.</span>}</label>
+            <label className="text-sm">درصد تخفیف (اختیاری)<input type="number" min="0" max="99.99" step="0.01" value={discountPercent} onChange={(e) => setDiscountPercent(e.target.value)} className={inputClass} dir="ltr" aria-invalid={discountPercentInvalid} />{discountPercentInvalid && <span className="mt-1 block text-xs text-destructive">درصد تخفیف معتبر نیست.</span>}</label>
             <label className="text-sm sm:col-span-2 lg:col-span-1">توضیحات<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={inputClass} /></label>
           </div>
           {legacyAttributes.length > 0 && (
@@ -525,7 +533,17 @@ export default function AdminCatalogPage() {
             <p className="mb-2 text-sm">مجموعه‌ها</p>
             <div className="flex flex-wrap gap-2">{collections.filter((c) => c.is_active).map((c) => <label key={c.id} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm"><input type="checkbox" checked={collectionIds.includes(c.id)} onChange={(e) => setCollectionIds((old) => e.target.checked ? [...old, c.id] : old.filter((id) => id !== c.id))} />{c.name}</label>)}</div>
           </div>
-          <div className="mt-6 flex justify-center"><button disabled={saving || salePriceInvalid} className={buttonClass + " min-w-52 px-8 py-3.5 text-base"}>{saving ? "در حال ذخیره…" : "ذخیره همه تغییرات"}</button></div>
+          {salePricePreview !== null && numericDiscountPercent > 0 && !discountPercentInvalid && (
+            <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4">
+              <p className="text-xs text-muted-foreground">پیش‌نمایش قیمت؛ مبلغ نهایی در سرور محاسبه می‌شود.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <span className="text-sm text-muted-foreground line-through">{Number(price).toLocaleString("fa-IR")} تومان</span>
+                <strong className="text-lg">{salePricePreview.toLocaleString("fa-IR")} تومان</strong>
+                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold">{numericDiscountPercent.toLocaleString("fa-IR")}٪ تخفیف</span>
+              </div>
+            </div>
+          )}
+          <div className="mt-6 flex justify-center"><button disabled={saving || discountPercentInvalid} className={buttonClass + " min-w-52 px-8 py-3.5 text-base"}>{saving ? "در حال ذخیره…" : "ذخیره همه تغییرات"}</button></div>
         </form>
       )}
 
@@ -624,11 +642,11 @@ export default function AdminCatalogPage() {
               <div className="mb-4 flex items-center justify-between gap-3"><button type="button" className={secondaryClass} onClick={() => setSelected(null)}>← بازگشت به فهرست محصولات</button><span className="text-xs text-muted-foreground">مدیریت محصول</span></div>
               <section className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="text-xs text-muted-foreground">ویرایش اطلاعات محصول</p><h2 className="mt-1 text-lg font-bold text-foreground">{selected.name}</h2><p className="mt-1 text-xs text-muted-foreground">کد محصول: {selected.product_code || "—"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">ویرایش اطلاعات محصول</p><h2 className="mt-1 text-lg font-bold text-foreground">{selected.name}</h2><p className="mt-1 text-xs text-muted-foreground">کد محصول: {selected.product_code || "—"}</p><p className="mt-2 text-xs text-muted-foreground">ناموجود کردن، محصول را از ویترین خارج می‌کند و موجودی و سوابق انبار را تغییر نمی‌دهد.</p></div>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={secondaryClass} onClick={() => resetProductForm(selected)}>ویرایش مشخصات</button>
                     <button type="button" disabled={saving} className={buttonClass} onClick={() => void saveWorkspace()}>{saving ? "در حال ذخیره…" : "ذخیره همه تغییرات"}</button>
-                    <button type="button" disabled={saving} className={selected.is_active ? secondaryClass : buttonClass} onClick={() => void toggleProductPublication()}>{saving ? "در حال ذخیره…" : selected.is_active ? "خروج از فروشگاه" : "انتشار محصول"}</button>
+                    <button type="button" disabled={saving} className={selected.is_active ? secondaryClass : buttonClass} onClick={() => void toggleProductPublication()}>{saving ? "در حال ذخیره…" : selected.is_active ? "ناموجود کردن محصول" : "بازگرداندن به فروشگاه"}</button>
                   </div>
                 </div>
               </section>

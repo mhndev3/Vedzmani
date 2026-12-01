@@ -175,7 +175,8 @@ def test_items_quantities_prices_and_totals_are_returned_from_the_snapshot(http,
     # Delivery snapshot, payment status, and server-owned shipping policy are additive order fields.
     assert set(body) == {
         "id", "status", "payment_status", "shipping_provider", "shipping_payment",
-        "customer_phone", "recipient_name", "province", "city", "address",
+        "customer_phone", "recipient_name", "recipient_first_name", "recipient_last_name",
+        "national_code", "province", "city", "address",
         "postal_code", "total", "created_at", "items",
     }
     assert body["shipping_provider"] == "tipax"

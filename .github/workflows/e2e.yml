@@ -1,6 +1,6 @@
 name: E2E
 
-# Runs every spec in e2e/tests (purchase journey, checkout, catalog, storefront, smoke, sign-in) on a
+# Runs every spec in e2e/tests (admin panel, purchase journey, checkout, catalog, storefront, smoke, sign-in) on a
 # disposable Compose stack. Each run starts from empty volumes (own project name, `up` on a fresh runner VM,
 # `down -v` at the end), migrates, and seeds e2e/seed_catalog.py, so no state survives between runs and
 # concurrent runs cannot share a database. Dev-only OTP delivery (ConsoleDelivery) is used: no SMS is sent and

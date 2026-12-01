@@ -1,6 +1,11 @@
-import pytest
+import json
+from io import BytesIO
 
-from apps.catalog.models import Category, Collection, ColorVariant, Product, Size, VariantSize, VariantSizeMeasurement
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+
+from apps.catalog.models import Category, Collection, ColorVariant, Product, Size, VariantImage, VariantSize, VariantSizeMeasurement
 from apps.inventory.models import InventoryAdjustment
 from tests.conftest import client_for
 
@@ -13,6 +18,7 @@ def create_permissions():
         "catalog.add_colorvariant",
         "catalog.add_variantsize",
         "catalog.view_variantsize",
+        "catalog.add_variantimage",
         "inventory.add_inventoryadjustment",
     )
 
@@ -240,3 +246,125 @@ def test_bulk_product_creation_saves_measurements_for_each_exact_color_size(make
         ("Waist", "کش", "", 0),
         ("Hip", "98", "cm", 1),
     ]
+
+
+
+def test_bulk_product_creation_calculates_discount_percentage_on_server(make_staff):
+    category = Category.objects.create(name="لباس", slug="bulk-discount-server")
+    size = Size.objects.create(code="discount-m", label="M")
+    client = client_for(make_staff(*create_permissions()))
+    response = client.post(
+        "/api/admin/catalog/products/create-with-variants/",
+        {
+            "name": "محصول تخفیف‌دار",
+            "slug": "admin-bulk-discount-server",
+            "price": "100000",
+            "discount_percent": "20.00",
+            "category": category.pk,
+            "colors": [{"name": "مشکی", "sizes": [{"size": size.pk}]}],
+        },
+        content_type="application/json",
+    )
+    assert response.status_code == 201, response.content
+    product = Product.objects.get(slug="admin-bulk-discount-server")
+    assert product.price == 100000
+    assert product.sale_price == 80000
+
+
+def test_bulk_product_creation_rejects_discount_that_rounds_to_zero(make_staff):
+    category = Category.objects.create(name="لباس", slug="bulk-discount-round-zero")
+    size = Size.objects.create(code="discount-zero-m", label="M")
+    client = client_for(make_staff(*create_permissions()))
+    response = client.post(
+        "/api/admin/catalog/products/create-with-variants/",
+        {
+            "name": "محصول تخفیف نامعتبر",
+            "slug": "admin-bulk-discount-round-zero",
+            "price": "1000",
+            "discount_percent": "99.99",
+            "category": category.pk,
+            "colors": [{"name": "مشکی", "sizes": [{"size": size.pk}]}],
+        },
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    assert not Product.objects.filter(slug="admin-bulk-discount-round-zero").exists()
+
+
+
+def test_product_creation_uploads_color_images_as_webp_in_the_same_request(make_staff, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    category = Category.objects.create(name="لباس", slug="bulk-create-image-atomic")
+    size = Size.objects.create(code="image-atomic-m", label="M")
+    buffer = BytesIO()
+    Image.new("RGB", (32, 24), (20, 40, 60)).save(buffer, format="PNG")
+    upload = SimpleUploadedFile("color-front.png", buffer.getvalue(), content_type="image/png")
+    second_buffer = BytesIO()
+    Image.new("RGB", (24, 24), (60, 40, 20)).save(second_buffer, format="PNG")
+    second_upload = SimpleUploadedFile("color-back.png", second_buffer.getvalue(), content_type="image/png")
+    client = client_for(make_staff(*create_permissions()))
+
+    response = client.post(
+        "/api/admin/catalog/products/create-with-variants/",
+        {
+            "workspace": json.dumps({
+                "name": "محصول همراه تصویر",
+                "slug": "admin-bulk-product-image-atomic",
+                "price": "250000",
+                "discount_percent": 0,
+                "category": category.pk,
+                "colors": [{
+                    "name": "آبی",
+                    "hex_color": "#123456",
+                    "image_count": 2,
+                    "sizes": [{"size": size.pk, "stock_quantity": 2}],
+                }],
+            }),
+            "image_0_0": upload,
+            "image_0_1": second_upload,
+        },
+    )
+    assert response.status_code == 201, response.content
+    product = Product.objects.get(slug="admin-bulk-product-image-atomic")
+    images = list(VariantImage.objects.filter(variant__product=product).order_by("position"))
+    assert len(images) == 2
+    assert images[0].is_primary is True and images[0].position == 0
+    assert images[1].is_primary is False and images[1].position == 1
+    for image in images:
+        assert image.storage_key.endswith(".webp")
+        assert image.content_type == "image/webp"
+        with Image.open(tmp_path / image.storage_key) as optimized:
+            assert optimized.format == "WEBP"
+            assert optimized.n_frames == 1
+
+
+def test_product_creation_rejects_bad_image_without_partial_product(make_staff, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    category = Category.objects.create(name="لباس", slug="bulk-create-image-rollback")
+    size = Size.objects.create(code="image-rollback-m", label="M")
+    valid_buffer = BytesIO()
+    Image.new("RGB", (16, 16), (20, 40, 60)).save(valid_buffer, format="PNG")
+    valid = SimpleUploadedFile("valid.png", valid_buffer.getvalue(), content_type="image/png")
+    corrupt = SimpleUploadedFile("spoofed.png", b"not-an-image", content_type="image/png")
+    client = client_for(make_staff(*create_permissions()))
+    response = client.post(
+        "/api/admin/catalog/products/create-with-variants/",
+        {
+            "workspace": json.dumps({
+                "name": "محصول تصویر خراب",
+                "slug": "admin-bulk-product-image-rollback",
+                "price": "250000",
+                "category": category.pk,
+                "colors": [{
+                    "name": "مشکی",
+                    "image_count": 2,
+                    "sizes": [{"size": size.pk}],
+                }],
+            }),
+            "image_0_0": valid,
+            "image_0_1": corrupt,
+        },
+    )
+    assert response.status_code == 400
+    assert not Product.objects.filter(slug="admin-bulk-product-image-rollback").exists()
+    assert not list(tmp_path.rglob("*.webp"))

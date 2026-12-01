@@ -107,6 +107,26 @@ export default async function InfoPage({ params }: Props) {
             </p>
           </div>
         </section>
+
+        <section aria-labelledby="site-designers-title" className="mt-8">
+          <h2 id="site-designers-title" className="mb-4 text-center text-xl font-bold">طراحان سایت</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <article className="rounded-2xl border border-border bg-card p-5 text-center">
+              <h3 className="font-semibold">Mahan_Dev3</h3>
+              <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
+                <a href="https://github.com/mhndev3" target="_blank" rel="noopener noreferrer" className="rounded-xl border border-border px-4 py-2 hover:bg-muted">GitHub</a>
+                <a href="https://t.me/Mahan_Dev3" target="_blank" rel="noopener noreferrer" className="rounded-xl border border-border px-4 py-2 hover:bg-muted">Telegram</a>
+              </div>
+            </article>
+            <article className="rounded-2xl border border-border bg-card p-5 text-center">
+              <h3 className="font-semibold">amirhossein0f</h3>
+              <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
+                <a href="https://github.com/0amirhossein" target="_blank" rel="noopener noreferrer" className="rounded-xl border border-border px-4 py-2 hover:bg-muted">GitHub</a>
+                <a href="https://t.me/amirhossein0f" target="_blank" rel="noopener noreferrer" className="rounded-xl border border-border px-4 py-2 hover:bg-muted">Telegram</a>
+              </div>
+            </article>
+          </div>
+        </section>
       </div>
     );
   }

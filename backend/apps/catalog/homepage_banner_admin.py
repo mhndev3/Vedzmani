@@ -2,7 +2,6 @@
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.utils import timezone
-from PIL import Image, UnidentifiedImageError
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.decorators import action
@@ -11,6 +10,15 @@ from rest_framework.permissions import BasePermission, DjangoModelPermissions
 from rest_framework.response import Response
 
 from .models import HomepageBanner, HomepageBannerGroup, HomepageBannerRevision, VariantImage
+from .upload_image_processing import uploaded_image_to_webp
+
+
+class BlankableDateTimeField(serializers.DateTimeField):
+    """Treat an empty multipart form field as an explicit null schedule boundary."""
+    def to_internal_value(self, value):
+        if value == "":
+            return None
+        return super().to_internal_value(value)
 
 
 def banner_snapshot(banner):
@@ -102,6 +110,8 @@ class HomepageBannerAdminSerializer(serializers.ModelSerializer):
     mobile_image_url = serializers.SerializerMethodField()
     desktop_image_media_ref = serializers.CharField(write_only=True, required=False, allow_blank=False)
     mobile_image_media_ref = serializers.CharField(write_only=True, required=False, allow_blank=False)
+    starts_at = BlankableDateTimeField(required=False, allow_null=True)
+    ends_at = BlankableDateTimeField(required=False, allow_null=True)
 
     class Meta:
         model = HomepageBanner
@@ -129,20 +139,18 @@ class HomepageBannerAdminSerializer(serializers.ModelSerializer):
     def _validate_image(self, value, field):
         if not value:
             return value
-        if value.size <= 0 or value.size > 8 * 1024 * 1024:
-            raise serializers.ValidationError("حجم هر تصویر باید بیشتر از صفر و حداکثر ۸ مگابایت باشد.")
         try:
-            value.seek(0)
-            with Image.open(value) as image:
-                if image.format not in {"JPEG", "PNG", "WEBP"}:
-                    raise serializers.ValidationError("فرمت تصویر باید JPEG، PNG یا WebP باشد.")
-                if image.width < 1 or image.height < 1 or image.width * image.height > 40_000_000:
-                    raise serializers.ValidationError("ابعاد تصویر بیش از حد مجاز است.")
-                image.verify()
-            value.seek(0)
-        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
-            raise serializers.ValidationError("فایل تصویر معتبر یا قابل خواندن نیست.") from exc
-        return value
+            return uploaded_image_to_webp(
+                value,
+                max_input_bytes=8 * 1024 * 1024,
+                max_output_bytes=8 * 1024 * 1024,
+                max_pixels=40_000_000,
+                allow_animated=False,
+            )
+        except ValueError as exc:
+            raise serializers.ValidationError(
+                "فایل باید یک تصویر ثابت JPEG، PNG یا WebP معتبر با ابعاد و حجم مجاز باشد."
+            ) from exc
 
     def validate_desktop_image(self, value):
         return self._validate_image(value, "desktop_image")
@@ -175,8 +183,8 @@ class HomepageBannerAdminSerializer(serializers.ModelSerializer):
             getattr(attrs.get(field), "size", 0)
             for field in ("desktop_image", "mobile_image")
         )
-        if uploaded_size > 7 * 1024 * 1024:
-            raise serializers.ValidationError("حجم مجموع تصاویر ارسالی در هر درخواست نباید بیشتر از ۷ مگابایت باشد.")
+        if uploaded_size > 16 * 1024 * 1024:
+            raise serializers.ValidationError("حجم مجموع تصاویر ارسالی در هر درخواست نباید بیشتر از ۱۶ مگابایت باشد.")
         if self.instance is None and not attrs.get("desktop_image") and not attrs.get("_desktop_image_storage_key"):
             raise serializers.ValidationError({"desktop_image": "برای بنر جدید، تصویر دسکتاپ الزامی است."})
         starts_at = attrs.get("starts_at", getattr(self.instance, "starts_at", None))

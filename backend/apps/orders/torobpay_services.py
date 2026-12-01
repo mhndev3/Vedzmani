@@ -13,7 +13,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from apps.catalog.models import VariantSize
-from .models import Order, TorobPayPaymentAttempt
+from .models import Order, OrderStatusHistory, TorobPayPaymentAttempt
 from .payment_services import PaymentRejected
 from .torobpay import TorobPayClient, TorobPayError, TorobPayUnavailable
 
@@ -484,9 +484,17 @@ def process_torobpay_callback(*, transaction_id, state, amount, client=None):
             attempt.save(update_fields=[
                 "status", "provider_status", "settled_at", "last_error_code", "updated_at"
             ])
+            previous_status = order.status
             order.payment_status = Order.PAID
-            order.status = Order.CONFIRMED
-            order.save(update_fields=["payment_status", "status", "updated_at"])
+            order.status = Order.UNDER_REVIEW
+            order.paid_at = timezone.now()
+            order.save(update_fields=["payment_status", "status", "paid_at", "updated_at"])
+            OrderStatusHistory.objects.create(
+                order=order,
+                previous_status=previous_status,
+                new_status=Order.UNDER_REVIEW,
+                note="پرداخت از طریق ترب‌پی تأیید شد",
+            )
             return "paid"
     except (TorobPayError, TorobPayUnavailable):
         return "pending"

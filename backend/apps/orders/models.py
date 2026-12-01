@@ -18,9 +18,18 @@ from django.db.models import Q
 
 
 class Order(models.Model):
-    PENDING = "pending"
+    PENDING = "pending"  # Legacy checkout state; never shown as a paid fulfillment state.
+    UNDER_REVIEW = "under_review"
     CONFIRMED = "confirmed"
-    STATUS_CHOICES = [(PENDING, "Pending"), (CONFIRMED, "Confirmed")]
+    SHIPPING = "shipping"
+    SHIPPED = "shipped"
+    STATUS_CHOICES = [
+        (PENDING, "Pending payment"),
+        (UNDER_REVIEW, "Under review"),
+        (CONFIRMED, "Confirmed"),
+        (SHIPPING, "Shipping"),
+        (SHIPPED, "Shipped"),
+    ]
 
     UNPAID = "unpaid"
     PAID = "paid"
@@ -36,8 +45,12 @@ class Order(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default=UNPAID)
+    paid_at = models.DateTimeField(null=True, blank=True)
     customer_phone = models.CharField(max_length=16)
     recipient_name = models.CharField(max_length=120, default="")
+    recipient_first_name = models.CharField(max_length=150, blank=True, default="")
+    recipient_last_name = models.CharField(max_length=150, blank=True, default="")
+    national_code = models.CharField(max_length=10, blank=True, default="")
     province = models.CharField(max_length=60, default="")
     city = models.CharField(max_length=60, default="")
     address = models.CharField(max_length=255, default="")
@@ -56,11 +69,35 @@ class Order(models.Model):
         ordering = ["-created_at", "-id"]
         constraints = [
             models.CheckConstraint(condition=Q(total__gt=0), name="order_total_positive"),
+            models.CheckConstraint(
+                condition=Q(national_code="") | Q(national_code__regex=r"^[0-9]{10}$"),
+                name="order_national_code_10_digits",
+            ),
         ]
         indexes = [models.Index(fields=["user", "-created_at"], name="order_user_created_idx")]
 
     def __str__(self) -> str:
         return f"order:{self.pk}"
+
+
+class OrderStatusHistory(models.Model):
+    """Append-only audit trail for staff fulfillment status transitions."""
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="status_history")
+    previous_status = models.CharField(max_length=20)
+    new_status = models.CharField(max_length=20, choices=Order.STATUS_CHOICES)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="order_status_changes",
+    )
+    note = models.CharField(max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["order", "created_at"], name="order_status_hist_idx")]
+
+    def __str__(self):
+        return f"order:{self.order_id}:{self.previous_status}->{self.new_status}"
 
 
 class OrderItem(models.Model):

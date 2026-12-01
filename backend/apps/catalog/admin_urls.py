@@ -3,6 +3,8 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from apps.orders.admin_api import AdminOrderDetailView, AdminOrderListView
+from apps.orders.admin_fulfillment import AdminOrderStatusView
+from apps.orders.admin_finance import AdminFinanceReportView
 from apps.accounts.admin_customers import AdminCustomerDetailView, AdminCustomerListView
 from apps.accounts.admin_audit_api import AdminAuditEventListView
 from apps.accounts.staff_admin_api import (
@@ -67,6 +69,8 @@ urlpatterns = [
     path("support/tickets/<int:ticket_id>/", AdminSupportTicketDetailView.as_view(), name="admin-support-ticket-detail"),
     path("orders/", AdminOrderListView.as_view(), name="admin-order-list"),
     path("orders/<int:order_id>/", AdminOrderDetailView.as_view(), name="admin-order-detail"),
+    path("orders/<int:order_id>/status/", AdminOrderStatusView.as_view(), name="admin-order-status"),
+    path("finance/report/", AdminFinanceReportView.as_view(), name="admin-finance-report"),
     path("", include(router.urls)),
     path("inventory/adjustments/", InventoryAdjustmentAdminView.as_view(), name="admin-inventory-adjustments"),
 ]

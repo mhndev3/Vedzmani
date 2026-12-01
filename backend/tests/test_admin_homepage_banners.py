@@ -41,6 +41,11 @@ def test_homepage_banner_draft_publish_and_public_visibility(make_staff, setting
     })
     assert response.status_code == 201, response.content
     banner_id = response.json()["id"]
+    stored = HomepageBanner.objects.get(pk=banner_id)
+    assert stored.desktop_image.name.endswith(".webp")
+    with Image.open(stored.desktop_image.path) as optimized:
+        assert optimized.format == "WEBP"
+        assert optimized.n_frames == 1
     empty_public = client.get("/api/catalog/homepage-banners/").json()
     assert empty_public == {"groups": [], "banners": []}
 
@@ -166,3 +171,20 @@ def test_banner_revision_snapshot_keeps_its_group(make_staff, settings, tmp_path
     )
     assert restored.status_code == 200, restored.content
     assert HomepageBanner.objects.get(pk=banner_id).group_id == group_a.pk
+
+
+
+def test_homepage_banner_rejects_animated_webp_upload(make_staff):
+    buffer = BytesIO()
+    frames = [Image.new("RGB", (16, 16), color) for color in ("red", "blue")]
+    frames[0].save(buffer, format="WEBP", save_all=True, append_images=frames[1:], duration=100, loop=0)
+    animated = SimpleUploadedFile("animated.webp", buffer.getvalue(), content_type="image/webp")
+    client = client_for(make_staff("catalog.add_homepagebanner", "catalog.view_homepagebanner"))
+    response = client.post("/api/admin/homepage/banners/", {
+        "title": "بنر متحرک",
+        "alt_text": "بنر متحرک",
+        "desktop_image": animated,
+        "status": "draft",
+    })
+    assert response.status_code == 400
+    assert not HomepageBanner.objects.filter(title="بنر متحرک").exists()

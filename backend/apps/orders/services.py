@@ -82,6 +82,9 @@ def create_order(user, delivery: Mapping[str, str]) -> Order:
     order = Order.objects.create(
         user=user,
         customer_phone=user.phone,
+        recipient_first_name=user.first_name or "",
+        recipient_last_name=user.last_name or "",
+        national_code=user.national_code or "",
         total=total,
         shipping_provider=Order.TIPAX,
         shipping_payment=Order.COLLECT_ON_DELIVERY,

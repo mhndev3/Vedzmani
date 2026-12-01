@@ -1,7 +1,10 @@
 """Custom staff catalog API: permission gates and invariants are exercised at the HTTP boundary."""
 from decimal import Decimal
+from io import BytesIO
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from django.contrib.auth.models import Permission
 
 from apps.accounts.models import User
@@ -1219,3 +1222,73 @@ def test_measurement_rows_can_be_deleted_without_delete_model_permission(make_st
     assert specific_deleted.status_code == 204
     assert not ProductSizeMeasurement.objects.filter(pk=shared.pk).exists()
     assert not VariantSizeMeasurement.objects.filter(pk=specific.pk).exists()
+
+
+
+def test_product_editor_uses_server_calculated_discount_percent(make_staff):
+    category = Category.objects.create(name="لباس", slug="catalog-editor-discount-percent")
+    product = Product.objects.create(
+        category=category,
+        name="بافت درصدی",
+        slug="catalog-editor-discount-percent",
+        price=Decimal("1000000"),
+    )
+    client = client_for(make_staff("catalog.view_product", "catalog.change_product"))
+    response = client.patch(
+        f"/api/admin/catalog/products/{product.pk}/",
+        {"price": "1200000", "discount_percent": "12.50"},
+        content_type="application/json",
+    )
+    assert response.status_code == 200, response.content
+    product.refresh_from_db()
+    assert product.price == Decimal("1200000")
+    assert product.sale_price == Decimal("1050000")
+
+    cleared = client.patch(
+        f"/api/admin/catalog/products/{product.pk}/",
+        {"discount_percent": "0"},
+        content_type="application/json",
+    )
+    assert cleared.status_code == 200, cleared.content
+    product.refresh_from_db()
+    assert product.sale_price is None
+
+
+
+def test_category_safe_delete_only_removes_unused_categories(make_staff):
+    unused = Category.objects.create(name="دسته خالی", slug="category-safe-delete-unused")
+    client = client_for(make_staff("catalog.view_category", "catalog.delete_category"))
+    removed = client.post(f"/api/admin/catalog/categories/{unused.pk}/safe-delete/")
+    assert removed.status_code == 204
+    assert not Category.objects.filter(pk=unused.pk).exists()
+
+    used = Category.objects.create(name="دسته دارای محصول", slug="category-safe-delete-used")
+    Product.objects.create(
+        category=used,
+        name="محصول وابسته",
+        slug="category-safe-delete-used-product",
+        price=Decimal("1000"),
+    )
+    blocked = client.post(f"/api/admin/catalog/categories/{used.pk}/safe-delete/")
+    assert blocked.status_code == 409
+    assert Category.objects.filter(pk=used.pk).exists()
+
+
+
+def test_category_image_upload_is_normalized_to_webp(make_staff, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    buffer = BytesIO()
+    Image.new("RGB", (24, 20), (35, 55, 75)).save(buffer, format="PNG")
+    upload = SimpleUploadedFile("category-cover.png", buffer.getvalue(), content_type="image/png")
+    client = client_for(make_staff("catalog.add_category", "catalog.view_category"))
+    response = client.post(
+        "/api/admin/catalog/categories/",
+        {"name": "دسته با تصویر", "slug": "category-image-webp", "image": upload},
+        format="multipart",
+    )
+    assert response.status_code == 201, response.content
+    category = Category.objects.get(slug="category-image-webp")
+    assert category.image.name.endswith(".webp")
+    with Image.open(category.image.path) as optimized:
+        assert optimized.format == "WEBP"
+        assert optimized.n_frames == 1

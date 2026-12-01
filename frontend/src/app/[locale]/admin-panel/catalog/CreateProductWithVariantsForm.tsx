@@ -52,7 +52,7 @@ export default function CreateProductWithVariantsForm({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [salePrice, setSalePrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [collectionIds, setCollectionIds] = useState<number[]>([]);
   const [attributes, setAttributes] = useState<Record<string, string>>({});
@@ -67,6 +67,11 @@ export default function CreateProductWithVariantsForm({
   const [creatingSize, setCreatingSize] = useState(false);
   const selectedCategory = categories.find(item => item.id === Number(categoryId));
   const categorySizes = selectedCategory ? [...sizes, ...customSizes].filter(size => selectedCategory.sizes.includes(size.id) || customSizes.some(custom => custom.id === size.id && custom.categoryId === selectedCategory.id)) : [];
+  const numericPrice = Number(price);
+  const numericDiscount = Number(discountPercent || "0");
+  const previewSalePrice = price && discountPercent && Number.isFinite(numericPrice) && Number.isFinite(numericDiscount)
+    ? Math.round(numericPrice * (100 - numericDiscount) / 100)
+    : null;
   const totalInitialStock = colors.reduce(
     (total, color) => total + color.sizes.reduce((subtotal, item) => subtotal + (Number(item.stock_quantity) || 0), 0),
     0,
@@ -98,6 +103,19 @@ export default function CreateProductWithVariantsForm({
     setColors(current => current.map((color, index) => index !== colorIndex ? color : {
       ...color,
       sizes: color.sizes.map(item => item.size === sizeId ? { ...item, stock_quantity: stockQuantity } : item),
+    }));
+  }
+
+  function adjustSizeStock(colorIndex: number, sizeId: number, delta: number) {
+    setColors(current => current.map((color, index) => index !== colorIndex ? color : {
+      ...color,
+      sizes: color.sizes.map(item => {
+        if (item.size !== sizeId) return item;
+        const currentValue = Number(item.stock_quantity);
+        const safeCurrent = Number.isInteger(currentValue) ? currentValue : 0;
+        const nextValue = Math.max(0, Math.min(2147483647, safeCurrent + delta));
+        return { ...item, stock_quantity: String(nextValue) };
+      }),
     }));
   }
 
@@ -157,6 +175,14 @@ export default function CreateProductWithVariantsForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (discountPercent.trim() !== "" && (!Number.isFinite(numericDiscount) || numericDiscount < 0 || numericDiscount > 99.99)) {
+      setError("درصد تخفیف باید بین صفر تا ۹۹٫۹۹ باشد.");
+      return;
+    }
+    if (previewSalePrice !== null && previewSalePrice < 1) {
+      setError("قیمت پس از تخفیف باید حداقل یک تومان باشد.");
+      return;
+    }
     if (!categoryId) {
       setError("دسته‌بندی محصول را انتخاب کنید.");
       return;
@@ -171,45 +197,42 @@ export default function CreateProductWithVariantsForm({
       setError("موجودی هر سایز باید یک عدد صحیح بین صفر و ۲٬۱۴۷٬۴۸۳٬۶۴۷ باشد.");
       return;
     }
+    const imageFiles = colors.flatMap(color => color.imageFiles.map(item => item.file));
+    if (imageFiles.length > 20 || imageFiles.some(file => file.size <= 0 || file.size > 8 * 1024 * 1024) ||
+      imageFiles.reduce((total, file) => total + file.size, 0) > 24 * 1024 * 1024) {
+      setError("حداکثر ۲۰ تصویر، هر تصویر تا ۸ مگابایت و مجموع تصاویر تا ۲۴ مگابایت مجاز است.");
+      return;
+    }
     setSaving(true);
     try {
-      const product = await apiRequest<Product>("POST", "/api/admin/catalog/products/create-with-variants/", {
+      const workspace = {
         name: name.trim(),
         description,
         price,
-        sale_price: salePrice || null,
+        discount_percent: discountPercent.trim() === "" ? 0 : Number(discountPercent),
         category: Number(categoryId),
         collections: collectionIds,
         attributes: Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, value.trim() === "//" ? "" : value.trim()])),
         colors: colors.map(color => ({
           name: color.name.trim(),
           hex_color: color.hex_color,
+          image_count: color.imageFiles.length,
           sizes: color.sizes.map(item => ({
             size: item.size,
             stock_quantity: Number(item.stock_quantity),
             measurements: item.measurements.filter(row => row.name.trim() && row.value.trim()).map(({ name, value, unit }) => ({ name: name.trim(), value: value.trim(), unit: unit.trim() })),
           })),
         })),
+      };
+      const body = new FormData();
+      body.append("workspace", JSON.stringify(workspace));
+      colors.forEach((color, colorIndex) => {
+        color.imageFiles.forEach((image, imageIndex) => {
+          body.append(`image_${colorIndex}_${imageIndex}`, image.file, image.file.name);
+        });
       });
-
-      let imagesUploaded = true;
-      try {
-        for (let colorIndex = 0; colorIndex < product.colors.length; colorIndex += 1) {
-          const createdColor = product.colors[colorIndex];
-          const draft = colors[colorIndex];
-          for (let imageIndex = 0; imageIndex < draft.imageFiles.length; imageIndex += 1) {
-            const body = new FormData();
-            body.append("variant", String(createdColor.id));
-            body.append("file", draft.imageFiles[imageIndex].file);
-            body.append("alt_text", `${product.name} · ${createdColor.name} · تصویر ${imageIndex + 1}`);
-            await apiUploadRequest("/api/admin/catalog/images/upload/", body);
-          }
-        }
-      } catch {
-        // The product already exists; never invite a retry that would create a duplicate product.
-        imagesUploaded = false;
-      }
-      await onCreated(product, imagesUploaded);
+      const product = await apiUploadRequest<Product>("/api/admin/catalog/products/create-with-variants/", body);
+      await onCreated(product, true);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -237,9 +260,20 @@ export default function CreateProductWithVariantsForm({
           setColors(current => current.map(color => ({ ...color, sizes: [] })));
         }} className={field}><option value="">انتخاب دسته‌بندی</option>{categories.filter(item => item.is_active).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label className="text-sm">قیمت اصلی (تومان)<input required type="number" min="1" step="1" value={price} onChange={event => setPrice(event.target.value)} className={field} dir="ltr" /></label>
-        <label className="text-sm">قیمت با تخفیف (اختیاری)<input type="number" min="1" step="1" value={salePrice} onChange={event => setSalePrice(event.target.value)} className={field} dir="ltr" /></label>
+        <label className="text-sm">درصد تخفیف (اختیاری)<input type="number" min="0" max="99.99" step="0.01" value={discountPercent} onChange={event => setDiscountPercent(event.target.value)} className={field} dir="ltr" placeholder="مثلاً ۲۰" /></label>
         <label className="text-sm sm:col-span-2 lg:col-span-1">توضیحات<textarea value={description} onChange={event => setDescription(event.target.value)} rows={2} className={field} /></label>
       </div>
+
+      {previewSalePrice !== null && numericDiscount > 0 && price && (
+        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4">
+          <p className="text-xs text-muted-foreground">پیش‌نمایش قیمت با تخفیف؛ مبلغ نهایی در سرور محاسبه می‌شود.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <span className="text-sm text-muted-foreground line-through">{numericPrice.toLocaleString("fa-IR")} تومان</span>
+            <strong className="text-lg">{previewSalePrice.toLocaleString("fa-IR")} تومان</strong>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold">{numericDiscount.toLocaleString("fa-IR")}٪ تخفیف</span>
+          </div>
+        </div>
+      )}
 
       {(selectedCategory?.product_fields ?? []).length > 0 && (
         <section className="mt-5 rounded-xl border border-border p-4">
@@ -328,10 +362,15 @@ export default function CreateProductWithVariantsForm({
                           <input type="checkbox" checked={Boolean(selectedSize)} onChange={event => toggleSize(index, size.id, event.target.checked)} />
                         </label>
                         {selectedSize && <div className="mt-4 space-y-4 border-t border-border pt-4">
-                          <label className="block text-xs text-muted-foreground">موجودی این سایز
-                            <input type="number" min="0" max="2147483647" step="1" required value={selectedSize.stock_quantity}
-                              onChange={event => updateSizeStock(index, size.id, event.target.value)} className={field} dir="ltr" />
-                          </label>
+                          <div className="block text-xs text-muted-foreground">
+                            <span className="mb-1 block">موجودی اولیه این سایز</span>
+                            <div className="flex items-center gap-2">
+                              <button type="button" aria-label={`کاهش موجودی سایز ${size.label}`} className={secondary + " min-w-10"} disabled={Number(selectedSize.stock_quantity) <= 0} onClick={() => adjustSizeStock(index, size.id, -1)}>−</button>
+                              <input aria-label={`موجودی سایز ${size.label}`} type="number" min="0" max="2147483647" step="1" required value={selectedSize.stock_quantity}
+                                onChange={event => updateSizeStock(index, size.id, event.target.value)} className={field + " mt-0 text-center"} dir="ltr" />
+                              <button type="button" aria-label={`افزایش موجودی سایز ${size.label}`} className={secondary + " min-w-10"} disabled={Number(selectedSize.stock_quantity) >= 2147483647} onClick={() => adjustSizeStock(index, size.id, 1)}>＋</button>
+                            </div>
+                          </div>
                           {selectedSize.measurements.length > 0 && <div className="space-y-3">
                             <h5 className="text-sm font-semibold">اندازه‌های این سایز</h5>
                             {selectedSize.measurements.map(row => <div key={row.key} className="grid w-full gap-2 rounded-lg bg-muted/40 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,140px)_auto]">
