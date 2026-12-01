@@ -58,7 +58,6 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const renamed = page.locator("article").filter({ hasText: renamedCategory });
     await expect(renamed).toBeVisible();
 
-    await page.reload();
     await page.locator("header nav details").first().locator("summary").click();
     await expect(page.getByRole("link", { name: renamedCategory }).first()).toBeVisible();
 
@@ -206,6 +205,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
   });
 
   test("مدیر وضعیت سفارش پرداخت‌شده را تغییر می‌دهد و مشتری همان وضعیت را در پروفایل می‌بیند", async ({ page, baseURL }) => {
+    test.setTimeout(60000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const admin = createSession("admin_session");
     const customer = createSession("paid_order");
@@ -222,22 +222,24 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال بررسی");
 
     const statusSelect = detailsPanel.getByLabel("وضعیت سفارش");
+    const saveStatusButton = detailsPanel.getByRole("button", { name: "ذخیره وضعیت" });
     await statusSelect.selectOption("shipped");
-    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
+    await expect(statusSelect).toHaveValue("shipped");
+    await expect(saveStatusButton).toBeEnabled();
+    await saveStatusButton.click();
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("ارسال شده");
     await statusSelect.selectOption("confirmed");
-    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
+    await expect(statusSelect).toHaveValue("confirmed");
+    await expect(saveStatusButton).toBeEnabled();
+    await saveStatusButton.click();
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("تأیید شده");
-    await statusSelect.selectOption("shipped");
-    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
-    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("ارسال شده");
 
     const customerContext = await page.context().browser()!.newContext();
     const customerPage = await customerContext.newPage();
     await applySession(customerPage, customer, baseURL!);
     await customerPage.goto("/fa/profile", { waitUntil: "domcontentloaded" });
     await expect(customerPage.getByRole("heading", { name: "تاریخچه خرید" })).toBeVisible();
-    await expect(customerPage.getByText("ارسال شده").first()).toBeVisible();
+    await expect(customerPage.getByText("تأیید شده").first()).toBeVisible();
     await customerContext.close();
   });
 

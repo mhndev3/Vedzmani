@@ -64,10 +64,17 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary }) {
 
   useEffect(() => {
     let active = true;
-    apiRequest<NavigationCategory[]>("GET", "/api/catalog/navigation-categories/")
-      .then((rows) => { if (active) setCategories(rows); })
-      .catch(() => undefined);
-    return () => { active = false; };
+    const refreshCategories = () => {
+      apiRequest<NavigationCategory[]>("GET", "/api/catalog/navigation-categories/")
+        .then((rows) => { if (active) setCategories(rows); })
+        .catch(() => { if (active) setCategories([]); });
+    };
+    refreshCategories();
+    window.addEventListener("vedzmani:categories-updated", refreshCategories);
+    return () => {
+      active = false;
+      window.removeEventListener("vedzmani:categories-updated", refreshCategories);
+    };
   }, [pathname]);
 
   const categoryItems = categories.map((category) => ({
