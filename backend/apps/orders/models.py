@@ -45,6 +45,7 @@ class Order(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default=UNPAID)
+    paid_at = models.DateTimeField(null=True, blank=True)
     customer_phone = models.CharField(max_length=16)
     recipient_name = models.CharField(max_length=120, default="")
     recipient_first_name = models.CharField(max_length=150, blank=True, default="")
