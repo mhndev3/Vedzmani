@@ -344,6 +344,32 @@ export default function AdminCatalogPage() {
     finally { setSaving(false); }
   }
 
+  async function markProductOutOfStock() {
+    if (!selected) return;
+    const productStock = variantSizes
+      .filter((item) => colors.some((color) => color.id === item.variant && color.product === selected.id))
+      .reduce((total, item) => total + item.stock_quantity, 0);
+    if (productStock === 0) {
+      setNotice("موجودی همه سایزهای این محصول از قبل صفر است.");
+      return;
+    }
+    if (!window.confirm(`موجودی همه رنگ‌ها و سایزهای «${selected.name}» صفر شود؟ محصول و تصاویرش در سایت باقی می‌مانند و تغییر موجودی در سوابق انبار ثبت می‌شود.`)) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await apiRequest("POST", `/api/admin/catalog/products/${selected.id}/mark-out-of-stock/`, {});
+      const data = await refresh();
+      const updated = data?.products.find((item) => item.id === selected.id);
+      if (updated) setSelected(updated);
+      setNotice("محصول ناموجود شد؛ در سایت باقی مانده و موجودی تمام سایزها صفر شد.");
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function addColor(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
@@ -642,11 +668,12 @@ export default function AdminCatalogPage() {
               <div className="mb-4 flex items-center justify-between gap-3"><button type="button" className={secondaryClass} onClick={() => setSelected(null)}>← بازگشت به فهرست محصولات</button><span className="text-xs text-muted-foreground">مدیریت محصول</span></div>
               <section className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="text-xs text-muted-foreground">ویرایش اطلاعات محصول</p><h2 className="mt-1 text-lg font-bold text-foreground">{selected.name}</h2><p className="mt-1 text-xs text-muted-foreground">کد محصول: {selected.product_code || "—"}</p><p className="mt-2 text-xs text-muted-foreground">ناموجود کردن، محصول را از ویترین خارج می‌کند و موجودی و سوابق انبار را تغییر نمی‌دهد.</p></div>
+                  <div><p className="text-xs text-muted-foreground">ویرایش اطلاعات محصول</p><h2 className="mt-1 text-lg font-bold text-foreground">{selected.name}</h2><p className="mt-1 text-xs text-muted-foreground">کد محصول: {selected.product_code || "—"}</p><p className="mt-2 text-xs text-muted-foreground">ناموجود کردن، موجودی همه رنگ‌ها و سایزها را با ثبت سابقه انبار صفر می‌کند؛ محصول در سایت باقی می‌ماند.</p></div>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={secondaryClass} onClick={() => resetProductForm(selected)}>ویرایش مشخصات</button>
                     <button type="button" disabled={saving} className={buttonClass} onClick={() => void saveWorkspace()}>{saving ? "در حال ذخیره…" : "ذخیره همه تغییرات"}</button>
-                    <button type="button" disabled={saving} className={selected.is_active ? secondaryClass : buttonClass} onClick={() => void toggleProductPublication()}>{saving ? "در حال ذخیره…" : selected.is_active ? "ناموجود کردن محصول" : "بازگرداندن به فروشگاه"}</button>
+                    <button type="button" disabled={saving} className={buttonClass} onClick={() => void markProductOutOfStock()}>{saving ? "در حال ذخیره…" : "ناموجود کردن"}</button>
+                    <button type="button" disabled={saving} className={secondaryClass} onClick={() => void toggleProductPublication()}>{saving ? "در حال ذخیره…" : selected.is_active ? "خارج کردن از فروشگاه" : "انتشار مجدد در فروشگاه"}</button>
                   </div>
                 </div>
               </section>
