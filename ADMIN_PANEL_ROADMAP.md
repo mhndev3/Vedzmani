@@ -170,7 +170,7 @@ This is a preliminary source inspection, not a complete implementation audit. Re
 - Existing homepage banner group/banner, theme, and revision models are present in `backend/apps/catalog/models.py`. Existing banner management UI is under `frontend/src/app/[locale]/admin-panel/homepage/banners/`. Audit APIs and storefront rendering before extending.
 - `backend/apps/orders/models.py` currently has payment status values including unpaid/paid/failed, and fulfillment `status` currently has only pending/confirmed. The order model snapshot includes recipient name, province, city, address, postal code, and customer phone. The inspected model does not show separate first/last name or national ID fields.
 - `backend/apps/orders/views.py` customer order list/detail are user-scoped. Admin order APIs and permissions must be audited separately.
-- Catalog image serializers expose thumbnail/display URLs and image metadata. A storage abstraction already exists; inspect `backend/apps/catalog/image_processing.py`, upload serializers/views, and storage adapters before implementing another pipeline.
+- Catalog image serializers expose thumbnail/display URLs and image metadata. A dedicated staff image API and documented WebP pipeline already exist (`docs/ADMIN_CATALOG_IMAGES.md`): JPEG/PNG/WebP input, 12 MiB and 40-megapixel limits, server-side decode/re-encode to WebP, opaque storage keys, responsive renditions, reorder, and safe deactivation. The next audit must inspect the actual implementation and test its resource limits before deciding whether hardening is needed; do not build a duplicate optimizer.
 - The About page route was not yet located in the preliminary inspection; find the actual route before adding attribution.
 
 ## 5. Decisions Required / Do Not Guess
@@ -276,9 +276,9 @@ Any agent continuing this work must:
 - **Branch:** `feat/comprehensive-admin-panel`
 - **PR:** Not yet opened at initial document creation.
 - **Base:** latest `main` at branch creation.
-- **Completed in this branch:** roadmap and handoff contract only.
-- **Implementation status:** not yet started. The preliminary audit above is not a substitute for a full code audit.
-- **Tests:** not run for this documentation-only checkpoint.
+- **Completed in this branch:** English roadmap/handoff contract. A preliminary follow-up audit confirmed an existing documented WebP image pipeline (`docs/ADMIN_CATALOG_IMAGES.md`) and read-only staff order APIs with PII gating (`backend/apps/orders/admin_api.py`). Existing product creation UI already has multi-color drafts, per-color images, per-size stock and measurement inputs, and total initial stock, but needs a complete audit against the approved UX and save atomicity requirements.
+- **Implementation status:** functional changes have not started. The preliminary audit is not a substitute for a full code audit.
+- **Tests:** not run for this documentation checkpoint.
 - **Database migrations:** none created or applied in this checkpoint.
 - **Production:** untouched.
-- **Next exact task:** finish Phase 0 by tracing the current product create/update endpoints, image processing/storage pipeline, category public APIs, banner APIs/rendering, admin order endpoints/permissions, customer order status UI, finance-related models/payment state transitions, and the actual About page route. Then update the requirement-to-code matrix and begin Phase 1 only after identifying existing behavior that can be reused.
+- **Next exact task:** finish Phase 0 by tracing the product create/update API and image upload sequence, image processing implementation/tests, public category filtering, banner APIs and storefront rendering, admin order routes/permissions and customer order status UI, finance/payment state semantics, and the actual About page route. Then update the requirement-to-code matrix and begin implementation by reusing existing safe foundations.
