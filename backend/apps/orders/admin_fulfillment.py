@@ -16,6 +16,7 @@ class StaffOrderChangePermission(BasePermission):
         user = request.user
         return bool(
             user and user.is_authenticated and user.is_active and user.is_staff
+            and user.has_perm("orders.view_order")
             and user.has_perm("orders.change_order")
         )
 
