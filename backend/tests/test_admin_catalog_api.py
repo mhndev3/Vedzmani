@@ -1219,3 +1219,33 @@ def test_measurement_rows_can_be_deleted_without_delete_model_permission(make_st
     assert specific_deleted.status_code == 204
     assert not ProductSizeMeasurement.objects.filter(pk=shared.pk).exists()
     assert not VariantSizeMeasurement.objects.filter(pk=specific.pk).exists()
+
+
+
+def test_product_editor_uses_server_calculated_discount_percent(make_staff):
+    category = Category.objects.create(name="لباس", slug="catalog-editor-discount-percent")
+    product = Product.objects.create(
+        category=category,
+        name="بافت درصدی",
+        slug="catalog-editor-discount-percent",
+        price=Decimal("1000000"),
+    )
+    client = client_for(make_staff("catalog.view_product", "catalog.change_product"))
+    response = client.patch(
+        f"/api/admin/catalog/products/{product.pk}/",
+        {"price": "1200000", "discount_percent": "12.50"},
+        content_type="application/json",
+    )
+    assert response.status_code == 200, response.content
+    product.refresh_from_db()
+    assert product.price == Decimal("1200000")
+    assert product.sale_price == Decimal("1050000")
+
+    cleared = client.patch(
+        f"/api/admin/catalog/products/{product.pk}/",
+        {"discount_percent": "0"},
+        content_type="application/json",
+    )
+    assert cleared.status_code == 200, cleared.content
+    product.refresh_from_db()
+    assert product.sale_price is None
