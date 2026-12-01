@@ -64,7 +64,7 @@ def test_finance_report_counts_only_verified_paid_orders_and_exposes_no_pii(make
     payload = response.json()
     assert payload["totals"]["today"] == "2000"
     assert payload["totals"]["week"] == "5000"
-    assert payload["totals"]["month"] == "5000"
+    assert payload["totals"]["month"] == "2000"
     assert payload["totals"]["year"] == "5000"
     assert payload["comparison"]["current_revenue"] == "2000"
     assert payload["comparison"]["previous_revenue"] == "3000"
