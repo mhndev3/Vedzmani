@@ -152,5 +152,5 @@ class AdminFinanceReportView(APIView):
                 "revenue": str(best_seller["revenue"]),
                 "period": "current_month",
             } if best_seller else None,
-            "revenue_basis": "Verified paid order totals in Toman; shipping is collect-on-delivery and excluded.",
+            "revenue_basis": "Verified paid order totals in Toman, grouped by paid_at; legacy paid orders use created_at as a historical approximation. Shipping is collect-on-delivery and excluded.",
         })
