@@ -136,7 +136,6 @@ export default function AdminOrdersPage() {
     try {
       const detail = await apiRequest<Order>("GET", `/api/admin/orders/${order.id}/`);
       setSelected(detail);
-      setStatusDraft(detail.status);
     } catch (cause) {
       setError(errorText(cause));
     }
