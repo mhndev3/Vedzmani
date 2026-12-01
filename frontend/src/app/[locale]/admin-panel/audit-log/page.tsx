@@ -28,7 +28,7 @@ export default function AdminAuditLogPage() {
   },[page,actor,action,entity,start,end]);
   useEffect(()=>{void Promise.resolve().then(load);},[load]);
   const reset=()=>{setActor("");setAction("");setEntity("");setStart("");setEnd("");setPage(1);};
-  return <main dir="rtl" className="mx-auto w-full max-w-7xl px-4 py-8 sm:py-10">
+  return <main dir="rtl" className="mx-auto w-full max-w-7xl px-4 py-8 sm:py-10 admin-workspace">
     <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
     <h1 className="mt-3 text-2xl font-bold sm:text-3xl">تاریخچه فعالیت مدیران</h1>
     <p className="mt-2 text-sm leading-7 text-muted-foreground">عملیات پنل مدیریت، زمان اجرا، نتیجه درخواست و جزئیات امن تغییرات دسترسی</p>

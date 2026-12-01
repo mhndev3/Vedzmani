@@ -1,0 +1,64 @@
+/* Consistent visual language for admin feature workspaces. Scoped to internal admin pages only. */
+.admin-workspace {
+  --admin-surface: hsl(var(--card));
+  --admin-line: hsl(var(--border));
+  --admin-muted: hsl(var(--muted));
+  width: min(100% - 2rem, 88rem);
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 3vw, 2.75rem);
+  color: hsl(var(--foreground));
+}
+.admin-workspace > div:first-child { margin-bottom: 1.75rem; }
+.admin-workspace > div:first-child h1 { letter-spacing: -.035em; line-height: 1.35; }
+.admin-workspace > div:first-child p { max-width: 70ch; line-height: 1.9; }
+.admin-workspace section {
+  min-width: 0;
+  border-color: var(--admin-line);
+  border-radius: 1.15rem;
+}
+.admin-workspace section + section { margin-top: 1.15rem; }
+.admin-workspace input:not([type=checkbox]):not([type=radio]):not([type=color]),
+.admin-workspace select,
+.admin-workspace textarea {
+  min-height: 2.75rem;
+  border-radius: .8rem;
+  border-color: var(--admin-line);
+  background-color: hsl(var(--background));
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.admin-workspace input:focus,
+.admin-workspace select:focus,
+.admin-workspace textarea:focus {
+  outline: none;
+  border-color: hsl(var(--primary) / .7);
+  box-shadow: 0 0 0 3px hsl(var(--primary) / .10);
+}
+.admin-workspace button, .admin-workspace a[role=button] {
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.admin-workspace button:not(:disabled):active { transform: translateY(1px); }
+.admin-workspace button:disabled { cursor: not-allowed; opacity: .55; }
+.admin-workspace table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.admin-workspace th {
+  color: hsl(var(--muted-foreground));
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.admin-workspace td, .admin-workspace th { padding: .85rem 1rem; vertical-align: middle; }
+.admin-workspace tbody tr { transition: background-color .15s ease; }
+.admin-workspace tbody tr:hover { background: hsl(var(--muted) / .42); }
+.admin-workspace [role=alert] { border-radius: .9rem; line-height: 1.85; }
+.admin-workspace :is(label) { line-height: 1.8; }
+.admin-workspace :is(h2,h3) { letter-spacing: -.018em; }
+.admin-workspace :is(img) { max-width: 100%; }
+@media (max-width: 640px) {
+  .admin-workspace { width: min(100% - 1.25rem, 88rem); padding-block: 1.25rem; }
+  .admin-workspace > div:first-child { margin-bottom: 1.25rem; }
+  .admin-workspace section { border-radius: .9rem; }
+  .admin-workspace td, .admin-workspace th { padding: .7rem .65rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-workspace *, .admin-workspace *::before, .admin-workspace *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

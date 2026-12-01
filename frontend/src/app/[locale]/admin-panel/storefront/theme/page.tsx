@@ -139,7 +139,7 @@ export default function StorefrontThemePage() {
     fontFamily: draft.font === "classic" ? '"Noto Naskh Arabic", Tahoma, serif' : draft.font === "persian-modern" ? 'Tahoma, "Noto Sans Arabic", sans-serif' : 'system-ui, Tahoma, sans-serif',
   } as CSSProperties;
 
-  return <main dir="rtl" className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
+  return <main dir="rtl" className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10 admin-workspace">
     <div className="mb-7">
       <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
       <h1 className="mt-3 text-2xl font-bold sm:text-3xl">شخصی‌سازی ظاهر فروشگاه</h1>

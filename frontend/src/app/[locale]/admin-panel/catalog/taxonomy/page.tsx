@@ -162,7 +162,7 @@ export default function AdminTaxonomyPage() {
   }
 
   return (
-    <main dir="rtl" className="admin-panel mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
+    <main dir="rtl" className="admin-panel mx-auto w-full max-w-5xl px-4 py-8 sm:py-10 admin-workspace">
       <div className="mb-7">
         <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
         <h1 className="mt-3 text-2xl font-bold sm:text-3xl text-foreground">مدیریت دسته‌بندی‌های اصلی</h1>

@@ -267,7 +267,7 @@ export default function AdminHomepageBannersPage() {
   const activeGroups = groups.filter((group) => group.is_active || String(group.id) === draft.group);
 
   return (
-    <main dir="rtl" className="admin-panel mx-auto w-full max-w-7xl px-4 py-8 sm:py-10">
+    <main dir="rtl" className="admin-panel mx-auto w-full max-w-7xl px-4 py-8 sm:py-10 admin-workspace">
       <div className="mb-7">
         <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
         <h1 className="mt-3 text-2xl font-bold text-foreground sm:text-3xl">مدیریت بنرها و محتوای تصویری</h1>
