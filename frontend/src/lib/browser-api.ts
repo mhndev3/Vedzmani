@@ -21,6 +21,7 @@ export class BrowserApiError extends Error {
 }
 
 const TIMEOUT_MS = 20_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 function retryAfterSeconds(res: Response): number | undefined {
   const seconds = Number(res.headers.get("Retry-After"));
@@ -37,9 +38,9 @@ async function parseError(res: Response): Promise<BrowserApiError> {
   }
 }
 
-async function send(path: string, init: RequestInit): Promise<Response> {
+async function send(path: string, init: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(path, {
       ...init,
@@ -112,7 +113,7 @@ export function errorText(messages: Record<string, string>, e: unknown): string 
 /** Multipart upload helper. The browser sets the boundary; never set Content-Type manually. */
 export async function apiUploadRequest<T>(path: string, body: FormData): Promise<T> {
   const headers: Record<string, string> = { "X-CSRFToken": await csrfToken() };
-  const res = await send(path, { method: "POST", headers, body });
+  const res = await send(path, { method: "POST", headers, body }, UPLOAD_TIMEOUT_MS);
   if (!res.ok) throw await parseError(res);
   try {
     return (await res.json()) as T;
@@ -128,7 +129,7 @@ export async function apiMultipartRequest<T>(
   body: FormData,
 ): Promise<T> {
   const headers: Record<string, string> = { "X-CSRFToken": await csrfToken() };
-  const res = await send(path, { method, headers, body });
+  const res = await send(path, { method, headers, body }, UPLOAD_TIMEOUT_MS);
   if (!res.ok) throw await parseError(res);
   try {
     return (await res.json()) as T;
