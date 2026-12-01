@@ -21,7 +21,10 @@ PII_PERMISSION = f"{APP_LABEL}.{PII_PERMISSION_CODENAME}"
 PII_PERMISSION_NAME = "Can view order customer phone and delivery details (PII)"
 
 # Order columns that are personal data. Used by the admin to keep them out of every surface.
-ORDER_PII_FIELDS = ("customer_phone", "recipient_name", "province", "city", "address", "postal_code")
+ORDER_PII_FIELDS = (
+    "customer_phone", "recipient_name", "recipient_first_name", "recipient_last_name",
+    "national_code", "province", "city", "address", "postal_code",
+)
 
 
 def has_order_pii_permission(user) -> bool:
