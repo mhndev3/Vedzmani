@@ -198,6 +198,9 @@ def test_verified_and_settled_callback_decrements_stock_once(make_variant_size):
     assert order.paid_at is not None
     assert order.status == Order.UNDER_REVIEW
     assert attempt.status == TorobPayPaymentAttempt.ONGOING
+    transition = order.status_history.get()
+    assert transition.previous_status == Order.PENDING
+    assert transition.new_status == Order.UNDER_REVIEW
     assert variant_size.stock_quantity == 1
     assert [call[0] for call in client.calls].count("verify") == 1
     assert [call[0] for call in client.calls].count("settle") == 1
