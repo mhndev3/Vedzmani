@@ -61,7 +61,8 @@ def test_order_workspace_shows_delivery_pii_only_with_explicit_permission(make_s
 def test_order_workspace_filters_status_and_rejects_unknown_status(make_staff):
     create_order()
     client = client_for(make_staff("orders.view_order"))
-    assert client.get("/api/admin/orders/?status=pending").json()["count"] == 1
+    assert client.get("/api/admin/orders/?status=under_review").json()["count"] == 1
+    assert client.get("/api/admin/orders/?status=pending").json()["count"] == 0
     assert client.get("/api/admin/orders/?status=not-a-status").status_code == 400
 
 
