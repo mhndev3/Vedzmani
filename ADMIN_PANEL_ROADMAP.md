@@ -190,6 +190,12 @@ Record an answer here when the owner decides:
 
 The PR should be implemented in small, testable phases, all on this branch.
 
+### E2E coverage added (2026-12-01)
+- [x] Reuse the repository's existing Playwright setup and isolated Compose E2E workflow; do not introduce a second browser-testing framework.
+- [x] Add an E2E-only `admin_session` helper action guarded by `E2E_THROWAWAY_DB=1` and dev/test settings. It creates a real Django staff session with only category view/add/change permissions.
+- [x] Add `e2e/tests/admin-panel.spec.ts`: staff dashboard access, category create/rename/deactivate through the real UI and API, and customer denial at both the admin API and dashboard.
+- [ ] Verify the new spec is discovered and passes in GitHub Actions on PR #190. A committed test is not a passing test until the workflow run proves it.
+
 ### Phase 0 — Audit and Contract (current)
 - [x] Create this English roadmap/handoff document.
 - [ ] Inspect all current admin routes, API endpoints, serializers, permissions, models, tests, and public storefront consumers.
