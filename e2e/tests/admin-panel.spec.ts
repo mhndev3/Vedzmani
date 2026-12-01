@@ -70,7 +70,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await applySession(page, session, baseURL!);
     const productName = `E2E Product ${Date.now()}`;
     const png = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=",
+      "iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJklEQVR4nGMU0bBhoCVgoqnpoxaMWjBqwagFoxaMWjBqwagFVAMAJcsAqFn5GIMAAAAASUVORK5CYII=",
       "base64",
     );
 
@@ -118,7 +118,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const session = createSession("admin_session");
     await applySession(page, session, baseURL!);
     const png = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=",
+      "iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJklEQVR4nGMU0bBhoCVgoqnpoxaMWjBqwagFoxaMWjBqwagFVAMAJcsAqFn5GIMAAAAASUVORK5CYII=",
       "base64",
     );
 
