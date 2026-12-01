@@ -75,10 +75,18 @@ elif action == "admin_session":
         | Q(content_type__app_label="catalog", codename__in=[
             "view_homepagebanner", "add_homepagebanner", "change_homepagebanner",
             "view_homepagebannergroup", "add_homepagebannergroup", "change_homepagebannergroup",
+            "view_product", "add_product", "change_product",
+            "view_collection", "view_size", "add_size",
+            "view_colorvariant", "add_colorvariant", "change_colorvariant",
+            "view_variantsize", "add_variantsize", "change_variantsize",
+            "view_variantimage", "add_variantimage", "change_variantimage",
+        ])
+        | Q(content_type__app_label="inventory", codename__in=[
+            "add_inventoryadjustment", "view_inventoryadjustment",
         ])
     )
-    if permissions.count() != 12:
-        raise SystemExit("required catalog, order and homepage banner admin permissions were not found")
+    if permissions.count() != 29:
+        raise SystemExit("required catalog, inventory, order and homepage admin permissions were not found")
     user.user_permissions.add(*permissions)
     client = Client()
     client.force_login(user)
