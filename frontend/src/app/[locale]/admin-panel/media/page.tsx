@@ -99,7 +99,7 @@ export default function AdminMediaLibraryPage() {
   const pageSize = 24;
   const pageCount = Math.max(1, Math.ceil(count / pageSize));
 
-  return <main dir="rtl" className="mx-auto w-full max-w-7xl px-4 py-8 sm:py-10">
+  return <main dir="rtl" className="mx-auto w-full max-w-7xl px-4 py-8 sm:py-10 admin-workspace">
     <div className="mb-7">
       <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
       <h1 className="mt-3 text-2xl font-bold sm:text-3xl">کتابخانه رسانه</h1>
