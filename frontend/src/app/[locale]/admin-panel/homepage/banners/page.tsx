@@ -29,7 +29,7 @@ const blankDraft = (group = ""): BannerDraft => ({
 
 function errorMessage(error: unknown) {
   if (error instanceof BrowserApiError && (error.status === 401 || error.status === 403)) return "مجوز مدیریت بنرها و گروه‌ها را ندارید.";
-  if (error instanceof BrowserApiError && error.status === 400) return "اطلاعات یا تصویر انتخاب‌شده معتبر نیست. متن جایگزین و فایل تصویر را بررسی کنید.";
+  if (error instanceof BrowserApiError && error.status === 400) return "تصویر انتخاب‌شده معتبر نیست. فایل تصویر را بررسی کنید.";
   if (error instanceof BrowserApiError && error.status === 409) return "این گروه یا بنر هنوز وابستگی دارد و حذف آن امن نیست.";
   if (error instanceof BrowserApiError && error.status === 0) return "ارتباط با سرور برقرار نشد.";
   return "ذخیره تغییرات انجام نشد. دوباره تلاش کنید.";
@@ -177,7 +177,7 @@ export default function AdminHomepageBannersPage() {
       }
       await refresh();
       resetForm();
-      setNotice("اطلاعات بنر ذخیره شد. اگر منتشر شده باشد در بازه زمانی تعیین‌شده نمایش داده می‌شود.");
+      setNotice("تصویر بنر صفحه اصلی ذخیره شد.");
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
