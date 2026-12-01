@@ -239,6 +239,7 @@ def test_second_successful_attempt_for_paid_order_is_reversed_without_second_ful
     reverse.assert_called_once_with("ref-second")
     order.refresh_from_db(); first.refresh_from_db(); second.refresh_from_db(); vs.refresh_from_db()
     assert order.payment_status == Order.PAID and order.status == Order.UNDER_REVIEW
+    assert order.paid_at is not None
     assert first.status == SepPaymentAttempt.PAID and first.ref_num == "ref-first"
     assert second.status == SepPaymentAttempt.REVERSED and second.ref_num == "ref-second"
     assert vs.stock_quantity == 2
