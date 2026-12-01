@@ -195,7 +195,7 @@ def test_verified_and_settled_callback_decrements_stock_once(make_variant_size):
     attempt.refresh_from_db()
     variant_size.refresh_from_db()
     assert order.payment_status == Order.PAID
-    assert order.status == Order.CONFIRMED
+    assert order.status == Order.UNDER_REVIEW
     assert attempt.status == TorobPayPaymentAttempt.ONGOING
     assert variant_size.stock_quantity == 1
     assert [call[0] for call in client.calls].count("verify") == 1
