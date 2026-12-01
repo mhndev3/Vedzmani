@@ -31,6 +31,9 @@ type Order = {
   total: string;
   created_at: string;
   updated_at: string;
+  shipping_provider: string;
+  shipping_payment: string;
+  status_history: { previous_status: string; new_status: string; changed_by_label: string; note: string; created_at: string }[];
   items: OrderItem[];
 };
 type Page = { count: number; next: string | null; previous: string | null; results: Order[] };
@@ -39,7 +42,9 @@ const inputClass = "rounded-xl border border-border bg-background px-3 py-2.5 te
 const buttonClass = "rounded-xl border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50";
 const dateFormat = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" });
 const money = (value: string) => Number(value).toLocaleString("fa-IR") + " تومان";
-const orderStatus: Record<string, string> = { pending: "در انتظار بررسی", confirmed: "تأییدشده" };
+const orderStatus: Record<string, string> = { pending: "در انتظار پرداخت", under_review: "درحال بررسی", confirmed: "تأیید شده", shipping: "درحال ارسال", shipped: "ارسال شده" };
+const nextStatus: Record<string, string> = { under_review: "confirmed", confirmed: "shipping", shipping: "shipped" };
+const nextStatusLabel: Record<string, string> = { confirmed: "تأیید سفارش", shipping: "ثبت درحال ارسال", shipped: "ثبت ارسال‌شده" };
 const paymentStatus: Record<string, string> = { unpaid: "پرداخت‌نشده", paid: "پرداخت‌شده", failed: "ناموفق" };
 
 function errorText(error: unknown) {
@@ -57,7 +62,8 @@ export default function AdminOrdersPage() {
   const [next, setNext] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [payment, setPayment] = useState("paid");
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [statusNote, setStatusNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -68,7 +74,6 @@ export default function AdminOrdersPage() {
       const query = new URLSearchParams();
       if (search.trim()) query.set("search", search.trim());
       if (status) query.set("status", status);
-      if (payment) query.set("payment_status", payment);
       const target = url ?? "/api/admin/orders/?" + query.toString();
       const data = await apiRequest<Page>("GET", target);
       setRows(data.results);
@@ -83,11 +88,35 @@ export default function AdminOrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [payment, search, status]);
+  }, [search, status]);
 
   useEffect(() => {
     void Promise.resolve().then(() => load());
   }, [load]);
+
+  async function updateOrderStatus() {
+    if (!selected) return;
+    const target = nextStatus[selected.status];
+    if (!target) return;
+    setSavingStatus(true);
+    setError("");
+    try {
+      await apiRequest("POST", `/api/admin/orders/${selected.id}/status/`, {
+        status: target,
+        note: statusNote.trim(),
+      });
+      setStatusNote("");
+      await load();
+      const refreshed = await apiRequest<Order>("GET", `/api/admin/orders/${selected.id}/`);
+      setSelected(refreshed);
+    } catch (cause) {
+      setError(cause instanceof BrowserApiError && cause.status === 400
+        ? "تغییر وضعیت باید به ترتیب مراحل ارسال انجام شود."
+        : errorText(cause));
+    } finally {
+      setSavingStatus(false);
+    }
+  }
 
   async function openOrder(order: Order) {
     setSelected(order);
@@ -110,13 +139,10 @@ export default function AdminOrdersPage() {
         <div className="text-sm text-muted-foreground">{count.toLocaleString("fa-IR")} سفارش</div>
       </div>
 
-      <section className="mb-5 grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(220px,1fr)_180px_180px_auto]">
+      <section className="mb-5 grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(220px,1fr)_180px_auto]">
         <input className={inputClass} value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void load(); }} placeholder="جست‌وجو با شماره سفارش، نام کالا یا SKU" />
         <select className={inputClass} value={status} onChange={(event) => setStatus(event.target.value)}>
-          <option value="">همه وضعیت سفارش</option><option value="pending">در انتظار بررسی</option><option value="confirmed">تأییدشده</option>
-        </select>
-        <select className={inputClass} value={payment} onChange={(event) => setPayment(event.target.value)}>
-          <option value="">همه وضعیت پرداخت</option><option value="unpaid">پرداخت‌نشده</option><option value="paid">پرداخت‌شده</option><option value="failed">ناموفق</option>
+          <option value="">همه وضعیت‌ها</option><option value="under_review">درحال بررسی</option><option value="confirmed">تأیید شده</option><option value="shipping">درحال ارسال</option><option value="shipped">ارسال شده</option>
         </select>
         <button type="button" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground" onClick={() => void load()}>اعمال فیلتر</button>
       </section>
@@ -159,7 +185,8 @@ export default function AdminOrdersPage() {
               </div>
               <div className="space-y-2 border-b border-border py-4 text-sm">
                 <p>وضعیت سفارش: <strong>{orderStatus[selected.status] ?? selected.status}</strong></p>
-                <p>وضعیت پرداخت: <strong>{paymentStatus[selected.payment_status] ?? selected.payment_status}</strong></p>
+                <p>وضعیت پرداخت: <strong>پرداخت‌شده</strong></p>
+                <p>روش ارسال: <strong>{selected.shipping_provider === "tipax" ? "تیپاکس" : selected.shipping_provider}</strong> · {selected.shipping_payment === "collect_on_delivery" ? "پس‌کرایه" : selected.shipping_payment}</p>
                 <p>شناسه حساب مشتری: <span dir="ltr">#{selected.customer_account_id}</span></p>
                 <p>تلفن: <span dir="ltr">{selected.customer_phone}</span></p>
                 {selected.pii_hidden ? <p className="rounded-lg bg-muted p-3 text-xs leading-6 text-muted-foreground">اطلاعات گیرنده و نشانی برای حساب شما مخفی است. برای مشاهده آن‌ها مجوز orders.view_order_pii لازم است.</p> : (
@@ -170,6 +197,31 @@ export default function AdminOrdersPage() {
                 )}
                 <p className="text-xs text-muted-foreground">ثبت: {dateFormat.format(new Date(selected.created_at))}</p>
               </div>
+              {nextStatus[selected.status] && (
+                <div className="my-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
+                  <label className="block text-xs text-muted-foreground">یادداشت داخلی (اختیاری)
+                    <input className={inputClass + " mt-1 w-full"} value={statusNote} onChange={event => setStatusNote(event.target.value)} maxLength={200} placeholder="مثلاً تحویل به واحد بسته‌بندی" />
+                  </label>
+                  <button type="button" className="mt-3 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={savingStatus} onClick={() => void updateOrderStatus()}>
+                    {savingStatus ? "در حال ثبت…" : nextStatusLabel[nextStatus[selected.status]]}
+                  </button>
+                  <p className="mt-2 text-xs text-muted-foreground">وضعیت‌ها به ترتیب تغییر می‌کنند و هر تغییر در سابقه سفارش ثبت می‌شود.</p>
+                </div>
+              )}
+              {selected.status_history?.length > 0 && (
+                <section className="my-4 border-t border-border pt-3">
+                  <h3 className="mb-2 font-semibold">سابقه وضعیت سفارش</h3>
+                  <ol className="space-y-2 text-xs text-muted-foreground">
+                    {selected.status_history.map((event, index) => (
+                      <li key={index} className="rounded-lg bg-muted/50 p-2">
+                        {orderStatus[event.previous_status] ?? event.previous_status} ← {orderStatus[event.new_status] ?? event.new_status}
+                        <span className="block mt-1">{event.changed_by_label} · {dateFormat.format(new Date(event.created_at))}</span>
+                        {event.note && <span className="block mt-1">{event.note}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
               <h3 className="py-3 font-semibold">اقلام سفارش</h3>
               <div className="space-y-3">
                 {selected.items.map((item) => (
