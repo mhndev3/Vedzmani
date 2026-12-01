@@ -213,11 +213,10 @@ class ProductWithVariantsCreateView(APIView):
         if not isinstance(raw_data, dict):
             return Response({"detail": "اطلاعات محصول معتبر نیست."}, status=status.HTTP_400_BAD_REQUEST)
 
-        image_count = sum(
-            int(color.get("image_count", 0))
-            for color in raw_data.get("colors", [])
-            if isinstance(color, dict)
-        )
+        serializer = ProductWithVariantsInputSerializer(data=raw_data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        image_counts = [color["image_count"] for color in serializer.validated_data["colors"]]
+        image_count = sum(image_counts)
         uploads = list(request.FILES.values())
         if image_count != len(uploads) or image_count > self.MAX_TOTAL_IMAGES:
             return Response(
@@ -232,16 +231,13 @@ class ProductWithVariantsCreateView(APIView):
         if image_count and not user.has_perm("catalog.add_variantimage"):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
-        serializer = ProductWithVariantsInputSerializer(data=raw_data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
         created_storage_keys = []
         try:
             with transaction.atomic():
                 product = serializer.save()
                 colors = list(product.color_variants.order_by("position", "id"))
                 for color_index, color in enumerate(colors):
-                    color_payload = raw_data["colors"][color_index]
-                    for image_index in range(int(color_payload.get("image_count", 0))):
+                    for image_index in range(image_counts[color_index]):
                         upload = request.FILES.get(f"image_{color_index}_{image_index}")
                         if upload is None:
                             raise serializers.ValidationError({"images": "یکی از فایل‌های تصویر ارسال نشده است."})
