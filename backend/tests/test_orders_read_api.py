@@ -177,7 +177,7 @@ def test_items_quantities_prices_and_totals_are_returned_from_the_snapshot(http,
         "id", "status", "payment_status", "shipping_provider", "shipping_payment",
         "customer_phone", "recipient_name", "recipient_first_name", "recipient_last_name",
         "national_code", "province", "city", "address",
-        "postal_code", "total", "created_at", "items",
+        "postal_code", "total", "paid_at", "created_at", "items",
     }
     assert body["shipping_provider"] == "tipax"
     assert body["shipping_payment"] == "collect_on_delivery"
