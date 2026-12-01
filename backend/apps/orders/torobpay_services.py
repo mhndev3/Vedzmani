@@ -485,7 +485,7 @@ def process_torobpay_callback(*, transaction_id, state, amount, client=None):
                 "status", "provider_status", "settled_at", "last_error_code", "updated_at"
             ])
             order.payment_status = Order.PAID
-            order.status = Order.CONFIRMED
+            order.status = Order.UNDER_REVIEW
             order.save(update_fields=["payment_status", "status", "updated_at"])
             return "paid"
     except (TorobPayError, TorobPayUnavailable):
