@@ -256,7 +256,6 @@ def test_callback_amount_is_untrusted_when_provider_status_matches(make_variant_
     assert result == "paid"
     assert order.payment_status == Order.PAID
     assert order.paid_at is not None
-    assert order.paid_at is not None
     assert attempt.status == TorobPayPaymentAttempt.ONGOING
     assert variant_size.stock_quantity == 1
     assert not any(call[0] in {"revert", "cancel"} for call in client.calls)
@@ -728,6 +727,7 @@ def test_settle_timeout_is_reconciled_from_provider_status_without_double_decrem
 
     assert result == "paid"
     assert order.payment_status == Order.PAID
+    assert order.paid_at is not None
     assert attempt.status == TorobPayPaymentAttempt.ONGOING
     assert attempt.provider_status == "SETTLE"
     assert variant_size.stock_quantity == 1
