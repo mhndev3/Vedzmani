@@ -6,8 +6,8 @@ const backendDir = process.env.E2E_BACKEND_DIR;
 const python = process.env.E2E_PYTHON ?? "python";
 const helperPath = path.join(__dirname, "..", "e2e_helper.py");
 
-type Session = { sessionid: string; phone: string };
-function createSession(action: "session" | "admin_session"): Session {
+type Session = { sessionid: string; phone: string; orderId?: number };
+function createSession(action: "session" | "admin_session" | "paid_order"): Session {
   if (!backendDir) throw new Error("E2E_BACKEND_DIR is required");
   const phone = `0912${String(Date.now() % 1_000_000).padStart(6, "0")}8`;
   const out = execFileSync(
@@ -60,6 +60,36 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await renamed.getByRole("button", { name: "غیرفعال‌سازی" }).click();
     await expect(page.getByRole("status")).toContainText("دسته‌بندی غیرفعال شد");
     await expect(renamed).toContainText("غیرفعال");
+  });
+
+  test("مدیر وضعیت سفارش پرداخت‌شده را تغییر می‌دهد و مشتری همان وضعیت را در پروفایل می‌بیند", async ({ page, baseURL }) => {
+    test.skip(!backendDir, "E2E_BACKEND_DIR not set");
+    const admin = createSession("admin_session");
+    const customer = createSession("paid_order");
+    if (!customer.orderId) throw new Error("paid_order helper did not return an order ID");
+    await applySession(page, admin, baseURL!);
+    await page.goto("/fa/admin-panel/orders");
+    await expect(page.getByRole("heading", { name: "مدیریت سفارش‌ها" })).toBeVisible();
+
+    const orderButton = page.getByRole("button", { name: new RegExp(`سفارش #${customer.orderId}`) });
+    await expect(orderButton).toBeVisible();
+    await orderButton.click();
+    await expect(page.getByText("درحال بررسی").first()).toBeVisible();
+
+    await page.getByRole("button", { name: "تأیید سفارش" }).click();
+    await expect(page.getByText("تأیید شده").first()).toBeVisible();
+    await page.getByRole("button", { name: "ثبت درحال ارسال" }).click();
+    await expect(page.getByText("درحال ارسال").first()).toBeVisible();
+    await page.getByRole("button", { name: "ثبت ارسال‌شده" }).click();
+    await expect(page.getByText("ارسال شده").first()).toBeVisible();
+
+    const customerContext = await page.context().browser()!.newContext();
+    const customerPage = await customerContext.newPage();
+    await applySession(customerPage, customer, baseURL!);
+    await customerPage.goto("/fa/profile");
+    await expect(customerPage.getByRole("heading", { name: "تاریخچه خرید" })).toBeVisible();
+    await expect(customerPage.getByText("ارسال شده").first()).toBeVisible();
+    await customerContext.close();
   });
 
   test("مشتری عادی نه داشبورد مدیریت را می‌بیند و نه API دسته‌بندی ادمین را می‌خواند", async ({ page, baseURL }) => {
