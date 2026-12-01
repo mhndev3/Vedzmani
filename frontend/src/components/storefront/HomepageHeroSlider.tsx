@@ -84,7 +84,7 @@ export function HomepageHeroSlider({
                 <Image src={banner.desktop_image} alt={banner.alt_text} fill priority={safeIndex === 0} sizes="(max-width: 768px) 100vw, 1440px" className="object-cover" unoptimized />
               </picture>
             ) : (
-              <Image src={banner.desktop_image} alt={banner.alt_text} fill priority={index === 0} sizes="(max-width: 768px) 100vw, 1440px" className="object-cover" unoptimized />
+              <Image src={banner.desktop_image} alt={banner.alt_text} fill priority={safeIndex === 0} sizes="(max-width: 768px) 100vw, 1440px" className="object-cover" unoptimized />
             )}
           </div>
           {(banner.title || banner.subtitle || (banner.cta_label && banner.cta_url)) && (
@@ -113,7 +113,7 @@ export function HomepageHeroSlider({
                 {manuallyPaused ? "ادامه پخش" : "توقف"}
               </button>
               <span className="rounded-full bg-black/55 px-3 py-2 text-xs text-white backdrop-blur" aria-label={`بنر ${safeIndex + 1} از ${banners.length}`}>
-                {String(index + 1).toLocaleString("fa-IR")} / {String(banners.length).toLocaleString("fa-IR")}
+                {String(safeIndex + 1).toLocaleString("fa-IR")} / {String(banners.length).toLocaleString("fa-IR")}
               </span>
             </div>
             <div className="absolute inset-y-0 inset-x-2 flex items-center justify-between pointer-events-none">
