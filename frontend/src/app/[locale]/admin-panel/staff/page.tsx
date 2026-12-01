@@ -126,7 +126,7 @@ export default function AdminStaffRolesPage() {
   };
 
   return (
-    <main dir="rtl" className="mx-auto w-full max-w-7xl px-4 py-8 sm:py-10">
+    <main dir="rtl" className="mx-auto w-full max-w-7xl px-4 py-8 sm:py-10 admin-workspace">
       <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-2xl font-bold sm:text-3xl">مدیریت مدیران و نقش‌ها</h1><p className="mt-2 text-sm leading-7 text-muted-foreground">تعریف نقش، تعیین مجوزهای هر نقش و تخصیص آن به مدیران موجود</p></div>
