@@ -208,7 +208,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const customerContext = await page.context().browser()!.newContext();
     const customerPage = await customerContext.newPage();
     await applySession(customerPage, customer, baseURL!);
-    await customerPage.goto("/fa/profile");
+    await customerPage.goto("/fa/profile", { waitUntil: "domcontentloaded" });
     await expect(customerPage.getByRole("heading", { name: "تاریخچه خرید" })).toBeVisible();
     await expect(customerPage.getByText("ارسال شده").first()).toBeVisible();
     await customerContext.close();
