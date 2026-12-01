@@ -67,7 +67,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const session = createSession("session");
     await applySession(page, session, baseURL!);
 
-    const response = await page.request.get(new URL("/api/admin/catalog/categories/", baseURL).toString());
+    const response = await page.request.get(new URL("/api/admin/catalog/categories/", baseURL!).toString());
     expect(response.status()).toBe(403);
 
     await page.goto("/fa/admin-panel");
