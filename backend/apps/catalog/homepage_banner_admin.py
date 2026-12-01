@@ -256,6 +256,10 @@ def delete_unreferenced_banner_media(storage_keys):
     referenced = set()
     for desktop_key, mobile_key in HomepageBanner.objects.values_list("desktop_image", "mobile_image"):
         referenced.update(key for key in (desktop_key, mobile_key) if key)
+    for original_key, thumbnail_key, display_key in VariantImage.objects.values_list(
+        "storage_key", "thumbnail_storage_key", "display_storage_key"
+    ):
+        referenced.update(key for key in (original_key, thumbnail_key, display_key) if key)
     for snapshot in HomepageBannerRevision.objects.values_list("snapshot", flat=True):
         if isinstance(snapshot, dict):
             referenced.update(
