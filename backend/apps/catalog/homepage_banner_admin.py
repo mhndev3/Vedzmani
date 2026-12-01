@@ -273,7 +273,7 @@ class HomepageBannerAdminViewSet(
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    """No physical delete endpoint; drafts and unpublishing are reversible."""
+    """Staff management for homepage banners, including audited edits and safe media cleanup on deletion."""
     queryset = HomepageBanner.objects.all()
     serializer_class = HomepageBannerAdminSerializer
     permission_classes = [StaffHomepageBannerPermissions]
