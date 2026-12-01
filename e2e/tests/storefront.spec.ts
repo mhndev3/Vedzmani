@@ -84,7 +84,7 @@ test("mobile viewport fills the device width without horizontal page overflow", 
       documentWidth,
       bodyWidth: document.body.getBoundingClientRect().width,
       scrollWidth: document.documentElement.scrollWidth,
-      heroWidth: document.querySelector<HTMLElement>("section[aria-roledescription='carousel'], section[aria-label='بنر ویژه ودزمانی']")?.getBoundingClientRect().width ?? 0,
+      heroWidth: document.querySelector<HTMLElement>("section[aria-roledescription='carousel'], section[aria-label='بنرهای ویژه ودزمانی'], section[aria-label='بنر ویژه ودزمانی']")?.getBoundingClientRect().width ?? 0,
       categoriesWidth: document.querySelector("section[aria-labelledby='home-categories']")?.getBoundingClientRect().width ?? 0,
       offenders,
     };
@@ -154,15 +154,16 @@ test("homepage newest carousel resumes three seconds after the last pointer move
 
 test("hero banner uses supplied VZ artwork and is not a link", async ({ page }) => {
   await page.goto("/fa");
-  const carousel = page.locator("section[aria-roledescription='carousel']").first();
-  if (await carousel.count()) {
-    await expect(carousel).toBeVisible();
-    await expect(carousel.locator("img").first()).toBeVisible();
-  } else {
-    const hero = page.locator("section[aria-label='بنر ویژه ودزمانی']");
+  const hero = page.locator("section[aria-roledescription='carousel'], section[aria-label='بنرهای ویژه ودزمانی']").first();
+  if (await hero.count()) {
     await expect(hero).toBeVisible();
-    await expect(hero.locator("img")).toHaveAttribute("src", /vedzmani-banner-vz\.svg/);
+    await expect(hero.locator("img").first()).toBeVisible();
     await expect(hero.locator("a")).toHaveCount(0);
+  } else {
+    const fallback = page.locator("section[aria-label='بنر ویژه ودزمانی']");
+    await expect(fallback).toBeVisible();
+    await expect(fallback.locator("img")).toHaveAttribute("src", /vedzmani-banner-vz\.svg/);
+    await expect(fallback.locator("a")).toHaveCount(0);
   }
 });
 

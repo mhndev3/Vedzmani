@@ -249,14 +249,35 @@ class StaffHomepageBannerPermissions(DjangoModelPermissions):
         return bool(user and user.is_authenticated and user.is_staff and super().has_permission(request, view))
 
 
+def delete_unreferenced_banner_media(storage_keys):
+    keys = {key for key in storage_keys if key}
+    if not keys:
+        return
+    referenced = set()
+    for desktop_key, mobile_key in HomepageBanner.objects.values_list("desktop_image", "mobile_image"):
+        referenced.update(key for key in (desktop_key, mobile_key) if key)
+    for original_key, thumbnail_key, display_key in VariantImage.objects.values_list(
+        "storage_key", "thumbnail_storage_key", "display_storage_key"
+    ):
+        referenced.update(key for key in (original_key, thumbnail_key, display_key) if key)
+    for snapshot in HomepageBannerRevision.objects.values_list("snapshot", flat=True):
+        if isinstance(snapshot, dict):
+            referenced.update(
+                key for key in (snapshot.get("desktop_image"), snapshot.get("mobile_image")) if key
+            )
+    for key in keys - referenced:
+        default_storage.delete(key)
+
+
 class HomepageBannerAdminViewSet(
+    mixins.DestroyModelMixin,
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    """No physical delete endpoint; drafts and unpublishing are reversible."""
+    """Staff management for homepage banners, including audited edits and safe media cleanup on deletion."""
     queryset = HomepageBanner.objects.all()
     serializer_class = HomepageBannerAdminSerializer
     permission_classes = [StaffHomepageBannerPermissions]
@@ -277,6 +298,14 @@ class HomepageBannerAdminViewSet(
     def perform_update(self, serializer):
         banner = serializer.save()
         record_banner_revision(banner, self.request.user, HomepageBannerRevision.ACTION_UPDATED)
+
+    def perform_destroy(self, instance):
+        storage_keys = [
+            instance.desktop_image.name if instance.desktop_image else "",
+            instance.mobile_image.name if instance.mobile_image else "",
+        ]
+        instance.delete()
+        transaction.on_commit(lambda: delete_unreferenced_banner_media(storage_keys))
 
     @transaction.atomic
     @action(detail=True, methods=["get", "post"], url_path="revisions")

@@ -15,7 +15,7 @@ export type HomepageBanner = {
   desktop_image: string; mobile_image: string | null; cta_label: string; cta_url: string;
 };
 export type HomepageBannerGroup = {
-  id: number; name: string; slug: string; position: number; banners: HomepageBanner[];
+  id: number; name: string; slug: string; position: number; is_slideshow: boolean; banners: HomepageBanner[];
 };
 export type HomepageContent = {
   banners: HomepageBanner[];
@@ -46,7 +46,7 @@ export async function getHomepageContent(): Promise<HomepageContent> {
     banners = bannerResponse.banners;
     bannerGroups = bannerResponse.groups ?? [];
     if (bannerGroups.length === 0 && banners.length > 0) {
-      bannerGroups = [{ id: 0, name: "بنرهای اصلی", slug: "main", position: 0, banners }];
+      bannerGroups = [{ id: 0, name: "بنرهای اصلی", slug: "main", position: 0, is_slideshow: false, banners }];
     }
   } catch {
     // Keep the static brand hero if banner configuration is unavailable.

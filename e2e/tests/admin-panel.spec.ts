@@ -34,6 +34,7 @@ async function applySession(page: Page, session: Session, baseURL: string) {
 
 test.describe("پنل مدیریت فروشگاه", () => {
   test("مدیر می‌تواند دسته‌بندی را بسازد، ویرایش کند و غیرفعال کند", async ({ page, baseURL }) => {
+    test.setTimeout(60000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
     await applySession(page, session, baseURL!);
@@ -58,6 +59,25 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const renamed = page.locator("article").filter({ hasText: renamedCategory });
     await expect(renamed).toBeVisible();
 
+    // Verify navigation from the storefront itself. The admin taxonomy page
+    // can be scrolled, which intentionally hides the sticky header.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const navigationResponse = page.waitForResponse((response) =>
+      response.url().includes("/api/catalog/navigation-categories/") && response.ok()
+    );
+    await page.goto("/fa");
+    await navigationResponse;
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const openMenuButton = page.getByRole("button", { name: "باز کردن منو" });
+    await expect(openMenuButton).toBeVisible();
+    await openMenuButton.click();
+    const navigationDialog = page.getByRole("dialog", { name: "منو" });
+    await expect(navigationDialog).toBeVisible();
+    await navigationDialog.locator("details summary").click();
+    await expect(navigationDialog.getByRole("link", { name: renamedCategory })).toBeVisible();
+
+    await page.goto("/fa/admin-panel/catalog/taxonomy");
+    await expect(renamed).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
     await renamed.getByRole("button", { name: "غیرفعال‌سازی" }).click();
     await expect(page.getByRole("status")).toContainText("دسته‌بندی غیرفعال شد");
@@ -173,7 +193,26 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     const secondBannerCard = page.locator("article").filter({ hasText: "E2E Banner Two" });
     await secondBannerCard.getByRole("button", { name: "بالا" }).click();
-    await expect(page.getByRole("status")).toContainText("ترتیب بنرهای این گروه ذخیره شد");
+    await expect(page.getByRole("status")).toContainText("ترتیب بنرهای صفحه اصلی ذخیره شد");
+
+    const slideshowToggle = page.getByRole("checkbox");
+    await expect(slideshowToggle).toBeEnabled();
+    if (await slideshowToggle.isChecked()) {
+      await slideshowToggle.uncheck();
+      await expect(page.getByRole("status")).toContainText("نمایش اسلایدی خاموش شد");
+    }
+
+    await page.goto("/fa");
+    await expect(page.getByText("E2E Banner Two")).toBeVisible();
+    await expect(page.getByRole("button", { name: "بنر بعدی" })).toHaveCount(0);
+    await expect(page.getByText("E2E Banner One")).toHaveCount(0);
+
+    await page.goto("/fa/admin-panel/homepage/banners");
+    await expect(slideshowToggle).toBeEnabled();
+    if (!(await slideshowToggle.isChecked())) {
+      await slideshowToggle.check();
+      await expect(page.getByRole("status")).toContainText("نمایش اسلایدی فعال شد");
+    }
 
     await page.goto("/fa");
     await page.mouse.move(0, 0);
@@ -183,6 +222,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
   });
 
   test("مدیر وضعیت سفارش پرداخت‌شده را تغییر می‌دهد و مشتری همان وضعیت را در پروفایل می‌بیند", async ({ page, baseURL }) => {
+    test.setTimeout(60000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const admin = createSession("admin_session");
     const customer = createSession("paid_order");
@@ -198,19 +238,25 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const detailsPanel = page.locator("main > div.grid > section").nth(1);
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال بررسی");
 
-    await detailsPanel.getByRole("button", { name: "تأیید سفارش" }).click();
-    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("تأیید شده");
-    await detailsPanel.getByRole("button", { name: "ثبت درحال ارسال" }).click();
-    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال ارسال");
-    await detailsPanel.getByRole("button", { name: "ثبت ارسال‌شده" }).click();
+    const statusSelect = detailsPanel.getByLabel("وضعیت سفارش");
+    const saveStatusButton = detailsPanel.getByRole("button", { name: "ذخیره وضعیت" });
+    await statusSelect.selectOption("shipped");
+    await expect(statusSelect).toHaveValue("shipped");
+    await expect(saveStatusButton).toBeEnabled();
+    await saveStatusButton.click();
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("ارسال شده");
+    await statusSelect.selectOption("confirmed");
+    await expect(statusSelect).toHaveValue("confirmed");
+    await expect(saveStatusButton).toBeEnabled();
+    await saveStatusButton.click();
+    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("تأیید شده");
 
     const customerContext = await page.context().browser()!.newContext();
     const customerPage = await customerContext.newPage();
     await applySession(customerPage, customer, baseURL!);
     await customerPage.goto("/fa/profile", { waitUntil: "domcontentloaded" });
     await expect(customerPage.getByRole("heading", { name: "تاریخچه خرید" })).toBeVisible();
-    await expect(customerPage.getByText("ارسال شده").first()).toBeVisible();
+    await expect(customerPage.getByText("تأیید شده").first()).toBeVisible();
     await customerContext.close();
   });
 

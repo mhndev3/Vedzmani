@@ -53,6 +53,7 @@ export default function CatalogTaxonomyManager() {
     setCategories(categoryRows);
     setCollections(collectionRows);
     setSizes(sizeRows);
+    window.dispatchEvent(new Event("vedzmani:categories-updated"));
   }, []);
 
   useEffect(() => {

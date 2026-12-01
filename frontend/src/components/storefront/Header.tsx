@@ -12,22 +12,9 @@ import { SearchButton } from "./SearchButton";
 import { MobileSearchPanel } from "./MobileSearchPanel";
 import { CartButton } from "./CartButton";
 import { authApi } from "@/lib/auth/api";
+import { apiRequest } from "@/lib/browser-api";
 
-const categories = [
-  { name: "دورس", slug: "sweatshirts" },
-  { name: "پیراهن", slug: "shirts" },
-  { name: "تی شرت", slug: "t-shirts" },
-  { name: "هودی", slug: "hoodies" },
-  { name: "کاپشن", slug: "coats" },
-  { name: "جکت", slug: "jackets" },
-  { name: "شلوار جین", slug: "jeans" },
-  { name: "شلوار پارچه ای", slug: "trousers" },
-  { name: "شلوار جاگر", slug: "joggers" },
-  { name: "کتونی", slug: "sneakers" },
-  { name: "اکسسوری", slug: "accessories" },
-  { name: "بافت", slug: "knitwear" },
-  { name: "جکت چرم", slug: "leather-jackets" },
-];
+type NavigationCategory = { id: number; name: string; slug: string };
 
 export function navItems(locale: Locale, t: Dictionary) {
   return [
@@ -43,6 +30,7 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary }) {
   const [searchOpenedOnPath, setSearchOpenedOnPath] = useState<string | null>(null);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [categories, setCategories] = useState<NavigationCategory[]>([]);
   const pathname = usePathname();
   const searchExpanded = searchOpenedOnPath === pathname;
   const closeMobileSearch = useCallback(() => setMobileSearchOpen(false), []);
@@ -56,6 +44,21 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary }) {
       if (active) setIsAdmin(false);
     });
     return () => { active = false; };
+  }, [pathname]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshCategories = () => {
+      apiRequest<NavigationCategory[]>("GET", "/api/catalog/navigation-categories/")
+        .then((rows) => { if (active) setCategories(rows); })
+        .catch(() => { if (active) setCategories([]); });
+    };
+    refreshCategories();
+    window.addEventListener("vedzmani:categories-updated", refreshCategories);
+    return () => {
+      active = false;
+      window.removeEventListener("vedzmani:categories-updated", refreshCategories);
+    };
   }, [pathname]);
 
   const categoryItems = categories.map((category) => ({
@@ -129,8 +132,8 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary }) {
               </svg>
             </summary>
             <div className="absolute end-0 top-full z-50 mt-2 grid min-w-64 grid-cols-2 gap-1 rounded-xl border border-border bg-background p-2 shadow-xl">
-              {categories.map((category) => (
-                <Link key={category.slug} href={"/" + locale + "/categories/" + encodeURIComponent(category.slug)} prefetch={false} className="rounded-lg px-3 py-2.5 text-sm hover:bg-muted">{category.name}</Link>
+              {categoryItems.map((item) => (
+                <Link key={item.href} href={item.href} prefetch={false} className="rounded-lg px-3 py-2.5 text-sm hover:bg-muted">{item.label}</Link>
               ))}
             </div>
           </details>

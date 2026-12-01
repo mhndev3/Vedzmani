@@ -14,6 +14,17 @@ from .storage import public_image_url
 from .serializers import ProductDetailSerializer, ProductListSerializer, VariantProductListSerializer
 
 
+class NavigationCategoriesView(APIView):
+    """All active store categories for public navigation, including categories without products."""
+
+    authentication_classes: list = []
+    permission_classes: list = []
+
+    def get(self, request):
+        categories = Category.objects.filter(is_active=True).order_by("position", "name", "id")
+        return Response(list(categories.values("id", "name", "slug")))
+
+
 class ProductDetailView(RetrieveAPIView):
     """Public read of one active product with active colors, images and sizes.
 

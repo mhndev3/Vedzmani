@@ -8,7 +8,7 @@ from .models import HomepageBannerGroup
 class BannerGroupAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = HomepageBannerGroup
-        fields = ["id", "name", "slug", "position", "is_active", "created_at", "updated_at"]
+        fields = ["id", "name", "slug", "position", "is_active", "is_slideshow", "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at"]
 
 

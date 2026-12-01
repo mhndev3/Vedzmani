@@ -35,7 +35,7 @@ class HomepageBannersPublicView(APIView):
             models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=now),
         ).order_by("position", "id")
 
-        groups = HomepageBannerGroup.objects.filter(is_active=True).prefetch_related(
+        groups = HomepageBannerGroup.objects.filter(is_active=True, slug="main").prefetch_related(
             Prefetch("banners", queryset=active_banners)
         )
         grouped = []
@@ -49,6 +49,7 @@ class HomepageBannersPublicView(APIView):
                 "name": group.name,
                 "slug": group.slug,
                 "position": group.position,
+                "is_slideshow": group.is_slideshow,
                 "banners": banners,
             })
             flattened.extend(banners)

@@ -28,13 +28,6 @@ class StatusChangeInput(serializers.Serializer):
     note = serializers.CharField(max_length=200, allow_blank=True, required=False, default="")
 
 
-TRANSITIONS = {
-    Order.UNDER_REVIEW: Order.CONFIRMED,
-    Order.CONFIRMED: Order.SHIPPING,
-    Order.SHIPPING: Order.SHIPPED,
-}
-
-
 @method_decorator(never_cache, name="dispatch")
 class AdminOrderStatusView(APIView):
     permission_classes = [StaffOrderChangePermission]
@@ -54,11 +47,6 @@ class AdminOrderStatusView(APIView):
                 )
             if order.status == requested:
                 return Response({"status": order.status, "unchanged": True})
-            if TRANSITIONS.get(order.status) != requested:
-                return Response(
-                    {"error": {"code": "invalid_status_transition", "message": "تغییر وضعیت باید به ترتیب مراحل ارسال انجام شود."}},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
             previous = order.status
             order.status = requested
             order.save(update_fields=["status", "updated_at"])
