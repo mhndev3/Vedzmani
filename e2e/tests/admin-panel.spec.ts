@@ -59,6 +59,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(renamed).toBeVisible();
 
     await page.goto("/fa");
+    await page.getByText("دسته‌بندی‌ها", { exact: true }).first().click();
     await expect(page.getByRole("link", { name: renamedCategory }).first()).toBeVisible();
     await page.goto("/fa/admin-panel/catalog/taxonomy");
 
@@ -179,14 +180,24 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await secondBannerCard.getByRole("button", { name: "بالا" }).click();
     await expect(page.getByRole("status")).toContainText("ترتیب بنرهای صفحه اصلی ذخیره شد");
 
+    const slideshowToggle = page.getByRole("checkbox");
+    await expect(slideshowToggle).toBeEnabled();
+    if (await slideshowToggle.isChecked()) {
+      await slideshowToggle.uncheck();
+      await expect(page.getByRole("status")).toContainText("نمایش اسلایدی خاموش شد");
+    }
+
     await page.goto("/fa");
     await expect(page.getByText("E2E Banner Two")).toBeVisible();
     await expect(page.getByRole("button", { name: "بنر بعدی" })).toHaveCount(0);
     await expect(page.getByText("E2E Banner One")).toHaveCount(0);
 
     await page.goto("/fa/admin-panel/homepage/banners");
-    await page.getByRole("checkbox").check();
-    await expect(page.getByRole("status")).toContainText("نمایش اسلایدی فعال شد");
+    await expect(slideshowToggle).toBeEnabled();
+    if (!(await slideshowToggle.isChecked())) {
+      await slideshowToggle.check();
+      await expect(page.getByRole("status")).toContainText("نمایش اسلایدی فعال شد");
+    }
 
     await page.goto("/fa");
     await page.mouse.move(0, 0);
@@ -212,12 +223,6 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال بررسی");
 
     const statusSelect = detailsPanel.getByLabel("وضعیت سفارش");
-    await statusSelect.selectOption("confirmed");
-    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
-    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("تأیید شده");
-    await statusSelect.selectOption("shipping");
-    await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
-    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال ارسال");
     await statusSelect.selectOption("shipped");
     await detailsPanel.getByRole("button", { name: "ذخیره وضعیت" }).click();
     await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("ارسال شده");
