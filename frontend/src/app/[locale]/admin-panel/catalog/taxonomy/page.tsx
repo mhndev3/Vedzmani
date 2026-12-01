@@ -48,7 +48,9 @@ export default function AdminTaxonomyPage() {
   const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async () => {
-    setCategories(await getAllCategories());
+    const rows = await getAllCategories();
+    setCategories(rows);
+    window.dispatchEvent(new Event("vedzmani:categories-updated"));
   }, []);
 
   useEffect(() => {
