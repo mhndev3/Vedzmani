@@ -1,7 +1,10 @@
 """Custom staff catalog API: permission gates and invariants are exercised at the HTTP boundary."""
 from decimal import Decimal
+from io import BytesIO
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from django.contrib.auth.models import Permission
 
 from apps.accounts.models import User
@@ -1269,3 +1272,23 @@ def test_category_safe_delete_only_removes_unused_categories(make_staff):
     blocked = client.post(f"/api/admin/catalog/categories/{used.pk}/safe-delete/")
     assert blocked.status_code == 409
     assert Category.objects.filter(pk=used.pk).exists()
+
+
+
+def test_category_image_upload_is_normalized_to_webp(make_staff, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    buffer = BytesIO()
+    Image.new("RGB", (24, 20), (35, 55, 75)).save(buffer, format="PNG")
+    upload = SimpleUploadedFile("category-cover.png", buffer.getvalue(), content_type="image/png")
+    client = client_for(make_staff("catalog.add_category", "catalog.view_category"))
+    response = client.post(
+        "/api/admin/catalog/categories/",
+        {"name": "دسته با تصویر", "slug": "category-image-webp", "image": upload},
+        format="multipart",
+    )
+    assert response.status_code == 201, response.content
+    category = Category.objects.get(slug="category-image-webp")
+    assert category.image.name.endswith(".webp")
+    with Image.open(category.image.path) as optimized:
+        assert optimized.format == "WEBP"
+        assert optimized.n_frames == 1
