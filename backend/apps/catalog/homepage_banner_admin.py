@@ -17,6 +17,14 @@ from rest_framework.response import Response
 from .models import HomepageBanner, HomepageBannerGroup, HomepageBannerRevision, VariantImage
 
 
+class BlankableDateTimeField(serializers.DateTimeField):
+    """Treat an empty multipart form field as an explicit null schedule boundary."""
+    def to_internal_value(self, value):
+        if value == "":
+            return None
+        return super().to_internal_value(value)
+
+
 def banner_snapshot(banner):
     return {
         "group": banner.group_id,
@@ -106,6 +114,8 @@ class HomepageBannerAdminSerializer(serializers.ModelSerializer):
     mobile_image_url = serializers.SerializerMethodField()
     desktop_image_media_ref = serializers.CharField(write_only=True, required=False, allow_blank=False)
     mobile_image_media_ref = serializers.CharField(write_only=True, required=False, allow_blank=False)
+    starts_at = BlankableDateTimeField(required=False, allow_null=True)
+    ends_at = BlankableDateTimeField(required=False, allow_null=True)
 
     class Meta:
         model = HomepageBanner
