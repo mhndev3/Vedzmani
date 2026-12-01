@@ -90,6 +90,7 @@ def test_verified_callback_decrements_once_and_replay_is_idempotent(make_variant
     verify.assert_called_once_with("ref-paid")
     order.refresh_from_db(); attempt.refresh_from_db(); vs.refresh_from_db()
     assert order.payment_status == Order.PAID and order.status == Order.UNDER_REVIEW
+    assert order.paid_at is not None
     assert attempt.status == SepPaymentAttempt.PAID and vs.stock_quantity == 1
 
 @override_settings(SEP_TERMINAL_ID="12345")
@@ -422,5 +423,6 @@ def test_retry_sep_verifications_reconciles_only_after_matching_provider_verify(
     vs.refresh_from_db()
     assert attempt.status == SepPaymentAttempt.PAID
     assert order.payment_status == Order.PAID
+    assert order.paid_at is not None
     assert order.status == Order.UNDER_REVIEW
     assert vs.stock_quantity == 1
