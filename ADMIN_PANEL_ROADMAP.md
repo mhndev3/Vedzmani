@@ -247,7 +247,7 @@ The PR should be implemented in small, testable phases, all on this branch.
 - [x] Owner confirmed the strict sequential transition rule on 2026-12-01.
 
 ### Phase 5 — Finance
-- [x] Add staff-protected server-side reporting based only on verified paid orders, using Django's configured business timezone and the payment verification timestamp (`paid_at`).
+- [x] Add staff-protected server-side reporting based only on verified paid orders, using Django's configured business timezone and the payment verification timestamp (`paid_at`). Legacy paid orders without a verifiable payment timestamp retain `paid_at=NULL` and are excluded from date-bounded finance totals.
 - [x] Add today/week/month/year totals and daily/weekly/monthly/yearly chart series.
 - [x] Add current-month best seller by units sold and revenue.
 - [x] Add selected-period comparison against the immediately preceding equal-length period.
@@ -301,14 +301,14 @@ Any agent continuing this work must:
 - **Migrations added (not applied to Production):**
   - `orders.0010_order_fulfillment_status_history`: fulfillment states, status history, and paid-order initial status backfill.
   - `orders.0011_order_recipient_profile_snapshot`: first/last name and national-code snapshots for new orders; existing order snapshots remain blank.
-  - `orders.0012_order_paid_at`: verified payment timestamp for accurate sales periods; legacy paid orders use `created_at` as a documented approximation because their exact historical payment time is unavailable.
+  - `orders.0012_order_paid_at`: nullable verified-payment timestamp. It adds the field without backfilling legacy rows; old paid orders retain `paid_at=NULL` because their exact historical payment time is unavailable.
 - **Tests added:** finance aggregation/permissions, order status transitions and PII gating, discount calculation, atomic ordered multi-image product upload/rollback, safe category deletion, WebP category/banner uploads, and six required admin E2E scenarios.
 - **Known behavior/limitations:**
   - Banner removal is a reversible unpublish-to-draft action. The existing banner API intentionally has no physical-delete endpoint because revisions and media references must be preserved.
   - Product “ناموجود کردن” deactivates the product in the storefront; it does not mutate stock.
   - National code is copied from the existing user profile only when present. It is not newly required at checkout. New order snapshots are PII-gated; older orders are not reconstructed from current profile data.
-  - Finance reports gross verified paid order totals in Toman grouped by `paid_at`. Legacy orders use `created_at` as an approximation. Tipax is collect-on-delivery and excluded; refunds are not represented as a separate net-revenue ledger in this model.
+  - Finance reports gross verified paid order totals in Toman grouped by `paid_at`. Legacy paid orders with unknown verification time retain `paid_at=NULL` and are omitted from date-bounded totals rather than assigned a fabricated timestamp. New SEP/TorobPay verified payments write the actual verification time. Tipax is collect-on-delivery and excluded; refunds are not represented as a separate net-revenue ledger in this model.
   - Fulfillment transitions are strictly sequential: `under_review → confirmed → shipping → shipped`. The owner confirmed this rule on 2026-12-01. Normal workflow does not allow backward transitions; any correction path requires separate approval and an audited privileged design.
   - Discount percentages are calculated server-side with whole-Toman `ROUND_HALF_UP` rounding.
-- **Production:** untouched. No merge, deploy, production migration, payment flag, or checkout setting change has been performed.
-- **Next exact task:** validate fresh CI/E2E on the documentation follow-up commit, then merge PR #190 only if all required checks pass. Production deployment remains a separate operation requiring a verified fresh backup, migration/rollback review, and explicit rollout execution.
+- **Production:** runtime containers and database remain unchanged. A verified pre-deploy backup was created and the new backend/frontend images were built locally on the VPS, but no production migration or service replacement has been performed. Payment flags and checkout settings were not changed.
+- **Next exact task:** validate backend migration tests and full required CI/E2E for the follow-up that keeps historical `paid_at` values NULL, then merge this corrective PR only if all required checks pass. Production deployment remains a separate operation requiring a verified fresh backup, migration/rollback review, and explicit rollout execution.
