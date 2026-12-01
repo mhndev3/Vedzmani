@@ -101,16 +101,16 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByText("۳ عدد")).toBeVisible();
     await page.getByRole("button", { name: "ذخیره محصول" }).click();
     await expect(page.getByRole("status")).toContainText("محصول، رنگ‌ها، سایزها و تصاویر انتخاب‌شده ساخته شدند.", { timeout: 15000 });
-    await expect(page.getByRole("heading", { name: productName })).toBeVisible();
-    await expect(page.getByText("۱۰۰٬۰۰۰ تومان")).toBeVisible();
+    await expect(page.getByRole("heading", { name: productName }).first()).toBeVisible();
+    await expect(page.getByText("۱۰۰٬۰۰۰ تومان").first()).toBeVisible();
 
     const editedName = `${productName} Updated`;
     await page.getByRole("button", { name: "ویرایش مشخصات" }).click();
     await page.getByLabel("نام محصول").fill(editedName);
     await page.getByLabel("درصد تخفیف (اختیاری)").fill("10");
     await page.getByRole("button", { name: "ذخیره همه تغییرات" }).last().click();
-    await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
-    await expect(page.getByText("۱۱۲٬۵۰۰ تومان")).toBeVisible();
+    await expect(page.getByRole("heading", { name: editedName }).first()).toBeVisible();
+    await expect(page.getByText("۱۱۲٬۵۰۰ تومان").first()).toBeVisible();
   });
 
   test("مدیر چند بنر را مدیریت می‌کند و اسلایدر سایت خودکار جابه‌جا می‌شود", async ({ page, baseURL }) => {
