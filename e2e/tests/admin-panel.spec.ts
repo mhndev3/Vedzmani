@@ -7,9 +7,11 @@ const python = process.env.E2E_PYTHON ?? "python";
 const helperPath = path.join(__dirname, "..", "e2e_helper.py");
 
 type Session = { sessionid: string; phone: string; orderId?: number };
+let sessionCounter = 0;
 function createSession(action: "session" | "admin_session" | "paid_order"): Session {
   if (!backendDir) throw new Error("E2E_BACKEND_DIR is required");
-  const phone = `0912${String(Date.now() % 1_000_000).padStart(6, "0")}8`;
+  sessionCounter += 1;
+  const phone = `0912${String((Date.now() + sessionCounter) % 1_000_000).padStart(6, "0")}${sessionCounter % 10}`;
   const out = execFileSync(
     python,
     ["manage.py", "shell", "-c", `exec(open(${JSON.stringify(helperPath)}, encoding="utf-8").read())`],
