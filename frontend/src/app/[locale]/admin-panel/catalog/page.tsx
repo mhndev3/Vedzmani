@@ -93,6 +93,11 @@ export default function AdminCatalogPage() {
   const [skuDrafts, setSkuDrafts] = useState<Record<number, string>>({});
   const [stockReasons, setStockReasons] = useState<Record<number, string>>({});
 
+  useEffect(() => {
+    if (variantId === null) return;
+    document.getElementById(`variant-size-manager-${variantId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [variantId]);
+
   const loadCatalog = useCallback(async () => {
     const [p, c, co, s, v, vs] = await Promise.all([
       getAll<Product>("/api/admin/catalog/products/"),
@@ -156,6 +161,7 @@ export default function AdminCatalogPage() {
   }, [loadCatalog]);
 
   const selectedColors = selected ? colors.filter((color) => color.product === selected.id).sort((a, b) => a.position - b.position || a.id - b.id) : [];
+  const productHasStock = Boolean(selected && variantSizes.some((item) => colors.some((color) => color.id === item.variant && color.product === selected.id) && item.stock_quantity > 0));
   const previewColor = selectedColors.find(color => color.id === selectedPreviewColorId) ?? selectedColors[0] ?? null;
   const previewImages = previewColor ? images.filter(image => image.variant === previewColor.id).sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position || a.id - b.id) : [];
   const previewImage = previewImages[0] ?? null;
@@ -672,7 +678,7 @@ export default function AdminCatalogPage() {
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={secondaryClass} onClick={() => resetProductForm(selected)}>ویرایش مشخصات</button>
                     <button type="button" disabled={saving} className={buttonClass} onClick={() => void saveWorkspace()}>{saving ? "در حال ذخیره…" : "ذخیره همه تغییرات"}</button>
-                    <button type="button" disabled={saving} className={buttonClass} onClick={() => void markProductOutOfStock()}>{saving ? "در حال ذخیره…" : "ناموجود کردن"}</button>
+                    <button type="button" disabled={saving || (!productHasStock && selectedColors.length === 0)} className={buttonClass} onClick={() => { if (productHasStock) void markProductOutOfStock(); else if (selectedColors[0]) setVariantId(selectedColors[0].id); }}>{saving ? "در حال ذخیره…" : productHasStock ? "ناموجود کردن" : "موجود کردن"}</button>
                     <button type="button" disabled={saving} className={secondaryClass} onClick={() => void toggleProductPublication()}>{saving ? "در حال ذخیره…" : selected.is_active ? "خارج کردن از فروشگاه" : "انتشار مجدد در فروشگاه"}</button>
                   </div>
                 </div>
@@ -698,7 +704,7 @@ export default function AdminCatalogPage() {
                         <button type="button" className={variantId === color.id ? buttonClass : secondaryClass} onClick={() => setVariantId(color.id)}>مدیریت سایزها</button>
                       </div>
                     </div>
-                    {variantId === color.id && <div className="mt-4 border-t border-border pt-4">
+                    {variantId === color.id && <div id={`variant-size-manager-${color.id}`} className="mt-4 border-t border-border pt-4">
                       <form onSubmit={addVariantSize} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px_auto]">
                         <label className="text-sm">سایز<select required value={sizeId} onChange={(e) => setSizeId(e.target.value)} className={inputClass}><option value="">انتخاب سایز</option>{sizes.filter((s) => categories.find((category) => category.id === Number(categoryId))?.sizes.includes(s.id) && !variantSizes.some((vs) => vs.variant === color.id && vs.size === s.id) && !newVariantSizeDrafts.some((draft) => draft.variant === color.id && draft.size === s.id)).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
                         <label className="text-sm">موجودی اولیه<input type="number" min="0" step="1" value={newVariantSizeStock} onChange={(e) => setNewVariantSizeStock(e.target.value)} className={inputClass} dir="ltr" /></label>
