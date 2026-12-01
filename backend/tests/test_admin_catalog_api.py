@@ -1249,3 +1249,23 @@ def test_product_editor_uses_server_calculated_discount_percent(make_staff):
     assert cleared.status_code == 200, cleared.content
     product.refresh_from_db()
     assert product.sale_price is None
+
+
+
+def test_category_safe_delete_only_removes_unused_categories(make_staff):
+    unused = Category.objects.create(name="دسته خالی", slug="category-safe-delete-unused")
+    client = client_for(make_staff("catalog.view_category", "catalog.delete_category"))
+    removed = client.post(f"/api/admin/catalog/categories/{unused.pk}/safe-delete/")
+    assert removed.status_code == 204
+    assert not Category.objects.filter(pk=unused.pk).exists()
+
+    used = Category.objects.create(name="دسته دارای محصول", slug="category-safe-delete-used")
+    Product.objects.create(
+        category=used,
+        name="محصول وابسته",
+        slug="category-safe-delete-used-product",
+        price=Decimal("1000"),
+    )
+    blocked = client.post(f"/api/admin/catalog/categories/{used.pk}/safe-delete/")
+    assert blocked.status_code == 409
+    assert Category.objects.filter(pk=used.pk).exists()
