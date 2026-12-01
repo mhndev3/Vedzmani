@@ -46,7 +46,7 @@ from decimal import Decimal
 
 from apps.accounts.models import User
 from apps.catalog.models import VariantSize
-from apps.orders.models import Order, OrderItem
+from apps.orders.models import Order, OrderItem, OrderStatusHistory
 
 action = os.environ["E2E_ACTION"]
 
@@ -117,6 +117,12 @@ elif action == "paid_order":
         payment_status=Order.PAID,
         paid_at=timezone.now(),
         status=Order.UNDER_REVIEW,
+    )
+    OrderStatusHistory.objects.create(
+        order=order,
+        previous_status=Order.PENDING,
+        new_status=Order.UNDER_REVIEW,
+        note="E2E paid-order fixture",
     )
     OrderItem.objects.create(
         order=order,
