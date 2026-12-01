@@ -171,7 +171,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const session = createSession("admin_session");
     await applySession(page, session, baseURL!);
     const png = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJklEQVR4nGMU0bBhoCVgoqnpoxaMWjBqwagFoxqMWjBqwagFVAMAJcsAqFn5GIMAAAAASUVORK5CYII=",
+      "iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJklEQVR4nGMU0bBhoCVgoqnpoxaMWjBqwagFoxaMWjBqwagFVAMAJcsAqFn5GIMAAAAASUVORK5CYII=",
       "base64",
     );
 
