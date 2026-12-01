@@ -1,5 +1,6 @@
 """Atomic staff workflow for creating a product with its colors and size SKUs."""
 from uuid import uuid4
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import IntegrityError, transaction
 from rest_framework import serializers, status
@@ -53,6 +54,10 @@ class ProductWithVariantsInputSerializer(serializers.Serializer):
     sale_price = serializers.DecimalField(
         max_digits=14, decimal_places=0, min_value=1, required=False, allow_null=True
     )
+    discount_percent = serializers.DecimalField(
+        max_digits=5, decimal_places=2, min_value=Decimal("0"), max_value=Decimal("99.99"),
+        required=False, allow_null=True,
+    )
     category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.filter(is_active=True))
     collections = serializers.PrimaryKeyRelatedField(
         queryset=Collection.objects.filter(is_active=True), many=True, required=False
@@ -66,8 +71,16 @@ class ProductWithVariantsInputSerializer(serializers.Serializer):
         attrs["attributes"] = clean_product_attributes(attrs["category"], attrs.get("attributes", {}))
         if not attrs.get("slug"):
             attrs["slug"] = f"product-{uuid4().hex[:16]}"
+        discount_percent = attrs.pop("discount_percent", None)
+        if discount_percent is not None:
+            if discount_percent == 0:
+                attrs["sale_price"] = None
+            else:
+                attrs["sale_price"] = (
+                    attrs["price"] * (Decimal("100") - discount_percent) / Decimal("100")
+                ).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
         sale_price = attrs.get("sale_price")
-        if sale_price is not None and sale_price >= attrs["price"]:
+        if sale_price is not None and (sale_price >= attrs["price"] or sale_price < 1):
             raise serializers.ValidationError({"sale_price": "قیمت با تخفیف باید کمتر از قیمت اصلی باشد."})
 
         colors = attrs["colors"]
