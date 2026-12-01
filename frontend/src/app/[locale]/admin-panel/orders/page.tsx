@@ -134,7 +134,7 @@ export default function AdminOrdersPage() {
         <div>
           <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">مدیریت سفارش‌ها</h1>
-          <p className="mt-2 text-sm text-muted-foreground">مشاهده سفارش‌ها، اقلام، مبالغ و وضعیت پرداخت</p>
+          <p className="mt-2 text-sm text-muted-foreground">فقط سفارش‌های پرداخت‌شده، اطلاعات گیرنده و مراحل آماده‌سازی و ارسال</p>
         </div>
         <div className="text-sm text-muted-foreground">{count.toLocaleString("fa-IR")} سفارش</div>
       </div>
@@ -232,7 +232,7 @@ export default function AdminOrdersPage() {
                   </article>
                 ))}
               </div>
-              <p className="mt-4 text-xs leading-6 text-muted-foreground">مبلغ نمایش‌داده‌شده طبق ساختار فعلی سفارش است و هزینه ارسال را شامل نمی‌شود.</p>
+              <p className="mt-4 text-xs leading-6 text-muted-foreground">هزینه ارسال تیپاکس به‌صورت پس‌کرایه توسط شرکت حمل دریافت می‌شود و در مبلغ پرداخت آنلاین این سفارش نیست.</p>
             </>
           )}
         </section>
