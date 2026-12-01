@@ -203,8 +203,8 @@ The PR should be implemented in small, testable phases, all on this branch.
 - [x] Reuse the repository's existing Playwright setup and isolated Compose E2E workflow; no second browser-testing framework.
 - [x] Add guarded E2E helper actions for a narrowly permissioned staff session and a synthetic paid customer order. Helpers require `E2E_THROWAWAY_DB=1` and development/test settings.
 - [x] Expand the E2E staff permissions only inside the throwaway test database for catalog, inventory, order PII, and homepage banner workflows.
-- [x] Add five required Playwright scenarios: category create/edit/deactivate; product create with percentage discount, manual size, plus/minus stock, measurement and image followed by product edit; multiple banner creation and five-second carousel rotation; paid-order fulfillment transitions and customer profile visibility; ordinary-customer denial.
-- [ ] Verify all five scenarios are discovered, not skipped, and pass in GitHub Actions on the latest PR #190 commit.
+- [x] Add six required Playwright scenarios: category create/edit/deactivate; product create with percentage discount, manual size, plus/minus stock, measurement and multiple ordered images followed by product edit; homepage section text edit/publish; multiple banner creation/reordering and five-second carousel rotation; paid-order fulfillment transitions and customer profile visibility; ordinary-customer denial.
+- [ ] Verify all six scenarios are discovered, not skipped, and pass in GitHub Actions on the latest PR #190 commit.
 
 ### Phase 0 — Audit and Contract
 - [x] Create this English roadmap/handoff document.
@@ -214,7 +214,7 @@ The PR should be implemented in small, testable phases, all on this branch.
 - [x] Record the API/data-flow contracts and implementation details in this roadmap.
 
 ### Phase 1 — Safe Shared Foundations
-- [x] Preserve and reuse the existing product-image decode/re-encode pipeline; homepage banner uploads now also decode and re-encode JPEG/PNG/WebP to static WebP with byte, pixel, frame and output-size limits.
+- [x] Preserve the existing product-image decode/re-encode pipeline and add a shared upload-time WebP normalizer for category covers and homepage banners. All admin image entry points decode JPEG/PNG/WebP, reject animation and excessive dimensions, strip metadata by re-encoding, and enforce input/output byte limits.
 - [x] Keep staff permissions enforced by Django/DRF; new order fulfillment and finance endpoints have explicit server-side staff permission checks.
 - [x] Add append-only order fulfillment status history, including a migration backfill event for existing paid orders.
 - [x] Make product, color, size, initial inventory, and per-color image creation one transaction; clean generated files if any image or database operation fails.
@@ -227,14 +227,14 @@ The PR should be implemented in small, testable phases, all on this branch.
 - [x] Add visible plus/minus controls for initial stock and retain the draft total stock preview.
 - [x] Preserve the visual catalog cards and complete product editor; add the same server-calculated percentage discount behavior to editing.
 - [x] Clarify the availability action: it deactivates the product in the storefront and does not rewrite stock or inventory history.
-- [x] Add backend tests for discount calculations, image upload conversion/rollback, and E2E coverage for create/edit.
+- [x] Add backend tests for discount calculations, ordered multi-image upload and rollback cleanup, and E2E coverage for create/edit.
 
 ### Phase 3 — Categories and Storefront Customization
 - [x] Add safe category deletion only when the category has no products and is not referenced by homepage sections; referenced categories remain protected and can be deactivated.
 - [x] Verify public category/product/homepage discovery filters inactive categories.
 - [x] Reuse homepage section text editing and storefront theme controls; rebuild banner UI for group selection, multiple banners, title/subtitle/CTA editing, scheduling, ordering, publish/draft and reversible removal from public display.
-- [x] Add a five-second accessible carousel with manual pause, previous/next controls, pause on hover/focus, and reduced-motion support.
-- [x] Add API tests for safe category deletion and WebP banner ingestion, plus Playwright coverage for banner creation and rotation.
+- [x] Add a five-second accessible carousel with manual pause, previous/next controls, pause on hover/focus, and reduced-motion support. E2E verifies saved banner ordering and automatic rotation.
+- [x] Add API tests for safe category deletion, category image WebP normalization, and banner WebP ingestion, plus Playwright coverage for homepage text editing, banner creation/reordering, and rotation.
 
 ### Phase 4 — Orders
 - [x] Add additive migration `0010_order_fulfillment_status_history` with `under_review`, `confirmed`, `shipping`, and `shipped` states; existing paid orders are backfilled to `under_review` with an audit event.
@@ -302,7 +302,7 @@ Any agent continuing this work must:
   - `orders.0010_order_fulfillment_status_history`: fulfillment states, status history, and paid-order initial status backfill.
   - `orders.0011_order_recipient_profile_snapshot`: first/last name and national-code snapshots for new orders; existing order snapshots remain blank.
   - `orders.0012_order_paid_at`: verified payment timestamp for accurate sales periods; legacy paid orders use `created_at` as a documented approximation because their exact historical payment time is unavailable.
-- **Tests added:** finance aggregation/permissions, order status transitions and PII gating, discount calculation, atomic product image upload/rollback, safe category deletion, WebP banner upload validation, and five required admin E2E scenarios.
+- **Tests added:** finance aggregation/permissions, order status transitions and PII gating, discount calculation, atomic ordered multi-image product upload/rollback, safe category deletion, WebP category/banner uploads, and six required admin E2E scenarios.
 - **Known behavior/limitations:**
   - Banner removal is a reversible unpublish-to-draft action. The existing banner API intentionally has no physical-delete endpoint because revisions and media references must be preserved.
   - Product “ناموجود کردن” deactivates the product in the storefront; it does not mutate stock.
