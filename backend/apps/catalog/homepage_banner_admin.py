@@ -183,7 +183,7 @@ class HomepageBannerAdminSerializer(serializers.ModelSerializer):
             getattr(attrs.get(field), "size", 0)
             for field in ("desktop_image", "mobile_image")
         )
-        if uploaded_size > 7 * 1024 * 1024:
+        if uploaded_size > 16 * 1024 * 1024:
             raise serializers.ValidationError("حجم مجموع تصاویر ارسالی در هر درخواست نباید بیشتر از ۷ مگابایت باشد.")
         if self.instance is None and not attrs.get("desktop_image") and not attrs.get("_desktop_image_storage_key"):
             raise serializers.ValidationError({"desktop_image": "برای بنر جدید، تصویر دسکتاپ الزامی است."})
