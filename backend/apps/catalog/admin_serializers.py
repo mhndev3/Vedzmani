@@ -8,7 +8,6 @@ from uuid import uuid4
 from decimal import Decimal, ROUND_HALF_UP
 
 from rest_framework import serializers
-from PIL import Image, UnidentifiedImageError
 
 from apps.catalog.models import (
     Category,
@@ -48,22 +47,6 @@ class CategoryAdminSerializer(serializers.ModelSerializer):
 
     def get_image_url(self, obj):
         return public_image_url(obj.image.name) if obj.image else None
-
-    def validate_image(self, value):
-        if not value:
-            return value
-        try:
-            return uploaded_image_to_webp(
-                value,
-                max_input_bytes=8 * 1024 * 1024,
-                max_output_bytes=8 * 1024 * 1024,
-                max_pixels=40_000_000,
-                allow_animated=False,
-            )
-        except ValueError as exc:
-            raise serializers.ValidationError(
-                "تصویر دسته‌بندی باید JPEG، PNG یا WebP ثابت و در محدوده حجم و ابعاد مجاز باشد."
-            ) from exc
 
     def get_sizes(self, obj):
         return list(obj.sizes.order_by("position", "id").values_list("id", flat=True))
@@ -120,20 +103,20 @@ class CategoryAdminSerializer(serializers.ModelSerializer):
         return cleaned
 
     def validate_image(self, value):
-        if value.size <= 0 or value.size > 8 * 1024 * 1024:
-            raise serializers.ValidationError("حجم تصویر باید بیشتر از صفر و حداکثر ۸ مگابایت باشد.")
+        if not value:
+            return value
         try:
-            value.seek(0)
-            with Image.open(value) as image:
-                if image.format not in {"JPEG", "PNG", "WEBP"}:
-                    raise serializers.ValidationError("فرمت تصویر باید JPEG، PNG یا WebP باشد.")
-                if image.width < 1 or image.height < 1 or image.width * image.height > 40_000_000:
-                    raise serializers.ValidationError("ابعاد تصویر بیش از حد مجاز است.")
-                image.verify()
-            value.seek(0)
-        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
-            raise serializers.ValidationError("فایل تصویر معتبر یا قابل خواندن نیست.") from exc
-        return value
+            return uploaded_image_to_webp(
+                value,
+                max_input_bytes=8 * 1024 * 1024,
+                max_output_bytes=8 * 1024 * 1024,
+                max_pixels=40_000_000,
+                allow_animated=False,
+            )
+        except ValueError as exc:
+            raise serializers.ValidationError(
+                "تصویر دسته‌بندی باید JPEG، PNG یا WebP ثابت و در محدوده حجم و ابعاد مجاز باشد."
+            ) from exc
 
     def validate(self, attrs):
         if attrs.get("remove_image") and attrs.get("image"):
