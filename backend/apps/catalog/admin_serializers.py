@@ -48,6 +48,22 @@ class CategoryAdminSerializer(serializers.ModelSerializer):
     def get_image_url(self, obj):
         return public_image_url(obj.image.name) if obj.image else None
 
+    def validate_image(self, value):
+        if not value:
+            return value
+        try:
+            return uploaded_image_to_webp(
+                value,
+                max_input_bytes=8 * 1024 * 1024,
+                max_output_bytes=8 * 1024 * 1024,
+                max_pixels=40_000_000,
+                allow_animated=False,
+            )
+        except ValueError as exc:
+            raise serializers.ValidationError(
+                "تصویر دسته‌بندی باید JPEG، PNG یا WebP ثابت و در محدوده حجم و ابعاد مجاز باشد."
+            ) from exc
+
     def get_sizes(self, obj):
         return list(obj.sizes.order_by("position", "id").values_list("id", flat=True))
 
