@@ -64,6 +64,47 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(renamed).toContainText("غیرفعال");
   });
 
+  test("مدیر محصول را با تخفیف، موجودی، اندازه و تصویر در یک جریان ثبت می‌کند", async ({ page, baseURL }) => {
+    test.skip(!backendDir, "E2E_BACKEND_DIR not set");
+    const session = createSession("admin_session");
+    await applySession(page, session, baseURL!);
+    const productName = `E2E Product ${Date.now()}`;
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=",
+      "base64",
+    );
+
+    await page.goto("/fa/admin-panel/catalog");
+    await page.getByRole("button", { name: "＋ محصول جدید" }).click();
+    await expect(page.getByRole("heading", { name: "ساخت محصول با رنگ‌ها و سایزها" })).toBeVisible();
+    await page.getByLabel("نام محصول").fill(productName);
+    await page.getByLabel("دسته‌بندی").selectOption({ label: "تی شرت" });
+    await page.getByLabel("قیمت اصلی (تومان)").fill("125000");
+    await page.getByLabel("درصد تخفیف (اختیاری)").fill("20");
+    await page.getByLabel("توضیحات").fill("توضیحات محصول آزمایشی");
+    await page.getByLabel("نام رنگ").first().fill("آبی آزمایشی");
+
+    await page.getByPlaceholder("مثلاً 3XL یا ۴۶").fill("E2E Size");
+    await page.getByRole("button", { name: "＋ افزودن سایز" }).click();
+    await page.getByRole("checkbox", { name: "E2E Size" }).check();
+    await page.getByLabel("موجودی سایز E2E Size").fill("3");
+    await page.getByRole("button", { name: "＋ افزودن اندازه" }).click();
+    await page.getByLabel("نام اندازه").fill("قد لباس");
+    await page.getByLabel("مقدار").fill("65");
+    await page.getByLabel("واحد (اختیاری)").fill("سانتی‌متر");
+    await page.getByLabel("تصاویر این رنگ (اختیاری)").setInputFiles({
+      name: "e2e-product.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
+    await expect(page.getByText("مجموع موجودی اولیه محصول")).toBeVisible();
+    await expect(page.getByText("۳ عدد")).toBeVisible();
+    await page.getByRole("button", { name: "ذخیره محصول" }).click();
+    await expect(page.getByRole("status")).toContainText("محصول، رنگ‌ها، سایزها و تصاویر انتخاب‌شده ساخته شدند.", { timeout: 15000 });
+    await expect(page.getByRole("heading", { name: productName })).toBeVisible();
+    await expect(page.getByText("۱۰۰٬۰۰۰ تومان")).toBeVisible();
+  });
+
   test("مدیر چند بنر را مدیریت می‌کند و اسلایدر سایت خودکار جابه‌جا می‌شود", async ({ page, baseURL }) => {
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
