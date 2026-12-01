@@ -106,6 +106,19 @@ export default function CreateProductWithVariantsForm({
     }));
   }
 
+  function adjustSizeStock(colorIndex: number, sizeId: number, delta: number) {
+    setColors(current => current.map((color, index) => index !== colorIndex ? color : {
+      ...color,
+      sizes: color.sizes.map(item => {
+        if (item.size !== sizeId) return item;
+        const currentValue = Number(item.stock_quantity);
+        const safeCurrent = Number.isInteger(currentValue) ? currentValue : 0;
+        const nextValue = Math.max(0, Math.min(2147483647, safeCurrent + delta));
+        return { ...item, stock_quantity: String(nextValue) };
+      }),
+    }));
+  }
+
   function updateMeasurement(colorIndex: number, sizeId: number, key: string, patch: Partial<MeasurementDraft>) {
     setColors(current => current.map((color, index) => index !== colorIndex ? color : {
       ...color,
@@ -349,10 +362,15 @@ export default function CreateProductWithVariantsForm({
                           <input type="checkbox" checked={Boolean(selectedSize)} onChange={event => toggleSize(index, size.id, event.target.checked)} />
                         </label>
                         {selectedSize && <div className="mt-4 space-y-4 border-t border-border pt-4">
-                          <label className="block text-xs text-muted-foreground">موجودی این سایز
-                            <input type="number" min="0" max="2147483647" step="1" required value={selectedSize.stock_quantity}
-                              onChange={event => updateSizeStock(index, size.id, event.target.value)} className={field} dir="ltr" />
-                          </label>
+                          <div className="block text-xs text-muted-foreground">
+                            <span className="mb-1 block">موجودی اولیه این سایز</span>
+                            <div className="flex items-center gap-2">
+                              <button type="button" aria-label={`کاهش موجودی سایز ${size.label}`} className={secondary + " min-w-10"} disabled={Number(selectedSize.stock_quantity) <= 0} onClick={() => adjustSizeStock(index, size.id, -1)}>−</button>
+                              <input aria-label={`موجودی سایز ${size.label}`} type="number" min="0" max="2147483647" step="1" required value={selectedSize.stock_quantity}
+                                onChange={event => updateSizeStock(index, size.id, event.target.value)} className={field + " mt-0 text-center"} dir="ltr" />
+                              <button type="button" aria-label={`افزایش موجودی سایز ${size.label}`} className={secondary + " min-w-10"} disabled={Number(selectedSize.stock_quantity) >= 2147483647} onClick={() => adjustSizeStock(index, size.id, 1)}>＋</button>
+                            </div>
+                          </div>
                           {selectedSize.measurements.length > 0 && <div className="space-y-3">
                             <h5 className="text-sm font-semibold">اندازه‌های این سایز</h5>
                             {selectedSize.measurements.map(row => <div key={row.key} className="grid w-full gap-2 rounded-lg bg-muted/40 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,140px)_auto]">
