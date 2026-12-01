@@ -118,10 +118,13 @@ class TaxonomyReorderPermissions(StaffDjangoModelPermissions):
     """Taxonomy reorder actions mutate existing rows and require change permission."""
 
     def has_permission(self, request, view):
-        if getattr(view, "action", None) != "reorder":
-            return super().has_permission(request, view)
+        action = getattr(view, "action", None)
         user = request.user
         model = getattr(getattr(view, "queryset", None), "model", None)
+        if action == "safe_delete":
+            return bool(user and user.is_authenticated and user.is_staff and user.has_perm("catalog.delete_category"))
+        if action != "reorder":
+            return super().has_permission(request, view)
         if not user or not user.is_authenticated or not user.is_staff or model is None:
             return False
         return user.has_perm(f"{model._meta.app_label}.change_{model._meta.model_name}")
