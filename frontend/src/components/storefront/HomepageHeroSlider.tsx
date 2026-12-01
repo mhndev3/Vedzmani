@@ -113,7 +113,7 @@ export function HomepageHeroSlider({
                 {manuallyPaused ? "ادامه پخش" : "توقف"}
               </button>
               <span className="rounded-full bg-black/55 px-3 py-2 text-xs text-white backdrop-blur" aria-label={`بنر ${safeIndex + 1} از ${banners.length}`}>
-                {String(safeIndex + 1).toLocaleString("fa-IR")} / {String(banners.length).toLocaleString("fa-IR")}
+                {(safeIndex + 1).toLocaleString("fa-IR")} / {banners.length.toLocaleString("fa-IR")}
               </span>
             </div>
             <div className="absolute inset-y-0 inset-x-2 flex items-center justify-between pointer-events-none">
