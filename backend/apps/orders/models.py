@@ -18,9 +18,18 @@ from django.db.models import Q
 
 
 class Order(models.Model):
-    PENDING = "pending"
+    PENDING = "pending"  # Legacy checkout state; never shown as a paid fulfillment state.
+    UNDER_REVIEW = "under_review"
     CONFIRMED = "confirmed"
-    STATUS_CHOICES = [(PENDING, "Pending"), (CONFIRMED, "Confirmed")]
+    SHIPPING = "shipping"
+    SHIPPED = "shipped"
+    STATUS_CHOICES = [
+        (PENDING, "Pending payment"),
+        (UNDER_REVIEW, "Under review"),
+        (CONFIRMED, "Confirmed"),
+        (SHIPPING, "Shipping"),
+        (SHIPPED, "Shipped"),
+    ]
 
     UNPAID = "unpaid"
     PAID = "paid"
@@ -61,6 +70,26 @@ class Order(models.Model):
 
     def __str__(self) -> str:
         return f"order:{self.pk}"
+
+
+class OrderStatusHistory(models.Model):
+    """Append-only audit trail for staff fulfillment status transitions."""
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="status_history")
+    previous_status = models.CharField(max_length=20)
+    new_status = models.CharField(max_length=20, choices=Order.STATUS_CHOICES)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="order_status_changes",
+    )
+    note = models.CharField(max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["order", "created_at"], name="order_status_hist_idx")]
+
+    def __str__(self):
+        return f"order:{self.order_id}:{self.previous_status}->{self.new_status}"
 
 
 class OrderItem(models.Model):
