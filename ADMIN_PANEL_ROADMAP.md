@@ -186,6 +186,15 @@ Record an answer here when the owner decides:
 - Discount calculation rounding: use the backend's integer Toman rounding rule and show the same result in UI/API.
 - Image processing library/version and resource ceilings: inspect deployed dependencies and existing code before deciding; avoid unreviewed new dependencies.
 
+### Implementation choices currently applied (owner review still required where noted)
+- Product unavailable action: deactivates the product without changing stock.
+- Business timezone: uses Django's configured timezone consistently.
+- Paid sales basis: server-owned `payment_status=paid`; reversal paths that set orders failed are excluded. Reporting is gross paid totals, not net profit.
+- Recipient identity: copies existing `User.first_name`, `last_name`, and `national_code` to new order snapshots only when present; no new mandatory checkout collection was added.
+- Discount rounding: server uses whole-Toman `ROUND_HALF_UP`.
+- Banner removal: moves the banner to draft rather than physically deleting revision/media history.
+- Fulfillment transitions: currently sequential; this remains pending owner confirmation before merge.
+
 ## 6. Implementation Roadmap
 
 The PR should be implemented in small, testable phases, all on this branch.
