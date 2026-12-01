@@ -195,14 +195,15 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const orderButton = page.getByRole("button", { name: new RegExp(`سفارش #${localizedOrderId}`) });
     await expect(orderButton).toBeVisible();
     await orderButton.click();
-    await expect(page.getByText("درحال بررسی").first()).toBeVisible();
+    const detailsPanel = page.locator("main > div.grid > section").nth(1);
+    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال بررسی");
 
-    await page.getByRole("button", { name: "تأیید سفارش" }).click();
-    await expect(page.getByText("تأیید شده").first()).toBeVisible();
-    await page.getByRole("button", { name: "ثبت درحال ارسال" }).click();
-    await expect(page.getByText("درحال ارسال").first()).toBeVisible();
-    await page.getByRole("button", { name: "ثبت ارسال‌شده" }).click();
-    await expect(page.getByText("ارسال شده").first()).toBeVisible();
+    await detailsPanel.getByRole("button", { name: "تأیید سفارش" }).click();
+    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("تأیید شده");
+    await detailsPanel.getByRole("button", { name: "ثبت درحال ارسال" }).click();
+    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("درحال ارسال");
+    await detailsPanel.getByRole("button", { name: "ثبت ارسال‌شده" }).click();
+    await expect(detailsPanel.getByText("وضعیت سفارش:")).toContainText("ارسال شده");
 
     const customerContext = await page.context().browser()!.newContext();
     const customerPage = await customerContext.newPage();
