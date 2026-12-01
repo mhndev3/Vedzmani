@@ -35,8 +35,8 @@ def _month_start(day: date, months_back: int) -> date:
 def _money_total(start: date, end: date) -> Decimal:
     result = Order.objects.filter(
         payment_status=Order.PAID,
-        created_at__gte=_aware_start(start),
-        created_at__lt=_aware_start(end + timedelta(days=1)),
+        paid_at__gte=_aware_start(start),
+        paid_at__lt=_aware_start(end + timedelta(days=1)),
     ).aggregate(value=Sum("total"))["value"]
     return result or Decimal("0")
 
@@ -45,10 +45,10 @@ def _series(truncator, start: date, now, label_format: str):
     rows = (
         Order.objects.filter(
             payment_status=Order.PAID,
-            created_at__gte=_aware_start(start),
-            created_at__lt=now,
+            paid_at__gte=_aware_start(start),
+            paid_at__lt=now,
         )
-        .annotate(bucket=truncator("created_at", tzinfo=timezone.get_current_timezone()))
+        .annotate(bucket=truncator("paid_at", tzinfo=timezone.get_current_timezone()))
         .values("bucket")
         .annotate(revenue=Sum("total"), orders=Count("id"))
         .order_by("bucket")
@@ -107,8 +107,8 @@ class AdminFinanceReportView(APIView):
         best_seller = (
             OrderItem.objects.filter(
                 order__payment_status=Order.PAID,
-                order__created_at__gte=_aware_start(best_start),
-                order__created_at__lt=now,
+                order__paid_at__gte=_aware_start(best_start),
+                order__paid_at__lt=now,
             )
             .values("product_name")
             .annotate(quantity=Sum("quantity"), revenue=Sum("subtotal"))
