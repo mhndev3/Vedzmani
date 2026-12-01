@@ -70,7 +70,9 @@ export default function AdminHomepageBannersPage() {
     const orderedBanners = [...nextBanners].sort((a, b) => a.group - b.group || a.position - b.position || a.id - b.id);
     setGroups(orderedGroups);
     setBanners(orderedBanners);
-    setSelectedGroup(String(orderedGroups.find((item) => item.slug === "main")?.id ?? ""));
+    const mainGroupId = String(orderedGroups.find((item) => item.slug === "main")?.id ?? "");
+    setSelectedGroup(mainGroupId);
+    setDraft((current) => ({ ...current, group: current.group || mainGroupId }));
   }, []);
 
   useEffect(() => {
@@ -86,7 +88,9 @@ export default function AdminHomepageBannersPage() {
         const orderedBanners = [...nextBanners].sort((a, b) => a.group - b.group || a.position - b.position || a.id - b.id);
         setGroups(orderedGroups);
         setBanners(orderedBanners);
-        setSelectedGroup(String(orderedGroups.find((item) => item.slug === "main")?.id ?? ""));
+        const mainGroupId = String(orderedGroups.find((item) => item.slug === "main")?.id ?? "");
+        setSelectedGroup(mainGroupId);
+        setDraft((current) => ({ ...current, group: current.group || mainGroupId }));
       } catch (cause) {
         if (active) setError(errorMessage(cause));
       } finally {
@@ -176,8 +180,16 @@ export default function AdminHomepageBannersPage() {
         await apiMultipartRequest("POST", "/api/admin/homepage/banners/", data);
       }
       await refresh();
-      resetForm();
-      setNotice("تصویر بنر صفحه اصلی ذخیره شد.");
+      event.currentTarget.reset();
+      setEditingId(null);
+      setDesktopFile(null);
+      setMobileFile(null);
+      setDesktopPreview("");
+      setMobilePreview("");
+      setDesktopMediaRef("");
+      setMobileMediaRef("");
+      setDraft((current) => blankDraft(current.group || selectedGroup));
+      setNotice("تصویر بنر صفحه اصلی ذخیره شد. می‌توانید تصویر بعدی را بارگذاری کنید.");
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -348,7 +360,7 @@ export default function AdminHomepageBannersPage() {
                 </div>
               )}
               {desktopPreview && <div className="relative mt-2 aspect-[16/7] overflow-hidden rounded-xl bg-muted"><Image src={desktopPreview} alt="پیش‌نمایش بنر" fill unoptimized sizes="(max-width: 768px) 100vw, 600px" className="object-cover" /></div>}
-              <button type="submit" disabled={saving || !draft.group || (!editingId && !desktopFile && !desktopMediaRef)} className={primary}>{saving ? "در حال ذخیره…" : editingId ? "ذخیره تصویر" : "افزودن تصویر بنر"}</button>
+              <button type="submit" disabled={saving || !draft.group || (!editingId && !desktopFile && !desktopMediaRef)} className={primary}>{saving ? "در حال آپلود…" : editingId ? "ذخیره تصویر" : "افزودن تصویر بنر"}</button>
             </form>
           </section>
         </div>
