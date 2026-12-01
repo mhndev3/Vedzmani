@@ -68,7 +68,7 @@ class AdminOrderSerializer(serializers.ModelSerializer):
             "id", "status", "payment_status", "customer_phone", "customer_account_id",
             "recipient_name", "recipient_first_name", "recipient_last_name", "national_code",
             "province", "city", "address", "postal_code", "pii_hidden",
-            "shipping_provider", "shipping_payment", "total", "created_at", "updated_at",
+            "shipping_provider", "shipping_payment", "total", "paid_at", "created_at", "updated_at",
             "items", "status_history",
         )
 
