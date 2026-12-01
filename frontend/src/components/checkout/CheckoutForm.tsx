@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { SignInLink } from "@/components/auth/SignInLink";
 import type { Locale } from "@/i18n/config";
@@ -313,11 +314,27 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: CheckoutDiction
               <h3 className="font-semibold">{t.review.paymentMethod}</h3>
               <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3">
                 <input type="radio" name="payment-method" checked={method === "sep"} onChange={() => setMethod("sep")} />
+                <Image
+                  src="/images/payments/sep.jpg"
+                  alt="SEP"
+                  width={52}
+                  height={32}
+                  unoptimized
+                  className="h-8 w-[52px] shrink-0 object-contain"
+                />
                 <span>{t.actions.sep}</span>
               </label>
               <label className={`flex items-center gap-3 rounded-lg border border-border p-3 ${eligibility === "eligible" ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}>
                 <input type="radio" name="payment-method" checked={method === "torobpay"}
                   disabled={eligibility !== "eligible"} onChange={() => setMethod("torobpay")} />
+                <Image
+                  src="/images/payments/torobpay.jpg"
+                  alt="TorobPay"
+                  width={60}
+                  height={32}
+                  unoptimized
+                  className="h-8 w-[60px] shrink-0 object-contain"
+                />
                 <span>{t.actions.torobpay}</span>
               </label>
               {eligibility === "checking" && <p className="text-xs text-muted-foreground">{t.loading}</p>}
