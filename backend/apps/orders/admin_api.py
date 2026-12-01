@@ -52,6 +52,9 @@ class AdminOrderSerializer(serializers.ModelSerializer):
     customer_phone = serializers.SerializerMethodField()
     pii_hidden = serializers.SerializerMethodField()
     recipient_name = serializers.SerializerMethodField()
+    recipient_first_name = serializers.SerializerMethodField()
+    recipient_last_name = serializers.SerializerMethodField()
+    national_code = serializers.SerializerMethodField()
     province = serializers.SerializerMethodField()
     city = serializers.SerializerMethodField()
     address = serializers.SerializerMethodField()
@@ -62,7 +65,8 @@ class AdminOrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = (
             "id", "status", "payment_status", "customer_phone", "customer_account_id",
-            "recipient_name", "province", "city", "address", "postal_code", "pii_hidden",
+            "recipient_name", "recipient_first_name", "recipient_last_name", "national_code",
+            "province", "city", "address", "postal_code", "pii_hidden",
             "shipping_provider", "shipping_payment", "total", "created_at", "updated_at",
             "items", "status_history",
         )
@@ -82,6 +86,15 @@ class AdminOrderSerializer(serializers.ModelSerializer):
 
     def get_recipient_name(self, obj):
         return self._pii(obj, "recipient_name")
+
+    def get_recipient_first_name(self, obj):
+        return self._pii(obj, "recipient_first_name")
+
+    def get_recipient_last_name(self, obj):
+        return self._pii(obj, "recipient_last_name")
+
+    def get_national_code(self, obj):
+        return self._pii(obj, "national_code")
 
     def get_province(self, obj):
         return self._pii(obj, "province")
