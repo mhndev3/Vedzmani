@@ -1,0 +1,77 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { expect, test, type Page } from "./fixtures";
+
+const backendDir = process.env.E2E_BACKEND_DIR;
+const python = process.env.E2E_PYTHON ?? "python";
+const helperPath = path.join(__dirname, "..", "e2e_helper.py");
+
+type Session = { sessionid: string; phone: string };
+function createSession(action: "session" | "admin_session"): Session {
+  if (!backendDir) throw new Error("E2E_BACKEND_DIR is required");
+  const phone = `0912${String(Date.now() % 1_000_000).padStart(6, "0")}8`;
+  const out = execFileSync(
+    python,
+    ["manage.py", "shell", "-c", `exec(open(${JSON.stringify(helperPath)}, encoding="utf-8").read())`],
+    {
+      cwd: backendDir,
+      env: { ...process.env, E2E_ACTION: action, E2E_PHONE: phone },
+      encoding: "utf8",
+    },
+  );
+  const line = out.split(/\r?\n/).find((value) => value.startsWith("E2E_JSON:"));
+  if (!line) throw new Error(`E2E helper produced no result:\n${out}`);
+  return JSON.parse(line.slice("E2E_JSON:".length)) as Session;
+}
+
+async function applySession(page: Page, session: Session, baseURL: string) {
+  await page.context().addCookies([
+    { name: "sessionid", value: session.sessionid, url: baseURL, httpOnly: true, sameSite: "Lax" },
+  ]);
+}
+
+test.describe("پنل مدیریت فروشگاه", () => {
+  test("مدیر می‌تواند دسته‌بندی را بسازد، ویرایش کند و غیرفعال کند", async ({ page, baseURL }) => {
+    test.skip(!backendDir, "E2E_BACKEND_DIR not set");
+    const session = createSession("admin_session");
+    await applySession(page, session, baseURL!);
+    const categoryName = `E2E Category ${Date.now()}`;
+    const renamedCategory = `${categoryName} Updated`;
+
+    await page.goto("/fa/admin-panel");
+    await expect(page.getByRole("heading", { name: "پنل مدیریت" })).toBeVisible();
+    await page.goto("/fa/admin-panel/catalog/taxonomy");
+    await expect(page.getByRole("heading", { name: "مدیریت دسته‌بندی‌های اصلی" })).toBeVisible();
+
+    await page.getByLabel("نام دسته‌بندی").fill(categoryName);
+    await page.getByRole("button", { name: "افزودن دسته" }).click();
+    await expect(page.getByRole("status")).toContainText("دسته‌بندی اصلی جدید اضافه شد.");
+    const category = page.locator("article").filter({ hasText: categoryName });
+    await expect(category).toBeVisible();
+
+    await category.getByRole("button", { name: "ویرایش نام" }).click();
+    await page.getByLabel("نام دسته‌بندی").fill(renamedCategory);
+    await page.getByRole("button", { name: "ذخیره نام" }).click();
+    await expect(page.getByRole("status")).toContainText("نام دسته‌بندی به‌روزرسانی شد.");
+    const renamed = page.locator("article").filter({ hasText: renamedCategory });
+    await expect(renamed).toBeVisible();
+
+    page.once("dialog", (dialog) => dialog.accept());
+    await renamed.getByRole("button", { name: "غیرفعال‌سازی" }).click();
+    await expect(page.getByRole("status")).toContainText("دسته‌بندی غیرفعال شد");
+    await expect(renamed).toContainText("غیرفعال");
+  });
+
+  test("مشتری عادی نه داشبورد مدیریت را می‌بیند و نه API دسته‌بندی ادمین را می‌خواند", async ({ page, baseURL }) => {
+    test.skip(!backendDir, "E2E_BACKEND_DIR not set");
+    const session = createSession("session");
+    await applySession(page, session, baseURL!);
+
+    const response = await page.request.get(new URL("/api/admin/catalog/categories/", baseURL).toString());
+    expect(response.status()).toBe(403);
+
+    await page.goto("/fa/admin-panel");
+    await expect(page.getByRole("heading", { name: "دسترسی مدیریت" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "ورود مدیر" })).toHaveAttribute("href", /\/fa\/sign-in\?next=/);
+  });
+});
