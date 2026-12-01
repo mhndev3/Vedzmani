@@ -181,7 +181,8 @@ def process_sep_callback(*, res_num, ref_num):
                             attempt.status = SepPaymentAttempt.PAID
                             attempt.save(update_fields=["provider_result_code", "provider_rrn", "status", "updated_at"])
                             order.payment_status, order.status = Order.PAID, Order.UNDER_REVIEW
-                            order.save(update_fields=["payment_status", "status", "updated_at"])
+                            order.paid_at = timezone.now()
+                            order.save(update_fields=["payment_status", "status", "paid_at", "updated_at"])
                             outcome = "paid"
     except SepUnavailable:
         # The atomic block rolled back the tentative RefNum write. Preserve the
