@@ -58,10 +58,9 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const renamed = page.locator("article").filter({ hasText: renamedCategory });
     await expect(renamed).toBeVisible();
 
-    await page.goto("/fa");
-    await page.getByText("دسته‌بندی‌ها", { exact: true }).first().click();
+    await page.reload();
+    await page.locator("header nav details").first().locator("summary").click();
     await expect(page.getByRole("link", { name: renamedCategory }).first()).toBeVisible();
-    await page.goto("/fa/admin-panel/catalog/taxonomy");
 
     page.once("dialog", (dialog) => dialog.accept());
     await renamed.getByRole("button", { name: "غیرفعال‌سازی" }).click();

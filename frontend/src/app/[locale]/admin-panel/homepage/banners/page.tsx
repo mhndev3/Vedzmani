@@ -224,18 +224,25 @@ export default function AdminHomepageBannersPage() {
   async function toggleSlideshow() {
     const mainGroup = groups.find((group) => group.slug === "main");
     if (!mainGroup) return;
+    const nextValue = !mainGroup.is_slideshow;
     setSaving(true);
     setError("");
     setNotice("");
+    setGroups((current) => current.map((group) =>
+      group.id === mainGroup.id ? { ...group, is_slideshow: nextValue } : group
+    ));
     try {
       const updated = await apiRequest<BannerGroup>("PATCH", `/api/admin/homepage/banner-groups/${mainGroup.id}/`, {
-        is_slideshow: !mainGroup.is_slideshow,
+        is_slideshow: nextValue,
       });
       setGroups((current) => current.map((group) => group.id === updated.id ? updated : group));
       setNotice(updated.is_slideshow
         ? "نمایش اسلایدی فعال شد؛ بنرها هر ۵ ثانیه با محوشدن نرم جابه‌جا می‌شوند."
         : "نمایش اسلایدی خاموش شد؛ فقط بنر اول صفحه اصلی نمایش داده می‌شود.");
     } catch (cause) {
+      setGroups((current) => current.map((group) =>
+        group.id === mainGroup.id ? { ...group, is_slideshow: mainGroup.is_slideshow } : group
+      ));
       setError(errorMessage(cause));
     } finally {
       setSaving(false);

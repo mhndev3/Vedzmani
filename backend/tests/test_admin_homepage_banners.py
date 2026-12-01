@@ -97,13 +97,28 @@ def test_only_main_group_is_public_and_slideshow_setting_is_exposed(make_staff, 
     main.is_active = True
     main.is_slideshow = True
     main.save(update_fields=["is_active", "is_slideshow"])
-    other = HomepageBannerGroup.objects.create(
-        name="گروه قدیمی", slug="legacy-special", position=1, is_active=True,
-    )
     client = client_for(make_staff(
         "catalog.add_homepagebanner", "catalog.view_homepagebanner", "catalog.change_homepagebanner",
         "catalog.add_homepagebannergroup", "catalog.view_homepagebannergroup", "catalog.change_homepagebannergroup",
     ))
+    off = client.patch(
+        f"/api/admin/homepage/banner-groups/{main.pk}/",
+        {"is_slideshow": False},
+        content_type="application/json",
+    )
+    assert off.status_code == 200, off.content
+    assert off.json()["is_slideshow"] is False
+    on = client.patch(
+        f"/api/admin/homepage/banner-groups/{main.pk}/",
+        {"is_slideshow": True},
+        content_type="application/json",
+    )
+    assert on.status_code == 200, on.content
+    assert on.json()["is_slideshow"] is True
+
+    other = HomepageBannerGroup.objects.create(
+        name="گروه قدیمی", slug="legacy-special", position=1, is_active=True,
+    )
     for group_id, filename in ((main.pk, "main.png"), (other.pk, "other.png")):
         created = client.post("/api/admin/homepage/banners/", {
             "group": group_id, "title": filename, "alt_text": filename,
