@@ -194,13 +194,13 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     const bannerCards = page.locator("article").filter({ has: page.getByRole("button", { name: "حذف" }) });
     await expect(bannerCards).toHaveCount(2);
-    await expect(bannerCards.nth(0)).toContainText("تصویر ۱");
-    await expect(bannerCards.nth(1)).toContainText("تصویر ۲");
+    await expect(bannerCards.nth(0)).toContainText("تصویر 1");
+    await expect(bannerCards.nth(1)).toContainText("تصویر 2");
 
     await bannerCards.nth(1).getByRole("button", { name: "بالا" }).click();
     await expect(page.getByRole("status")).toContainText("ترتیب بنرهای صفحه اصلی ذخیره شد");
-    await expect(bannerCards.nth(0)).toContainText("تصویر ۱");
-    await expect(bannerCards.nth(1)).toContainText("تصویر ۲");
+    await expect(bannerCards.nth(0)).toContainText("تصویر 1");
+    await expect(bannerCards.nth(1)).toContainText("تصویر 2");
 
     const slideshowToggle = page.getByRole("checkbox");
     await expect(slideshowToggle).toBeEnabled();
