@@ -16,6 +16,22 @@ import { apiRequest } from "@/lib/browser-api";
 
 type NavigationCategory = { id: number; name: string; slug: string };
 
+const FALLBACK_CATEGORIES: NavigationCategory[] = [
+  { id: 1, name: "دورس", slug: "sweatshirts" },
+  { id: 2, name: "پیراهن", slug: "shirts" },
+  { id: 3, name: "تی شرت", slug: "t-shirts" },
+  { id: 4, name: "هودی", slug: "hoodies" },
+  { id: 5, name: "کاپشن", slug: "coats" },
+  { id: 6, name: "جکت", slug: "jackets" },
+  { id: 7, name: "شلوار جین", slug: "jeans" },
+  { id: 8, name: "شلوار پارچه ای", slug: "trousers" },
+  { id: 9, name: "شلوار جاگر", slug: "joggers" },
+  { id: 10, name: "کتونی", slug: "sneakers" },
+  { id: 11, name: "اکسسوری", slug: "accessories" },
+  { id: 12, name: "بافت", slug: "knitwear" },
+  { id: 13, name: "جکت چرم", slug: "leather-jackets" },
+];
+
 export function navItems(locale: Locale, t: Dictionary) {
   return [
     { href: "/" + locale + "/products", label: "همه محصولات" },
@@ -30,7 +46,7 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary }) {
   const [searchOpenedOnPath, setSearchOpenedOnPath] = useState<string | null>(null);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [categories, setCategories] = useState<NavigationCategory[]>([]);
+  const [categories, setCategories] = useState<NavigationCategory[]>(FALLBACK_CATEGORIES);
   const pathname = usePathname();
   const searchExpanded = searchOpenedOnPath === pathname;
   const closeMobileSearch = useCallback(() => setMobileSearchOpen(false), []);
@@ -50,9 +66,9 @@ export function Header({ locale, t }: { locale: Locale; t: Dictionary }) {
     let active = true;
     apiRequest<NavigationCategory[]>("GET", "/api/catalog/navigation-categories/")
       .then((rows) => { if (active) setCategories(rows); })
-      .catch(() => { if (active) setCategories([]); });
+      .catch(() => undefined);
     return () => { active = false; };
-  }, []);
+  }, [pathname]);
 
   const categoryItems = categories.map((category) => ({
     href: "/" + locale + "/categories/" + encodeURIComponent(category.slug),
