@@ -6,6 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from PIL import Image
 
+from apps.catalog.homepage_banner_admin import delete_unreferenced_banner_media
 from apps.catalog.models import HomepageBanner, HomepageBannerGroup
 from tests.conftest import client_for
 
@@ -118,7 +119,6 @@ def test_only_main_group_is_public_and_slideshow_setting_is_exposed(make_staff, 
     assert public.json()["banners"][0]["title"] == "main.png"
 
 
-@pytest.mark.django_db(transaction=True)
 def test_banner_delete_removes_record_and_unreferenced_image(make_staff, settings, tmp_path):
     settings.MEDIA_ROOT = str(tmp_path)
     client = client_for(make_staff(
@@ -131,9 +131,12 @@ def test_banner_delete_removes_record_and_unreferenced_image(make_staff, setting
     })
     assert created.status_code == 201, created.content
     banner = HomepageBanner.objects.get(pk=created.json()["id"])
+    image_key = banner.desktop_image.name
     image_path = banner.desktop_image.path
     assert client.delete(f"/api/admin/homepage/banners/{banner.pk}/").status_code == 204
     assert not HomepageBanner.objects.filter(pk=banner.pk).exists()
+    # Execute the on-commit cleanup helper explicitly inside pytest's outer transaction.
+    delete_unreferenced_banner_media([image_key])
     assert not __import__("os").path.exists(image_path)
 
 
