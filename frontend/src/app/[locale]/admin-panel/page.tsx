@@ -36,10 +36,24 @@ const workspaceItems = [
     featured: false,
   },
   {
-    title: "سفارش‌های موفق",
-    description: "مشاهده سفارش‌هایی که پرداخت آن‌ها با موفقیت تأیید شده است",
-    href: (locale: string) => `/${locale}/admin-panel/orders?payment_status=paid`,
+    title: "مدیریت سفارش‌ها",
+    description: "مدیریت سفارش‌های پرداخت‌شده و مراحل آماده‌سازی و ارسال",
+    href: (locale: string) => `/${locale}/admin-panel/orders`,
     icon: "▤",
+    featured: false,
+  },
+  {
+    title: "گزارش مالی و فروش",
+    description: "فروش روزانه، هفتگی، ماهانه و سالانه و مقایسه درآمد",
+    href: (locale: string) => `/${locale}/admin-panel/finance`,
+    icon: "▥",
+    featured: false,
+  },
+  {
+    title: "شخصی‌سازی صفحه اصلی",
+    description: "مدیریت بخش‌ها، متن‌ها و ترتیب محتوای صفحه اصلی",
+    href: (locale: string) => `/${locale}/admin-panel/homepage`,
+    icon: "⌂",
     featured: false,
   },
 ];
