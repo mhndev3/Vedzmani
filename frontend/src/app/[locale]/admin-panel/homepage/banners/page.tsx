@@ -273,7 +273,7 @@ export default function AdminHomepageBannersPage() {
       <div className="mb-7">
         <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
         <h1 className="mt-3 text-2xl font-bold text-foreground sm:text-3xl">مدیریت بنرها و محتوای تصویری</h1>
-        <p className="mt-2 text-sm leading-7 text-muted-foreground">چند بنر بسازید، متن و لینک هرکدام را ویرایش کنید و ترتیب نمایش را مشخص کنید. گروه غیرفعال در سایت نمایش داده نمی‌شود.</p>
+        <p className="mt-2 text-sm leading-7 text-muted-foreground">بنرهای صفحه اصلی را بارگذاری یا از تصاویر قبلی انتخاب کنید، ترتیب نمایش را تغییر دهید و نمایش اسلایدی را روشن یا خاموش کنید.</p>
       </div>
 
       {notice && <p role="status" className="mb-4 rounded-xl border border-border bg-muted p-3 text-sm">{notice}</p>}
