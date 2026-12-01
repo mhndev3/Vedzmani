@@ -193,7 +193,7 @@ Record an answer here when the owner decides:
 - Recipient identity: copies existing `User.first_name`, `last_name`, and `national_code` to new order snapshots only when present; no new mandatory checkout collection was added.
 - Discount rounding: server uses whole-Toman `ROUND_HALF_UP`.
 - Banner removal: moves the banner to draft rather than physically deleting revision/media history.
-- Fulfillment transitions: currently sequential; this remains pending owner confirmation before merge.
+- Fulfillment transitions: owner confirmed strict sequential progression on 2026-12-01: `under_review → confirmed → shipping → shipped`. No backward transition is allowed through the normal workflow; any future correction path requires a separately approved, privileged, audited design.
 
 ## 6. Implementation Roadmap
 
@@ -204,7 +204,7 @@ The PR should be implemented in small, testable phases, all on this branch.
 - [x] Add guarded E2E helper actions for a narrowly permissioned staff session and a synthetic paid customer order. Helpers require `E2E_THROWAWAY_DB=1` and development/test settings.
 - [x] Expand the E2E staff permissions only inside the throwaway test database for catalog, inventory, order PII, and homepage banner workflows.
 - [x] Add six required Playwright scenarios: category create/edit/deactivate; product create with percentage discount, manual size, plus/minus stock, measurement and multiple ordered images followed by product edit; homepage section text edit/publish; multiple banner creation/reordering and five-second carousel rotation; paid-order fulfillment transitions and customer profile visibility; ordinary-customer denial.
-- [ ] Verify all six scenarios are discovered, not skipped, and pass in GitHub Actions on the latest PR #190 commit.
+- [x] Verified on PR head `43c6a2efdb16cef9b434ddfac68bc608e6d1d2cb`: all six required scenarios were discovered, executed (not skipped), and passed in GitHub Actions run `46555524796`.
 
 ### Phase 0 — Audit and Contract
 - [x] Create this English roadmap/handoff document.
@@ -218,7 +218,7 @@ The PR should be implemented in small, testable phases, all on this branch.
 - [x] Keep staff permissions enforced by Django/DRF; new order fulfillment and finance endpoints have explicit server-side staff permission checks.
 - [x] Add append-only order fulfillment status history, including a migration backfill event for existing paid orders.
 - [x] Make product, color, size, initial inventory, and per-color image creation one transaction; clean generated files if any image or database operation fails.
-- [ ] Review test results for the latest branch head before considering this phase complete.
+- [x] Latest branch-head backend, frontend, production-config, and E2E workflows passed; see Section 9 for run IDs.
 
 ### Phase 2 — Product Workflow
 - [x] Keep the unified create flow and add percentage discount input with a server-calculated sale price. Integer Toman rounding is `ROUND_HALF_UP`; the browser preview is informational.
@@ -244,7 +244,7 @@ The PR should be implemented in small, testable phases, all on this branch.
 - [x] Add migration `0011_order_recipient_profile_snapshot`; new orders snapshot first name, last name, and national code from the existing customer profile. Older orders remain blank rather than being backfilled from a potentially changed current profile.
 - [x] Gate recipient name, first/last name, national code, address, postal code, and phone behind `orders.view_order_pii`; customer-owned order responses remain user-scoped.
 - [x] Add customer profile fulfillment progress UI and backend/E2E tests for permission gating and customer-visible status.
-- [ ] Owner confirmation is still required for the sequential transition rule (see Section 5).
+- [x] Owner confirmed the strict sequential transition rule on 2026-12-01.
 
 ### Phase 5 — Finance
 - [x] Add staff-protected server-side reporting based only on verified paid orders, using Django's configured business timezone and the payment verification timestamp (`paid_at`).
@@ -256,10 +256,10 @@ The PR should be implemented in small, testable phases, all on this branch.
 
 ### Phase 6 — About Page and Final Integration
 - [x] Locate the existing dynamic About page route and add the two supplied GitHub/Telegram profile cards at the bottom, using the supplied handles as labels.
-- [ ] Run backend checks, migrations check, focused tests, full tests where feasible on the latest commit.
-- [ ] Run frontend lint, typecheck, production build on the latest commit.
-- [ ] Run Playwright coverage for admin flows and customer-visible effects on the latest commit.
-- [ ] Update this document with final test outputs, known limitations, migration plan, and deployment notes.
+- [x] Backend CI passed on commit `43c6a2efdb16cef9b434ddfac68bc608e6d1d2cb`; includes Django checks, production settings check, `makemigrations --check --dry-run`, and pytest (1,052 tests).
+- [x] Frontend CI passed on commit `43c6a2efdb16cef9b434ddfac68bc608e6d1d2cb`: lint, typecheck, and production build.
+- [x] E2E CI passed on commit `43c6a2efdb16cef9b434ddfac68bc608e6d1d2cb`; all six required admin scenarios ran and passed.
+- [x] Updated this document with final test outputs, owner decisions, migration impact, known limitations, and deployment separation.
 
 ## 7. Definition of Done
 
@@ -295,9 +295,9 @@ Any agent continuing this work must:
 ## 9. Current Status
 
 - **Branch:** `feat/comprehensive-admin-panel`
-- **PR:** [#190](https://github.com/mhndev3/Vedzmani/pull/190), open and Draft.
+- **PR:** [#190](https://github.com/mhndev3/Vedzmani/pull/190), open; ready for review after final documentation update.
 - **Latest reviewed feature scope:** complete functional implementation for product create/edit pricing and atomic image uploads, safe category deletion, banner group/content management and carousel, paid-order fulfillment status workflow with recipient profile snapshots and PII gating, finance reporting, and About attribution.
-- **Latest known commit at this update:** refresh from GitHub before handoff; workflow runs are still in progress and prior commits exposed lint/type/test issues that have been corrected in later commits. Do not mark checks green until the latest head's CI and E2E workflows complete successfully.
+- **Verified implementation commit:** `43c6a2efdb16cef9b434ddfac68bc608e6d1d2cb`. CI run `46555524798` (backend, frontend, production-config) and E2E run `46555524796` both completed successfully. The documentation-only follow-up commit must receive its own fresh CI/E2E run before merge.
 - **Migrations added (not applied to Production):**
   - `orders.0010_order_fulfillment_status_history`: fulfillment states, status history, and paid-order initial status backfill.
   - `orders.0011_order_recipient_profile_snapshot`: first/last name and national-code snapshots for new orders; existing order snapshots remain blank.
@@ -308,7 +308,7 @@ Any agent continuing this work must:
   - Product “ناموجود کردن” deactivates the product in the storefront; it does not mutate stock.
   - National code is copied from the existing user profile only when present. It is not newly required at checkout. New order snapshots are PII-gated; older orders are not reconstructed from current profile data.
   - Finance reports gross verified paid order totals in Toman grouped by `paid_at`. Legacy orders use `created_at` as an approximation. Tipax is collect-on-delivery and excluded; refunds are not represented as a separate net-revenue ledger in this model.
-  - Fulfillment transitions are currently sequential: `under_review → confirmed → shipping → shipped`. Owner confirmation is still required before merge.
+  - Fulfillment transitions are strictly sequential: `under_review → confirmed → shipping → shipped`. The owner confirmed this rule on 2026-12-01. Normal workflow does not allow backward transitions; any correction path requires separate approval and an audited privileged design.
   - Discount percentages are calculated server-side with whole-Toman `ROUND_HALF_UP` rounding.
 - **Production:** untouched. No merge, deploy, production migration, payment flag, or checkout setting change has been performed.
-- **Next exact task:** wait for the latest GitHub CI and E2E workflows; inspect and fix every remaining failure, then update the PR description and roadmap with final test evidence. Keep PR #190 Draft and do not merge/deploy without explicit owner approval.
+- **Next exact task:** validate fresh CI/E2E on the documentation follow-up commit, then merge PR #190 only if all required checks pass. Production deployment remains a separate operation requiring a verified fresh backup, migration/rollback review, and explicit rollout execution.
