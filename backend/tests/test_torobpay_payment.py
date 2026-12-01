@@ -195,6 +195,7 @@ def test_verified_and_settled_callback_decrements_stock_once(make_variant_size):
     attempt.refresh_from_db()
     variant_size.refresh_from_db()
     assert order.payment_status == Order.PAID
+    assert order.paid_at is not None
     assert order.status == Order.UNDER_REVIEW
     assert attempt.status == TorobPayPaymentAttempt.ONGOING
     assert variant_size.stock_quantity == 1
@@ -254,6 +255,8 @@ def test_callback_amount_is_untrusted_when_provider_status_matches(make_variant_
     variant_size.refresh_from_db()
     assert result == "paid"
     assert order.payment_status == Order.PAID
+    assert order.paid_at is not None
+    assert order.paid_at is not None
     assert attempt.status == TorobPayPaymentAttempt.ONGOING
     assert variant_size.stock_quantity == 1
     assert not any(call[0] in {"revert", "cancel"} for call in client.calls)
