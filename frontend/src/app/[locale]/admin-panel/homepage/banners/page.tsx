@@ -76,10 +76,30 @@ export default function AdminHomepageBannersPage() {
 
   useEffect(() => {
     let active = true;
-    void refresh().catch((cause) => { if (active) setError(errorMessage(cause)); })
-      .finally(() => { if (active) setLoading(false); });
+    void (async () => {
+      try {
+        const [nextGroups, nextBanners] = await Promise.all([
+          apiRequest<BannerGroup[]>("GET", "/api/admin/homepage/banner-groups/"),
+          apiRequest<Banner[]>("GET", "/api/admin/homepage/banners/"),
+        ]);
+        if (!active) return;
+        const orderedGroups = [...nextGroups].sort((a, b) => a.position - b.position || a.id - b.id);
+        const orderedBanners = [...nextBanners].sort((a, b) => a.group - b.group || a.position - b.position || a.id - b.id);
+        setGroups(orderedGroups);
+        setBanners(orderedBanners);
+        setSelectedGroup(String(
+          orderedGroups.find((item) => item.slug === "main" && item.is_active)?.id
+          ?? orderedGroups.find((item) => item.is_active)?.id
+          ?? "",
+        ));
+      } catch (cause) {
+        if (active) setError(errorMessage(cause));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
     return () => { active = false; };
-  }, [refresh]);
+  }, []);
 
   useEffect(() => () => {
     if (desktopPreview.startsWith("blob:")) URL.revokeObjectURL(desktopPreview);
