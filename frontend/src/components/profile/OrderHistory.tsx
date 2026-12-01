@@ -19,6 +19,9 @@ type Order = {
   payment_status: string;
   customer_phone: string;
   recipient_name: string;
+  recipient_first_name: string;
+  recipient_last_name: string;
+  national_code: string;
   province: string;
   city: string;
   address: string;
@@ -107,6 +110,8 @@ export function OrderHistory() {
               </ul>
               <div className="grid gap-2 border-t border-border pt-3 text-sm sm:grid-cols-2">
                 <p><span className="text-muted-foreground">گیرنده: </span>{order.recipient_name || "ثبت نشده"}</p>
+                <p><span className="text-muted-foreground">نام و نام خانوادگی: </span>{[order.recipient_first_name, order.recipient_last_name].filter(Boolean).join(" ") || "ثبت نشده"}</p>
+                {order.national_code && <p><span className="text-muted-foreground">کد ملی: </span><bdi dir="ltr">{order.national_code}</bdi></p>
                 <p><span className="text-muted-foreground">شماره تماس: </span><bdi dir="ltr">{order.customer_phone}</bdi></p>
                 <p className="sm:col-span-2"><span className="text-muted-foreground">نشانی ارسال: </span>{[order.province, order.city, order.address, order.postal_code].filter(Boolean).join("، ") || "ثبت نشده"}</p>
               </div>
