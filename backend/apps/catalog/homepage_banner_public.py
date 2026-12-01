@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import HomepageBanner, HomepageBannerGroup
+from .storage import public_image_url
 
 
 def banner_payload(banner):
@@ -15,8 +16,8 @@ def banner_payload(banner):
         "title": banner.title,
         "subtitle": banner.subtitle,
         "alt_text": banner.alt_text,
-        "desktop_image": banner.desktop_image.url,
-        "mobile_image": banner.mobile_image.url if banner.mobile_image else None,
+        "desktop_image": public_image_url(banner.desktop_image.name),
+        "mobile_image": public_image_url(banner.mobile_image.name) if banner.mobile_image else None,
         "cta_label": banner.cta_label,
         "cta_url": banner.cta_url,
     }
