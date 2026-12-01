@@ -1,5 +1,6 @@
-"""Permission and PII boundaries for the custom read-only order workspace API."""
+"""Permission, PII and fulfillment boundaries for the staff order workspace."""
 import pytest
+from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.phone import normalize_phone
@@ -25,7 +26,8 @@ def create_order(*, paid=True):
     if paid:
         order.payment_status = order.PAID
         order.status = order.UNDER_REVIEW
-        order.save(update_fields=["payment_status", "status", "updated_at"])
+        order.paid_at = timezone.now()
+        order.save(update_fields=["payment_status", "status", "paid_at", "updated_at"])
     return order
 
 
