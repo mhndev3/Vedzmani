@@ -244,12 +244,12 @@ export default function VariantImageManager({
       {notice && <p role="status" className="mt-3 rounded-lg bg-muted p-2 text-xs">{notice}</p>}
       {loading ? <p className="py-4 text-xs text-muted-foreground">در حال دریافت تصاویر…</p> : entries.length === 0 && removedImages.length === 0 ? <p className="py-4 text-xs text-muted-foreground">برای این رنگ هنوز تصویری ثبت نشده است.</p> : (
         <>
-          <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {entries.map((entry, index) => {
               const image = entry.existing;
               const staged = entry.staged;
               return (
-                <article key={entry.token} className="overflow-hidden rounded-xl border border-border">
+                <article key={entry.token} className="min-w-0 overflow-hidden rounded-xl border border-border">
                   <div className="flex items-center justify-center border-b border-border bg-muted/40 py-1.5">
                     <span className="text-xs font-bold tabular-nums">{(index + 1).toLocaleString("fa-IR")}</span>
                   </div>
@@ -261,11 +261,11 @@ export default function VariantImageManager({
                   </div>
                   <div className="space-y-2 p-2">
                     <p className="truncate text-[11px] text-muted-foreground">{image ? `${image.width} × ${image.height}` : staged?.file.name}</p>
-                    <div className="flex items-center justify-center gap-2">
-                      <button type="button" aria-label="انتقال تصویر به جایگاه قبلی" title="انتقال به چپ" className={buttonClass} disabled={index === 0} onClick={() => void move(index, -1)}>←</button>
-                      <button type="button" aria-label="انتقال تصویر به جایگاه بعدی" title="انتقال به راست" className={buttonClass} disabled={index === entries.length - 1} onClick={() => void move(index, 1)}>→</button>
-                      {image ? <button type="button" className={buttonClass} onClick={() => toggleDeactivate(image)}>حذف</button> :
-                        staged ? <button type="button" className={buttonClass} onClick={() => removeStaged(staged)}>حذف</button> : null}
+                    <div className="grid grid-cols-3 gap-1">
+                      <button type="button" aria-label="انتقال تصویر به جایگاه قبلی" title="انتقال به چپ" className={buttonClass + " min-h-10 min-w-0 flex-1 px-1"} disabled={index === 0} onClick={() => void move(index, -1)}>←</button>
+                      <button type="button" aria-label="انتقال تصویر به جایگاه بعدی" title="انتقال به راست" className={buttonClass + " min-h-10 min-w-0 flex-1 px-1"} disabled={index === entries.length - 1} onClick={() => void move(index, 1)}>→</button>
+                      {image ? <button type="button" className={buttonClass + " min-h-10 min-w-0 flex-1 px-1"} onClick={() => toggleDeactivate(image)}>حذف</button> :
+                        staged ? <button type="button" className={buttonClass + " min-h-10 min-w-0 flex-1 px-1"} onClick={() => removeStaged(staged)}>حذف</button> : null}
                     </div>
                   </div>
                 </article>
