@@ -412,17 +412,17 @@ export default function CreateProductWithVariantsForm({
                   />
                 </label>
                 {color.imageFiles.length > 0 && (
-                  <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                     {color.imageFiles.map((item, imageIndex) => (
-                      <article key={item.previewUrl} className="overflow-hidden rounded-lg border border-border">
+                      <article key={item.previewUrl} className="min-w-0 overflow-hidden rounded-lg border border-border">
                         <div className="border-b border-border bg-muted/40 py-1 text-center text-xs font-bold">{(imageIndex + 1).toLocaleString("fa-IR")}</div>
                         <div className="aspect-square bg-muted">
                           <img src={item.previewUrl} alt={item.file.name} className="h-full w-full object-cover" />
                         </div>
-                        <div className="flex items-center justify-center gap-1 p-1.5">
-                          <button type="button" aria-label="انتقال تصویر به جایگاه قبلی" className={secondary} disabled={saving || imageIndex === 0} onClick={() => moveColorImage(index, imageIndex, -1)}>←</button>
-                          <button type="button" aria-label="انتقال تصویر به جایگاه بعدی" className={secondary} disabled={saving || imageIndex === color.imageFiles.length - 1} onClick={() => moveColorImage(index, imageIndex, 1)}>→</button>
-                          <button type="button" className={secondary} disabled={saving} onClick={() => removeColorImage(index, imageIndex)}>حذف</button>
+                        <div className="grid grid-cols-3 gap-1 p-2">
+                          <button type="button" aria-label="انتقال تصویر به جایگاه قبلی" className={secondary + " min-h-10 min-w-0 flex-1 px-1"} disabled={saving || imageIndex === 0} onClick={() => moveColorImage(index, imageIndex, -1)}>←</button>
+                          <button type="button" aria-label="انتقال تصویر به جایگاه بعدی" className={secondary + " min-h-10 min-w-0 flex-1 px-1"} disabled={saving || imageIndex === color.imageFiles.length - 1} onClick={() => moveColorImage(index, imageIndex, 1)}>→</button>
+                          <button type="button" className={secondary + " min-h-10 min-w-0 flex-1 px-1"} disabled={saving} onClick={() => removeColorImage(index, imageIndex)}>حذف</button>
                         </div>
                       </article>
                     ))}
