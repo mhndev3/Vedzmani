@@ -210,13 +210,15 @@ test("joggers category uses the requested Persian label", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "شلوار جاگر" })).toBeVisible();
 });
 
-test("theme toggle switches dark mode and persists", async ({ page }) => {
+test("theme toggle switches dark mode for the current visit and resets to light on reload", async ({ page }) => {
   await page.goto("/fa");
   const html = page.locator("html");
+  await expect(html).not.toHaveClass(/dark/);
   await page.getByRole("button", { name: "حالت تیره" }).click();
   await expect(html).toHaveClass(/dark/);
   await page.reload();
-  await expect(html).toHaveClass(/dark/);
+  await expect(html).not.toHaveClass(/dark/);
+  await expect(page.getByRole("button", { name: "حالت تیره" })).toBeVisible();
 });
 
 test("hamburger menu contains the requested categories and support links", async ({ page }) => {
