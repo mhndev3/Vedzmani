@@ -296,15 +296,16 @@ test("cart icon badge stays current when the initial cart request resolves after
   await expect(page.getByRole("link", { name: "سبد خرید، ۱ کالا" })).toBeVisible();
 });
 
-test("header hides while scrolling and returns after scrolling stops", async ({ page }) => {
+test("header remains visible and sticky while scrolling", async ({ page }) => {
   await page.goto("/fa/products");
-  const menuButton = page.getByRole("button", { name: "باز کردن منو" });
-  await menuButton.click();
-  await page.keyboard.press("Escape");
   const header = page.locator("header").first();
+  await expect(header).toBeVisible();
+  await expect(header).toHaveClass(/sticky/);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
-  await expect(header).toHaveAttribute("aria-hidden", "true");
-  await expect(header).toHaveAttribute("aria-hidden", "false", { timeout: 1500 });
+  await expect(header).toBeVisible();
+  await expect(header).toHaveClass(/sticky/);
+  await expect(header).not.toHaveAttribute("aria-hidden", "true");
 });
 
 test("header search opens and blank search does not show products", async ({ page }) => {

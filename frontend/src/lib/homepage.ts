@@ -22,6 +22,8 @@ export type HomepageContent = {
   bannerGroups: HomepageBannerGroup[];
   categories: HomepageCategory[];
   newestProducts: ProductCardData[];
+  discountedProducts: ProductCardData[];
+  categoryShowcases: { category: HomepageCategory; products: ProductCardData[] }[];
   sections: HomepageSection[];
 };
 
@@ -75,7 +77,19 @@ export async function getHomepageContent(): Promise<HomepageContent> {
       // Category images are optional; keep the product-image fallback below.
     }
 
-    const page = await getProducts(emptyState, { cache: "force-cache", next: { revalidate: 30 } });
+    const [page, discountedPage, categoryPages] = await Promise.all([
+      getProducts(emptyState, { cache: "force-cache", next: { revalidate: 30 } }),
+      apiGet<{ results: ProductCardData[] }>("/api/catalog/variant-products/?sale_only=true&page_size=8", {
+        cache: "no-store",
+      }).catch(() => ({ results: [] })),
+      Promise.all(HOME_CATEGORIES.map(async (category) => {
+        const result = await getProducts(
+          { ...emptyState, category: [category.slug] },
+          { cache: "force-cache", next: { revalidate: 60 } },
+        ).catch(() => ({ results: [] as ProductCardData[] }));
+        return { category, products: result.results.slice(0, 8) };
+      })),
+    ]);
     const products = page.results;
     const categoryBySlug = new Map(catalogCategories.map((category) => [category.slug, category]));
     const featuredCategories = homepageCategories.length > 0
@@ -100,6 +114,16 @@ export async function getHomepageContent(): Promise<HomepageContent> {
           ?? null,
       })),
       newestProducts: products.slice(0, 7),
+      discountedProducts: discountedPage.results.slice(0, 8),
+      categoryShowcases: categoryPages
+        .filter((entry) => entry.products.length > 0)
+        .map((entry) => ({
+          category: featuredCategories.find((item) => item.slug === entry.category.slug) ?? {
+            ...entry.category,
+            image: categoryBySlug.get(entry.category.slug)?.image ?? null,
+          },
+          products: entry.products,
+        })),
     };
   } catch {
     return {
@@ -108,6 +132,8 @@ export async function getHomepageContent(): Promise<HomepageContent> {
       sections,
       categories: HOME_CATEGORIES.map((category) => ({ ...category, image: null })),
       newestProducts: [],
+      discountedProducts: [],
+      categoryShowcases: [],
     };
   }
 }

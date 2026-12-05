@@ -18,10 +18,15 @@ from apps.catalog.models import (
 pytestmark = pytest.mark.django_db
 
 URL = "/api/catalog/products/"
+VARIANT_URL = "/api/catalog/variant-products/"
 
 
 def get(**params):
     return Client().get(URL, params)
+
+
+def get_variants(**params):
+    return Client().get(VARIANT_URL, params)
 
 
 def slugs(response):
@@ -243,6 +248,18 @@ def test_price_filters_use_sale_price_when_present():
     assert slugs(get(max_price=300, sort="price_asc")) == ["cheap", "discounted"]
     assert slugs(get(min_price=200, max_price=400)) == ["discounted"]
     assert slugs(get(min_price=300, max_price=300)) == ["discounted"]  # inclusive bounds
+
+
+def test_sale_only_returns_only_active_discounted_products():
+    make("regular", price=1000)
+    make("discounted", price=1000, sale=750)
+    make("invalid-discount", price=1000, sale=None, active=False)
+    response = get(sale_only="true")
+    assert response.status_code == 200
+    assert slugs(response) == ["discounted"]
+    variant_response = get_variants(sale_only="true")
+    assert variant_response.status_code == 200
+    assert slugs(variant_response) == ["discounted"]
 
 
 def test_invalid_price_params_rejected():

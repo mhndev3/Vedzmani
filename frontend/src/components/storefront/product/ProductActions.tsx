@@ -1,11 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Locale } from "@/i18n/config";
 import { apiRequest, BrowserApiError } from "@/lib/browser-api";
 
 type Favorite = { product_id: number; product_slug: string; product_name: string };
+
+let favoriteCache: Favorite[] | null = null;
+let favoriteRequest: Promise<Favorite[]> | null = null;
+
+function loadFavorites(): Promise<Favorite[]> {
+  if (favoriteCache) return Promise.resolve(favoriteCache);
+  if (!favoriteRequest) {
+    favoriteRequest = apiRequest<Favorite[]>("GET", "/api/catalog/favorites/")
+      .then((items) => { favoriteCache = items; return items; })
+      .finally(() => { favoriteRequest = null; });
+  }
+  return favoriteRequest;
+}
 
 function productPageUrl(locale: Locale, productSlug: string, variantSlug?: string) {
   const path = variantSlug
@@ -29,12 +42,13 @@ function shareLinks(url: string, title: string) {
   };
 }
 
-export function ProductActions({ productId, productSlug, productName, locale, variantSlug }: {
+export function ProductActions({ productId, productSlug, productName, locale, variantSlug, placement = "default" }: {
   productId: number;
   productSlug: string;
   productName: string;
   locale: Locale;
   variantSlug?: string;
+  placement?: "default" | "image";
 }) {
   const [saved, setSaved] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -44,10 +58,11 @@ export function ProductActions({ productId, productSlug, productName, locale, va
   const [copied, setCopied] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const shareDialog = useRef<HTMLDialogElement>(null);
+  const shareTitleId = useId();
 
   useEffect(() => {
     let active = true;
-    apiRequest<Favorite[]>("GET", "/api/catalog/favorites/")
+    loadFavorites()
       .then((items) => { if (active) setSaved(items.some((item) => item.product_id === productId)); })
       .catch(() => { /* Guests can share; the save action will request sign-in. */ });
     return () => { active = false; };
@@ -68,10 +83,12 @@ export function ProductActions({ productId, productSlug, productName, locale, va
     try {
       if (saved) {
         await apiRequest("DELETE", `/api/catalog/favorites/${encodeURIComponent(productSlug)}/`);
+        favoriteCache = (favoriteCache ?? []).filter((item) => item.product_id !== productId);
         setSaved(false);
         setMessage("از نشان‌شده‌ها حذف شد.");
       } else {
         await apiRequest("POST", "/api/catalog/favorites/", { product_id: productId });
+        favoriteCache = [...(favoriteCache ?? []), { product_id: productId, product_slug: productSlug, product_name: productName }];
         setSaved(true);
         setMessage("به نشان‌شده‌ها اضافه شد.");
       }
@@ -126,20 +143,25 @@ export function ProductActions({ productId, productSlug, productName, locale, va
   const signInTarget = `/${locale}/sign-in?next=${encodeURIComponent(productTarget)}`;
 
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-2">
+    <div className={placement === "image" ? "absolute start-4 top-4 z-20 flex items-center gap-1.5" : "mt-5 flex flex-wrap items-center gap-2"}>
       <button type="button" onClick={toggleFavorite} disabled={busy} aria-pressed={saved}
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:bg-muted disabled:opacity-60">
-        <span aria-hidden="true">{saved ? "♥" : "♡"}</span>{saved ? "نشان‌شده" : "نشان کردن"}
+        aria-label={saved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
+        title={saved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
+        className={placement === "image" ? "inline-flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/90 text-base text-red-600 shadow-sm backdrop-blur transition hover:bg-white disabled:opacity-60" : "inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:bg-muted disabled:opacity-60"}>
+        <span aria-hidden="true">{saved ? "♥" : "♡"}</span>{placement === "default" && (saved ? "نشان‌شده" : "نشان کردن")}
       </button>
       <button type="button" onClick={() => { setCopied(false); setShareUrl(productPageUrl(locale, productSlug, variantSlug)); setShareOpen(true); }} aria-expanded={shareOpen}
+        aria-label="اشتراک‌گذاری محصول" title="اشتراک‌گذاری محصول"
         aria-haspopup="dialog"
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:bg-muted">
-        <span aria-hidden="true">↗</span> اشتراک‌گذاری
+        className={placement === "image" ? "inline-flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-700 shadow-sm backdrop-blur transition hover:bg-white" : "inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:bg-muted"}>
+        {placement === "image" ? (
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/></svg>
+        ) : <><span aria-hidden="true">↗</span> اشتراک‌گذاری</>}
       </button>
 
       <dialog
         ref={shareDialog}
-        aria-labelledby="product-share-title"
+        aria-labelledby={shareTitleId}
         onClose={() => setShareOpen(false)}
         onCancel={() => setShareOpen(false)}
         onClick={(event) => { if (event.target === event.currentTarget) setShareOpen(false); }}
@@ -148,7 +170,7 @@ export function ProductActions({ productId, productSlug, productName, locale, va
         <div className="p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="product-share-title" className="text-base font-semibold">اشتراک‌گذاری محصول</h2>
+              <h2 id={shareTitleId} className="text-base font-semibold">اشتراک‌گذاری محصول</h2>
               <p className="mt-1 truncate text-xs text-muted-foreground">{productName}</p>
             </div>
             <button type="button" onClick={() => setShareOpen(false)} aria-label="بستن پنجره اشتراک‌گذاری"
@@ -187,7 +209,7 @@ export function ProductActions({ productId, productSlug, productName, locale, va
       </dialog>
 
       {message && !shareOpen && (
-        <p role="status" className="basis-full text-xs text-muted-foreground">
+        <p role="status" className={placement === "image" ? "absolute start-0 top-full mt-2 w-52 rounded-lg bg-card p-2 text-xs text-muted-foreground shadow-lg" : "basis-full text-xs text-muted-foreground"}>
           {message} {needsSignIn && <Link className="font-semibold underline underline-offset-4" href={signInTarget}>ورود به حساب کاربری</Link>}
         </p>
       )}

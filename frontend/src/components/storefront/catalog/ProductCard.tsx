@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { type CatalogImage, type ProductCardData } from "@/lib/catalog";
 import { formatCurrency } from "@/lib/format";
 import { ColorSwatch } from "./ColorSwatch";
+import { ProductActions } from "@/components/storefront/product/ProductActions";
 
 /** Shows real prices only: a struck-through original appears solely when the backend sends a sale_price. */
 export function Price({
@@ -21,6 +22,9 @@ export function Price({
   t: Dictionary;
   className?: string;
 }) {
+  const discountPercent = salePrice && Number(price) > 0
+    ? Math.max(0, Math.round(((Number(price) - Number(salePrice)) / Number(price)) * 100))
+    : 0;
   return (
     <p className={"flex flex-wrap items-baseline gap-x-2 " + className}>
       {salePrice ? (
@@ -29,10 +33,15 @@ export function Price({
             <span className="sr-only">{t.catalog.salePrice}: </span>
             {formatCurrency(salePrice, locale)}
           </span>
-          <del className="text-sm text-muted-foreground">
+          <del className="text-xs text-muted-foreground/60 decoration-red-500 decoration-1">
             <span className="sr-only">{t.catalog.originalPrice}: </span>
             {formatCurrency(price, locale)}
           </del>
+          {discountPercent > 0 && (
+            <span className="text-xs font-semibold text-red-600 dark:text-red-400">
+              {discountPercent.toLocaleString(locale === "fa" ? "fa-IR" : "en-US")}٪
+            </span>
+          )}
         </>
       ) : (
         <span className="font-medium">{formatCurrency(price, locale)}</span>
@@ -114,13 +123,15 @@ export function ProductCard({
         prefetch={false}
         className="group block h-full rounded-2xl border border-border bg-card p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
-        <CatalogPicture
-          image={product.image}
-          fallbackAlt={product.name}
-          sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw"
-          eager={eager}
-          noImage={t.catalog.noImage}
-        />
+        <div className="relative">
+          <CatalogPicture
+            image={product.image}
+            fallbackAlt={product.name}
+            sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw"
+            eager={eager}
+            noImage={t.catalog.noImage}
+          />
+        </div>
         <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</h3>
         <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
           <ColorSwatch name={product.color.name} hexColor={product.color.hex_color} />
@@ -137,6 +148,14 @@ export function ProductCard({
           {product.in_stock ? t.catalog.inStock : t.catalog.outOfStock}
         </p>
       </Link>
+      <ProductActions
+        productId={product.id}
+        productSlug={product.slug}
+        productName={product.name}
+        locale={locale}
+        variantSlug={product.color.slug}
+        placement="image"
+      />
     </li>
   );
 }
