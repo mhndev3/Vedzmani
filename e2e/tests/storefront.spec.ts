@@ -216,6 +216,20 @@ test("theme toggle switches dark mode for the current visit and resets to light 
   await expect(html).not.toHaveClass(/dark/);
   await page.getByRole("button", { name: "حالت تیره" }).click();
   await expect(html).toHaveClass(/dark/);
+  await expect.poll(() => html.evaluate((element) => {
+    const styles = getComputedStyle(element);
+    return {
+      background: styles.getPropertyValue("--background").trim().toLowerCase(),
+      card: styles.getPropertyValue("--card").trim().toLowerCase(),
+      muted: styles.getPropertyValue("--muted").trim().toLowerCase(),
+      primary: styles.getPropertyValue("--primary").trim().toLowerCase(),
+    };
+  })).toEqual({
+    background: "#07131d",
+    card: "#102635",
+    muted: "#173d52",
+    primary: "#176080",
+  });
   await page.reload();
   await expect(html).not.toHaveClass(/dark/);
   await expect(page.getByRole("button", { name: "حالت تیره" })).toBeVisible();
@@ -339,8 +353,10 @@ test("each homepage product shelf does not repeat the same product", async ({ pa
 
   const shelves = await page.locator("main section").evaluateAll((sections) =>
     sections.map((section) =>
-      Array.from(section.querySelectorAll("li:not([aria-hidden='true']) a[href*='/products/']"))
-        .map((link) => {
+      Array.from(section.querySelectorAll("li:not([aria-hidden='true'])"))
+        .map((item) => {
+          const link = item.querySelector("a[href*='/products/']");
+          if (!link) return "";
           const url = new URL((link as HTMLAnchorElement).href);
           return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
         })
@@ -355,5 +371,52 @@ test("each homepage product shelf does not repeat the same product", async ({ pa
       new Set(productSlugs).size,
       `Repeated products in shelf: ${productSlugs.join(", ")}`,
     ).toBe(productSlugs.length);
+  }
+});
+
+
+test("homepage category shelves contain every product in that category exactly once", async ({ page }) => {
+  await page.goto("/fa");
+
+  for (const slug of ["sweatshirts", "knitwear", "jeans", "hoodies", "leather-jackets"]) {
+    const expected = new Map<number, string>();
+    let pageNumber = 1;
+    let pageCount = 1;
+
+    while (pageNumber <= pageCount) {
+      const response = await page.request.get(
+        `/api/catalog/variant-products/?category=${slug}&page_size=60&page=${pageNumber}`,
+      );
+      expect(response.ok(), `Catalog request failed for ${slug}`).toBeTruthy();
+      const body = await response.json() as {
+        count: number;
+        results: { id: number; slug: string }[];
+      };
+      for (const product of body.results) {
+        if (!expected.has(product.id)) expected.set(product.id, product.slug);
+      }
+      pageCount = Math.ceil(body.count / 60);
+      pageNumber += 1;
+    }
+
+    const shelf = page.locator(`section[aria-labelledby="home-category-${slug}"]`);
+    if (expected.size === 0) {
+      await expect(shelf).toHaveCount(0);
+      continue;
+    }
+
+    await expect(shelf).toBeVisible();
+    // CarouselTrack appends inert aria-hidden clones for infinite scrolling.
+    // Count only the original product cards, not those visual loop copies.
+    const actualSlugs = await shelf.locator("li:not([aria-hidden='true'])").evaluateAll((items) =>
+      items.map((item) => {
+        const link = item.querySelector("a[href*='/products/']");
+        if (!link) return "";
+        const url = new URL((link as HTMLAnchorElement).href);
+        return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
+      }).filter(Boolean),
+    );
+    expect(new Set(actualSlugs).size, `Duplicate cards in ${slug}`).toBe(actualSlugs.length);
+    expect(new Set(actualSlugs)).toEqual(new Set(expected.values()));
   }
 });

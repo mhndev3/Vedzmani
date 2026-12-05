@@ -1,5 +1,5 @@
 import "server-only";
-import { emptyState, getProducts, type ProductCardData } from "./catalog";
+import { emptyState, getProducts, PAGE_SIZE, type ProductCardData } from "./catalog";
 import { apiGet } from "./api";
 
 export type HomepageCategoryImage = { url: string; thumbnail_url?: string; alt_text?: string; width?: number; height?: number };
@@ -40,6 +40,50 @@ function takeUniqueProducts(
     if (unique.length >= limit) break;
   }
   return unique;
+}
+
+
+async function getAllUniqueProducts(
+  state: Parameters<typeof getProducts>[0],
+  limit = Number.POSITIVE_INFINITY,
+  init?: RequestInit,
+): Promise<ProductCardData[]> {
+  const unique = new Map<number, ProductCardData>();
+  let page = 1;
+  let pageCount = 1;
+
+  while (page <= pageCount && unique.size < limit) {
+    const response = await getProducts({ ...state, page }, init);
+    for (const product of response.results) {
+      if (!unique.has(product.id)) unique.set(product.id, product);
+    }
+    pageCount = Math.ceil(response.count / PAGE_SIZE);
+    page += 1;
+  }
+
+  return [...unique.values()].slice(0, limit);
+}
+
+async function getAllDiscountedProducts(limit: number): Promise<ProductCardData[]> {
+  const unique = new Map<number, ProductCardData>();
+  let page = 1;
+  let pageCount = 1;
+
+  while (page <= pageCount && unique.size < limit) {
+    const response = await apiGet<{
+      count: number;
+      results: ProductCardData[];
+    }>(`/api/catalog/variant-products/?sale_only=true&page_size=${PAGE_SIZE}&page=${page}`, {
+      cache: "no-store",
+    });
+    for (const product of response.results) {
+      if (!unique.has(product.id)) unique.set(product.id, product);
+    }
+    pageCount = Math.ceil(response.count / PAGE_SIZE);
+    page += 1;
+  }
+
+  return [...unique.values()].slice(0, limit);
 }
 
 const HOME_CATEGORIES = [
@@ -92,20 +136,18 @@ export async function getHomepageContent(): Promise<HomepageContent> {
       // Category images are optional; keep the product-image fallback below.
     }
 
-    const [page, discountedPage, categoryPages] = await Promise.all([
-      getProducts(emptyState, { cache: "force-cache", next: { revalidate: 30 } }),
-      apiGet<{ results: ProductCardData[] }>("/api/catalog/variant-products/?sale_only=true&page_size=8", {
-        cache: "no-store",
-      }).catch(() => ({ results: [] })),
+    const [newestProducts, discountedProducts, categoryPages] = await Promise.all([
+      getAllUniqueProducts(emptyState, 7, { cache: "force-cache", next: { revalidate: 30 } }),
+      getAllDiscountedProducts(8).catch(() => [] as ProductCardData[]),
       Promise.all(HOME_CATEGORIES.map(async (category) => {
-        const result = await getProducts(
+        const products = await getAllUniqueProducts(
           { ...emptyState, category: [category.slug] },
+          Number.POSITIVE_INFINITY,
           { cache: "force-cache", next: { revalidate: 60 } },
-        ).catch(() => ({ results: [] as ProductCardData[] }));
-        return { category, products: result.results };
+        ).catch(() => [] as ProductCardData[]);
+        return { category, products };
       })),
     ]);
-    const products = page.results;
     const categoryBySlug = new Map(catalogCategories.map((category) => [category.slug, category]));
     const featuredCategories = homepageCategories.length > 0
       ? homepageCategories
@@ -117,11 +159,11 @@ export async function getHomepageContent(): Promise<HomepageContent> {
 
     // Deduplicate by the parent product id independently inside each shelf.
     // Different colors share product.id and must not appear as duplicate products.
-    const discountedProducts = takeUniqueProducts(discountedPage.results, 8);
-    const newestProducts = takeUniqueProducts(products, 7);
     const uniqueCategoryPages = categoryPages.map((entry) => ({
       ...entry,
-      products: takeUniqueProducts(entry.products, 8),
+      // Category shelves show the complete category catalog, not an arbitrary
+      // eight-product preview. Deduplication is scoped to this shelf only.
+      products: takeUniqueProducts(entry.products),
     }));
     sections = sections.map((section) => section.section_type === "categories"
       ? section
@@ -137,7 +179,7 @@ export async function getHomepageContent(): Promise<HomepageContent> {
         name: HOME_CATEGORIES.find((item) => item.slug === category.slug)?.name ?? category.name,
         image: category.image
           ?? categoryBySlug.get(category.slug)?.image
-          ?? products.find((product) => product.category.slug === category.slug)?.image
+          ?? categoryPages.find((entry) => entry.category.slug === category.slug)?.products[0]?.image
           ?? null,
       })),
       newestProducts,
