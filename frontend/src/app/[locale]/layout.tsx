@@ -70,8 +70,8 @@ export async function generateMetadata({
   };
 }
 
-// A saved user choice wins. First-time visitors always start in Light Mode.
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}})()`;
+// Every page load starts in Light Mode, regardless of any previous visit.
+const themeScript = `(function(){document.documentElement.classList.remove("dark");try{localStorage.removeItem("theme")}catch(e){}})()`;
 
 type StorefrontThemeSettings = {
   primary: string;
