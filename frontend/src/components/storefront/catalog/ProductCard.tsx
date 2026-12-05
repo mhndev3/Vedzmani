@@ -6,7 +6,6 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { type CatalogImage, type ProductCardData } from "@/lib/catalog";
 import { formatCurrency } from "@/lib/format";
 import { ColorSwatch } from "./ColorSwatch";
-import { ProductActions } from "@/components/storefront/product/ProductActions";
 
 /** Shows real prices only: a struck-through original appears solely when the backend sends a sale_price. */
 export function Price({
@@ -148,14 +147,6 @@ export function ProductCard({
           {product.in_stock ? t.catalog.inStock : t.catalog.outOfStock}
         </p>
       </Link>
-      <ProductActions
-        productId={product.id}
-        productSlug={product.slug}
-        productName={product.name}
-        locale={locale}
-        variantSlug={product.color.slug}
-        placement="image"
-      />
     </li>
   );
 }

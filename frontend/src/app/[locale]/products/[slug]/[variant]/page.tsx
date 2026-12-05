@@ -121,19 +121,29 @@ export default async function VariantProductPage({ params }: Props) {
       </nav>
 
       <div className="mt-6 grid gap-8 md:grid-cols-2">
-        <ProductGallery
-          images={images}
-          productName={product.name}
-          colorName={color.name}
-          variantKey={color.slug}
-          labels={{
-            gallery: t.product.gallery,
-            previous: t.product.galleryPrevious,
-            next: t.product.galleryNext,
-            slide: t.product.gallerySlide,
-            noImages: t.product.noImages,
-          }}
-        />
+        <div className="relative">
+          <ProductGallery
+            images={images}
+            productName={product.name}
+            colorName={color.name}
+            variantKey={color.slug}
+            labels={{
+              gallery: t.product.gallery,
+              previous: t.product.galleryPrevious,
+              next: t.product.galleryNext,
+              slide: t.product.gallerySlide,
+              noImages: t.product.noImages,
+            }}
+          />
+          <ProductActions
+            productId={product.id}
+            productSlug={product.slug}
+            productName={product.name}
+            locale={locale}
+            variantSlug={color.slug}
+            placement="image"
+          />
+        </div>
 
         <section className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{product.name}</h1>
@@ -156,13 +166,6 @@ export default async function VariantProductPage({ params }: Props) {
             {inStock ? t.catalog.inStock : t.catalog.outOfStock}
           </p>
 
-          <ProductActions
-            productId={product.id}
-            productSlug={product.slug}
-            productName={product.name}
-            locale={locale}
-            variantSlug={color.slug}
-          />
 
           {color.sizes.length > 0 ? (
             <AddToCart
