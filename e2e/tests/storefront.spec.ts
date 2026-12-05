@@ -225,9 +225,9 @@ test("theme toggle switches dark mode for the current visit and resets to light 
       primary: styles.getPropertyValue("--primary").trim().toLowerCase(),
     };
   })).toEqual({
-    background: "#07131D",
+    background: "#07131d",
     card: "#102635",
-    muted: "#173D52",
+    muted: "#173d52",
     primary: "#176080",
   });
   await page.reload();
