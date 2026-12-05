@@ -29,9 +29,9 @@ export type HomepageContent = {
 
 function takeUniqueProducts(
   products: ProductCardData[],
-  seenProductIds: Set<number>,
   limit = Number.POSITIVE_INFINITY,
 ): ProductCardData[] {
+  const seenProductIds = new Set<number>();
   const unique: ProductCardData[] = [];
   for (const product of products) {
     if (seenProductIds.has(product.id)) continue;
@@ -115,18 +115,17 @@ export async function getHomepageContent(): Promise<HomepageContent> {
           image: categoryBySlug.get(category.slug)?.image ?? null,
         }));
 
-    // Allocate each product once, following the homepage shelf render order.
-    // Product id, not variant_id, identifies a product across its colors.
-    const seenProductIds = new Set<number>();
-    const discountedProducts = takeUniqueProducts(discountedPage.results, seenProductIds, 8);
-    const newestProducts = takeUniqueProducts(products, seenProductIds, 7);
+    // Deduplicate by the parent product id independently inside each shelf.
+    // Different colors share product.id and must not appear as duplicate products.
+    const discountedProducts = takeUniqueProducts(discountedPage.results, 8);
+    const newestProducts = takeUniqueProducts(products, 7);
     const uniqueCategoryPages = categoryPages.map((entry) => ({
       ...entry,
-      products: takeUniqueProducts(entry.products, seenProductIds, 8),
+      products: takeUniqueProducts(entry.products, 8),
     }));
     sections = sections.map((section) => section.section_type === "categories"
       ? section
-      : { ...section, products: takeUniqueProducts(section.products, seenProductIds) });
+      : { ...section, products: takeUniqueProducts(section.products) });
 
     return {
       banners,
@@ -154,10 +153,9 @@ export async function getHomepageContent(): Promise<HomepageContent> {
         })),
     };
   } catch {
-    const seenProductIds = new Set<number>();
     sections = sections.map((section) => section.section_type === "categories"
       ? section
-      : { ...section, products: takeUniqueProducts(section.products, seenProductIds) });
+      : { ...section, products: takeUniqueProducts(section.products) });
     return {
       banners,
       bannerGroups,
