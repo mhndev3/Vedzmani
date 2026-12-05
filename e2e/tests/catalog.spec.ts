@@ -292,7 +292,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/fa/products/e2e-hoodie-01?color=white");
 
-    await page.getByRole("button", { name: "اشتراک‌گذاری محصول" }).last().click();
+    await page.getByRole("button", { name: "اشتراک‌گذاری محصول" }).first().click();
     const dialog = page.getByRole("dialog", { name: "اشتراک‌گذاری محصول" });
     await expect(dialog).toBeVisible();
 
