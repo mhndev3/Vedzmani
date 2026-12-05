@@ -27,6 +27,21 @@ export type HomepageContent = {
   sections: HomepageSection[];
 };
 
+function takeUniqueProducts(
+  products: ProductCardData[],
+  seenProductIds: Set<number>,
+  limit = Number.POSITIVE_INFINITY,
+): ProductCardData[] {
+  const unique: ProductCardData[] = [];
+  for (const product of products) {
+    if (seenProductIds.has(product.id)) continue;
+    seenProductIds.add(product.id);
+    unique.push(product);
+    if (unique.length >= limit) break;
+  }
+  return unique;
+}
+
 const HOME_CATEGORIES = [
   { name: "دورس", slug: "sweatshirts" },
   { name: "بافت", slug: "knitwear" },
@@ -87,7 +102,7 @@ export async function getHomepageContent(): Promise<HomepageContent> {
           { ...emptyState, category: [category.slug] },
           { cache: "force-cache", next: { revalidate: 60 } },
         ).catch(() => ({ results: [] as ProductCardData[] }));
-        return { category, products: result.results.slice(0, 8) };
+        return { category, products: result.results };
       })),
     ]);
     const products = page.results;
@@ -99,6 +114,19 @@ export async function getHomepageContent(): Promise<HomepageContent> {
           id: categoryBySlug.get(category.slug)?.id,
           image: categoryBySlug.get(category.slug)?.image ?? null,
         }));
+
+    // Allocate each product once, following the homepage shelf render order.
+    // Product id, not variant_id, identifies a product across its colors.
+    const seenProductIds = new Set<number>();
+    const discountedProducts = takeUniqueProducts(discountedPage.results, seenProductIds, 8);
+    const newestProducts = takeUniqueProducts(products, seenProductIds, 7);
+    const uniqueCategoryPages = categoryPages.map((entry) => ({
+      ...entry,
+      products: takeUniqueProducts(entry.products, seenProductIds, 8),
+    }));
+    sections = sections.map((section) => section.section_type === "categories"
+      ? section
+      : { ...section, products: takeUniqueProducts(section.products, seenProductIds) });
 
     return {
       banners,
@@ -113,9 +141,9 @@ export async function getHomepageContent(): Promise<HomepageContent> {
           ?? products.find((product) => product.category.slug === category.slug)?.image
           ?? null,
       })),
-      newestProducts: products.slice(0, 7),
-      discountedProducts: discountedPage.results.slice(0, 8),
-      categoryShowcases: categoryPages
+      newestProducts,
+      discountedProducts,
+      categoryShowcases: uniqueCategoryPages
         .filter((entry) => entry.products.length > 0)
         .map((entry) => ({
           category: featuredCategories.find((item) => item.slug === entry.category.slug) ?? {
@@ -126,6 +154,10 @@ export async function getHomepageContent(): Promise<HomepageContent> {
         })),
     };
   } catch {
+    const seenProductIds = new Set<number>();
+    sections = sections.map((section) => section.section_type === "categories"
+      ? section
+      : { ...section, products: takeUniqueProducts(section.products, seenProductIds) });
     return {
       banners,
       bannerGroups,
