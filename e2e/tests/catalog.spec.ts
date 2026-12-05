@@ -44,15 +44,8 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(whiteCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 White front");
     await expect(blackCard).toContainText("Black");
     await expect(whiteCard).toContainText("White");
-    const blackCode = await blackCard.locator("p").filter({ hasText: "کد محصول:" }).textContent();
-    const whiteCode = await whiteCard.locator("p").filter({ hasText: "کد محصول:" }).textContent();
-    expect(blackCode).toMatch(/کد محصول:\s*\d+/);
-    expect(whiteCode).toMatch(/کد محصول:\s*\d+/);
-    const blackNumericCode = blackCode?.match(/کد محصول:\s*(\d+)/)?.[1];
-    const whiteNumericCode = whiteCode?.match(/کد محصول:\s*(\d+)/)?.[1];
-    expect(blackNumericCode).toBeTruthy();
-    expect(whiteNumericCode).toBeTruthy();
-    expect(blackNumericCode).not.toEqual(whiteNumericCode);
+    await expect(blackCard).not.toContainText("کد محصول:");
+    await expect(whiteCard).not.toContainText("کد محصول:");
   });
 
   test("فیلتر دسکتاپ به‌صورت سایدبار ثابت می‌ماند، حتی پس از ناوبری فیلتر", async ({ page }) => {
@@ -88,9 +81,13 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await page.goto("/fa/products?search=Hoodie%2007");
     const blackCard = page.locator('a[href="/fa/products/e2e-hoodie-07/black"]');
     await expect(blackCard).toBeVisible();
-    const cardCode = await blackCard.locator("p").filter({ hasText: "کد محصول:" }).textContent();
-    const numericCode = cardCode?.match(/کد محصول:\s*(\d+)/)?.[1];
-    expect(numericCode).toBeTruthy();
+    await expect(blackCard).not.toContainText("کد محصول:");
+    const detailResponse = await page.request.get("/api/catalog/products/e2e-hoodie-07/");
+    expect(detailResponse.ok()).toBe(true);
+    const productDetail = await detailResponse.json();
+    const blackVariant = productDetail.colors.find((color: { slug: string }) => color.slug === "black");
+    const numericCode = blackVariant?.product_code;
+    expect(numericCode).toMatch(/^\\d+$/);
 
     await page.getByRole("button", { name: "جستجوی محصولات" }).click();
     const input = page.getByRole("searchbox", { name: "جستجوی نام یا کد محصول" });
