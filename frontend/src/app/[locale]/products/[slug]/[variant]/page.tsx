@@ -150,7 +150,7 @@ export default async function VariantProductPage({ params }: Props) {
             salePrice={product.sale_price}
             locale={locale}
             t={t}
-            className="mt-3 text-lg"
+            className="mt-3 text-xl"
           />
           <p className={"mt-2 text-sm " + (inStock ? "text-muted-foreground" : "font-medium")}>
             {inStock ? t.catalog.inStock : t.catalog.outOfStock}
@@ -192,8 +192,8 @@ export default async function VariantProductPage({ params }: Props) {
               labels={{
                 sizes: t.product.sizes,
                 sizeOutOfStock: t.product.sizeOutOfStock,
-                  outOfStock: t.catalog.outOfStock,
-                  outOfStockMessage: t.product.outOfStockMessage,
+                outOfStock: t.catalog.outOfStock,
+                outOfStockMessage: t.product.outOfStockMessage,
                 addToCart: t.product.addToCart,
                 adding: t.product.adding,
                 added: t.product.added,

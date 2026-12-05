@@ -126,13 +126,12 @@ export function ProductCard({
           <ColorSwatch name={product.color.name} hexColor={product.color.hex_color} />
           <span>{product.color.name}</span>
         </p>
-        {product.code && <p className="mt-1 text-xs text-muted-foreground">کد محصول: {product.code}</p>}
         <Price
           price={product.price}
           salePrice={product.sale_price}
           locale={locale}
           t={t}
-          className="mt-1 text-sm"
+          className="mt-2 text-base"
         />
         <p className={"mt-1 text-xs " + (product.in_stock ? "text-muted-foreground" : "font-medium text-foreground")}>
           {product.in_stock ? t.catalog.inStock : t.catalog.outOfStock}
