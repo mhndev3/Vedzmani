@@ -316,3 +316,36 @@ test("header search opens and blank search does not show products", async ({ pag
   await expect(page.locator("#navbar-search-results")).toHaveCount(0);
   await expect(page.getByText("جستجوهای اخیر")).toHaveCount(0);
 });
+
+
+test("product actions appear on the product detail gallery, not on homepage cards", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/fa");
+
+  const firstCard = page.locator("section[aria-labelledby='home-newest-products'] li").first();
+  const productLink = firstCard.locator("a[href*='/products/']").first();
+  await expect(productLink).toBeVisible();
+  await expect(firstCard.getByRole("button", { name: /علاقه‌مندی‌ها|اشتراک‌گذاری محصول/ })).toHaveCount(0);
+
+  const href = await productLink.getAttribute("href");
+  expect(href).toBeTruthy();
+  await page.goto(href!);
+  await expect(page.getByRole("button", { name: "افزودن به علاقه‌مندی‌ها" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "اشتراک‌گذاری محصول" })).toBeVisible();
+});
+
+test("homepage product shelves do not repeat the same product", async ({ page }) => {
+  await page.goto("/fa");
+  const productSlugs = await page.locator("main a[href*='/products/']").evaluateAll((links) =>
+    links.map((link) => {
+      const url = new URL((link as HTMLAnchorElement).href);
+      return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
+    }).filter(Boolean),
+  );
+
+  expect(productSlugs.length).toBeGreaterThan(0);
+  expect(
+    new Set(productSlugs).size,
+    `Repeated product slugs: ${productSlugs.join(", ")}`,
+  ).toBe(productSlugs.length);
+});
