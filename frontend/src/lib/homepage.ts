@@ -161,7 +161,9 @@ export async function getHomepageContent(): Promise<HomepageContent> {
     // Different colors share product.id and must not appear as duplicate products.
     const uniqueCategoryPages = categoryPages.map((entry) => ({
       ...entry,
-      products: takeUniqueProducts(entry.products, 8),
+      // Category shelves show the complete category catalog, not an arbitrary
+      // eight-product preview. Deduplication is scoped to this shelf only.
+      products: takeUniqueProducts(entry.products),
     }));
     sections = sections.map((section) => section.section_type === "categories"
       ? section

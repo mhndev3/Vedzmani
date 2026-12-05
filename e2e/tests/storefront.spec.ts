@@ -219,10 +219,10 @@ test("theme toggle switches dark mode for the current visit and resets to light 
   await expect.poll(() => html.evaluate((element) => {
     const styles = getComputedStyle(element);
     return {
-      background: styles.getPropertyValue("--background").trim(),
-      card: styles.getPropertyValue("--card").trim(),
-      muted: styles.getPropertyValue("--muted").trim(),
-      primary: styles.getPropertyValue("--primary").trim(),
+      background: styles.getPropertyValue("--background").trim().toLowerCase(),
+      card: styles.getPropertyValue("--card").trim().toLowerCase(),
+      muted: styles.getPropertyValue("--muted").trim().toLowerCase(),
+      primary: styles.getPropertyValue("--primary").trim().toLowerCase(),
     };
   })).toEqual({
     background: "#07131D",
@@ -404,7 +404,9 @@ test("homepage category shelves contain every product in that category exactly o
     }
 
     await expect(shelf).toBeVisible();
-    const actualSlugs = await shelf.locator("li:not([aria-hidden='true']) a[href*='/products/']").evaluateAll((links) =>
+    // aria-hidden is used by the carousel for off-screen slides; those cards
+    // are still part of the shelf and must be included in the catalog check.
+    const actualSlugs = await shelf.locator("a[href*='/products/']").evaluateAll((links) =>
       links.map((link) => {
         const url = new URL((link as HTMLAnchorElement).href);
         return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
