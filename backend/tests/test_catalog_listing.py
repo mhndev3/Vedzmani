@@ -18,10 +18,15 @@ from apps.catalog.models import (
 pytestmark = pytest.mark.django_db
 
 URL = "/api/catalog/products/"
+VARIANT_URL = "/api/catalog/variant-products/"
 
 
 def get(**params):
     return Client().get(URL, params)
+
+
+def get_variants(**params):
+    return Client().get(VARIANT_URL, params)
 
 
 def slugs(response):
@@ -252,6 +257,9 @@ def test_sale_only_returns_only_active_discounted_products():
     response = get(sale_only="true")
     assert response.status_code == 200
     assert slugs(response) == ["discounted"]
+    variant_response = get_variants(sale_only="true")
+    assert variant_response.status_code == 200
+    assert slugs(variant_response) == ["discounted"]
 
 
 def test_invalid_price_params_rejected():
