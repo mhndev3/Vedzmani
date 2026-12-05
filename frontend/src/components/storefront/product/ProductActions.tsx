@@ -143,12 +143,16 @@ export function ProductActions({ productId, productSlug, productName, locale, va
   const signInTarget = `/${locale}/sign-in?next=${encodeURIComponent(productTarget)}`;
 
   return (
-    <div className={placement === "image" ? "absolute start-4 top-4 z-20 flex items-center gap-1.5" : "mt-5 flex flex-wrap items-center gap-2"}>
+    <div className={placement === "image" ? "absolute left-3 top-3 z-20 flex items-center gap-1.5" : "mt-5 flex flex-wrap items-center gap-2"}>
       <button type="button" onClick={toggleFavorite} disabled={busy} aria-pressed={saved}
         aria-label={saved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
         title={saved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
         className={placement === "image" ? "inline-flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/90 text-base text-red-600 shadow-sm backdrop-blur transition hover:bg-white disabled:opacity-60" : "inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:bg-muted disabled:opacity-60"}>
-        <span aria-hidden="true">{saved ? "♥" : "♡"}</span>{placement === "default" && (saved ? "نشان‌شده" : "نشان کردن")}
+        {placement === "image" ? (
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>
+          </svg>
+        ) : <><span aria-hidden="true">{saved ? "♥" : "♡"}</span>{saved ? "نشان‌شده" : "نشان کردن"}</>}
       </button>
       <button type="button" onClick={() => { setCopied(false); setShareUrl(productPageUrl(locale, productSlug, variantSlug)); setShareOpen(true); }} aria-expanded={shareOpen}
         aria-label="اشتراک‌گذاری محصول" title="اشتراک‌گذاری محصول"

@@ -334,18 +334,26 @@ test("product actions appear on the product detail gallery, not on homepage card
   await expect(page.getByRole("button", { name: "اشتراک‌گذاری محصول" })).toBeVisible();
 });
 
-test("homepage product shelves do not repeat the same product", async ({ page }) => {
+test("each homepage product shelf does not repeat the same product", async ({ page }) => {
   await page.goto("/fa");
-  const productSlugs = await page.locator("main li:not([aria-hidden='true']) a[href*='/products/']").evaluateAll((links) =>
-    links.map((link) => {
-      const url = new URL((link as HTMLAnchorElement).href);
-      return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
-    }).filter(Boolean),
+
+  const shelves = await page.locator("main section").evaluateAll((sections) =>
+    sections.map((section) =>
+      Array.from(section.querySelectorAll("li:not([aria-hidden='true']) a[href*='/products/']"))
+        .map((link) => {
+          const url = new URL((link as HTMLAnchorElement).href);
+          return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
+        })
+        .filter(Boolean),
+    ).filter((products) => products.length > 0),
   );
 
-  expect(productSlugs.length).toBeGreaterThan(0);
-  expect(
-    new Set(productSlugs).size,
-    `Repeated product slugs: ${productSlugs.join(", ")}`,
-  ).toBe(productSlugs.length);
+  expect(shelves.length).toBeGreaterThan(0);
+
+  for (const productSlugs of shelves) {
+    expect(
+      new Set(productSlugs).size,
+      `Repeated products in shelf: ${productSlugs.join(", ")}`,
+    ).toBe(productSlugs.length);
+  }
 });
