@@ -1,12 +1,28 @@
 """Public read-only homepage sections. Only published configuration and active catalog data leave the API."""
+from django.db.models import OuterRef, Subquery
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .filters import build_variant_queryset
-from .models import HomepageSection
+from .models import ColorVariant, HomepageSection
 from .serializers import VariantProductListSerializer
 from .storage import public_image_url
+
+
+def _one_variant_per_product():
+    """Return one stable representative color card for each active product."""
+    first_variant_id = (
+        ColorVariant.objects.filter(
+            product_id=OuterRef("product_id"),
+            is_active=True,
+            product__is_active=True,
+            product__category__is_active=True,
+        )
+        .order_by("position", "id")
+        .values("pk")[:1]
+    )
+    return build_variant_queryset({}).filter(pk=Subquery(first_variant_id))
 
 
 class HomepageSectionsPublicView(APIView):
@@ -53,19 +69,20 @@ class HomepageSectionsPublicView(APIView):
                     })
             elif section.section_type == HomepageSection.TYPE_PRODUCTS:
                 product_ids = section.products.filter(is_active=True, category__is_active=True).values_list("id", flat=True)
-                variants = build_variant_queryset({}).filter(product_id__in=product_ids)[:section.item_limit]
+                variants = _one_variant_per_product().filter(product_id__in=product_ids)[:section.item_limit]
                 row["products"] = VariantProductListSerializer(variants, many=True, context={"request": request}).data
             else:
                 pinned_ids = list(section.products.filter(
                     is_active=True, category__is_active=True
                 ).order_by("id").values_list("id", flat=True))
+                one_per_product = _one_variant_per_product()
                 pinned_variants = list(
-                    build_variant_queryset({}).filter(product_id__in=pinned_ids)[:section.item_limit]
+                    one_per_product.filter(product_id__in=pinned_ids)[:section.item_limit]
                 )
                 remaining = section.item_limit - len(pinned_variants)
                 if remaining > 0:
                     newest_variants = list(
-                        build_variant_queryset({}).exclude(product_id__in=pinned_ids)[:remaining]
+                        one_per_product.exclude(product_id__in=pinned_ids)[:remaining]
                     )
                 else:
                     newest_variants = []

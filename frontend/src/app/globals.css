@@ -36,17 +36,17 @@ html[lang="fa"] {
 
 .dark {
   color-scheme: dark;
-  --background: #0a0a0a;
+  --background: #07131D;
   --foreground: #fafafa;
-  --muted: #1a1a1a;
-  --card: #111315;
-  --muted-foreground: #a3a3a3;
-  --border: #2e2e2e;
-  --primary: var(--store-primary, #fafafa);
-  --primary-foreground: var(--store-primary-foreground, #171717);
-  --accent: var(--store-accent, #1a1a1a);
-  --accent-foreground: var(--store-accent-foreground, #fafafa);
-  --ring: var(--store-primary, #e5e5e5);
+  --muted: #173D52;
+  --card: #102635;
+  --muted-foreground: #b7cbd6;
+  --border: #173D52;
+  --primary: #176080;
+  --primary-foreground: #ffffff;
+  --accent: #173D52;
+  --accent-foreground: #fafafa;
+  --ring: #176080;
 }
 
 @theme inline {

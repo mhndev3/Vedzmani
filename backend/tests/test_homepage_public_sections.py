@@ -33,6 +33,9 @@ def test_newest_homepage_section_can_pin_selected_product_cards():
         product=pinned_product, name="آبی", slug="blue", position=0,
     )
     ColorVariant.objects.create(
+        product=pinned_product, name="سرمه‌ای", slug="navy", position=1,
+    )
+    ColorVariant.objects.create(
         product=newest_product, name="مشکی", slug="black", position=0,
     )
     section = HomepageSection.objects.create(
@@ -47,5 +50,30 @@ def test_newest_homepage_section_can_pin_selected_product_cards():
     assert response.status_code == 200
     row = response.data["sections"][0]
     assert row["product_ids"] == [pinned_product.pk]
-    assert row["products"][0]["id"] == pinned_product.pk
-    assert row["products"][1]["id"] == newest_product.pk
+    assert [item["id"] for item in row["products"]] == [pinned_product.pk, newest_product.pk]
+
+
+
+@pytest.mark.django_db
+def test_selected_products_section_returns_one_card_per_parent_product():
+    category = Category.objects.create(name="جکت چرم", slug="homepage-selected-leather")
+    product = Product.objects.create(
+        category=category, name="جکت چرمی", slug="homepage-selected-leather-product",
+        price="2500000", is_active=True,
+    )
+    ColorVariant.objects.create(product=product, name="مشکی", slug="black", position=0)
+    ColorVariant.objects.create(product=product, name="قهوه‌ای", slug="brown", position=1)
+    section = HomepageSection.objects.create(
+        title="منتخب جکت‌ها",
+        section_type=HomepageSection.TYPE_PRODUCTS,
+        status=HomepageSection.STATUS_PUBLISHED,
+        item_limit=8,
+    )
+    section.products.add(product)
+
+    response = APIClient().get("/api/catalog/homepage-sections/")
+
+    assert response.status_code == 200
+    row = response.data["sections"][0]
+    assert row["product_ids"] == [product.pk]
+    assert [item["id"] for item in row["products"]] == [product.pk]

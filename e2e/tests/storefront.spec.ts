@@ -216,6 +216,20 @@ test("theme toggle switches dark mode for the current visit and resets to light 
   await expect(html).not.toHaveClass(/dark/);
   await page.getByRole("button", { name: "حالت تیره" }).click();
   await expect(html).toHaveClass(/dark/);
+  await expect.poll(() => html.evaluate((element) => {
+    const styles = getComputedStyle(element);
+    return {
+      background: styles.getPropertyValue("--background").trim(),
+      card: styles.getPropertyValue("--card").trim(),
+      muted: styles.getPropertyValue("--muted").trim(),
+      primary: styles.getPropertyValue("--primary").trim(),
+    };
+  })).toEqual({
+    background: "#07131D",
+    card: "#102635",
+    muted: "#173D52",
+    primary: "#176080",
+  });
   await page.reload();
   await expect(html).not.toHaveClass(/dark/);
   await expect(page.getByRole("button", { name: "حالت تیره" })).toBeVisible();
@@ -355,5 +369,48 @@ test("each homepage product shelf does not repeat the same product", async ({ pa
       new Set(productSlugs).size,
       `Repeated products in shelf: ${productSlugs.join(", ")}`,
     ).toBe(productSlugs.length);
+  }
+});
+
+
+test("homepage category shelves contain every product in that category exactly once", async ({ page }) => {
+  await page.goto("/fa");
+
+  for (const slug of ["sweatshirts", "knitwear", "jeans", "hoodies", "leather-jackets"]) {
+    const expected = new Map<number, string>();
+    let pageNumber = 1;
+    let pageCount = 1;
+
+    while (pageNumber <= pageCount) {
+      const response = await page.request.get(
+        `/api/catalog/variant-products/?category=${slug}&page_size=60&page=${pageNumber}`,
+      );
+      expect(response.ok(), `Catalog request failed for ${slug}`).toBeTruthy();
+      const body = await response.json() as {
+        count: number;
+        results: { id: number; slug: string }[];
+      };
+      for (const product of body.results) {
+        if (!expected.has(product.id)) expected.set(product.id, product.slug);
+      }
+      pageCount = Math.ceil(body.count / 60);
+      pageNumber += 1;
+    }
+
+    const shelf = page.locator(`section[aria-labelledby="home-category-${slug}"]`);
+    if (expected.size === 0) {
+      await expect(shelf).toHaveCount(0);
+      continue;
+    }
+
+    await expect(shelf).toBeVisible();
+    const actualSlugs = await shelf.locator("li:not([aria-hidden='true']) a[href*='/products/']").evaluateAll((links) =>
+      links.map((link) => {
+        const url = new URL((link as HTMLAnchorElement).href);
+        return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
+      }).filter(Boolean),
+    );
+    expect(new Set(actualSlugs).size, `Duplicate cards in ${slug}`).toBe(actualSlugs.length);
+    expect(new Set(actualSlugs)).toEqual(new Set(expected.values()));
   }
 });
