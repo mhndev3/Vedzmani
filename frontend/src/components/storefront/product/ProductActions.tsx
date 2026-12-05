@@ -1,11 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Locale } from "@/i18n/config";
 import { apiRequest, BrowserApiError } from "@/lib/browser-api";
 
 type Favorite = { product_id: number; product_slug: string; product_name: string };
+
+let favoriteCache: Favorite[] | null = null;
+let favoriteRequest: Promise<Favorite[]> | null = null;
+
+function loadFavorites(): Promise<Favorite[]> {
+  if (favoriteCache) return Promise.resolve(favoriteCache);
+  if (!favoriteRequest) {
+    favoriteRequest = apiRequest<Favorite[]>("GET", "/api/catalog/favorites/")
+      .then((items) => { favoriteCache = items; return items; })
+      .finally(() => { favoriteRequest = null; });
+  }
+  return favoriteRequest;
+}
 
 function productPageUrl(locale: Locale, productSlug: string, variantSlug?: string) {
   const path = variantSlug
@@ -45,10 +58,11 @@ export function ProductActions({ productId, productSlug, productName, locale, va
   const [copied, setCopied] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const shareDialog = useRef<HTMLDialogElement>(null);
+  const shareTitleId = useId();
 
   useEffect(() => {
     let active = true;
-    apiRequest<Favorite[]>("GET", "/api/catalog/favorites/")
+    loadFavorites()
       .then((items) => { if (active) setSaved(items.some((item) => item.product_id === productId)); })
       .catch(() => { /* Guests can share; the save action will request sign-in. */ });
     return () => { active = false; };
@@ -69,10 +83,12 @@ export function ProductActions({ productId, productSlug, productName, locale, va
     try {
       if (saved) {
         await apiRequest("DELETE", `/api/catalog/favorites/${encodeURIComponent(productSlug)}/`);
+        favoriteCache = (favoriteCache ?? []).filter((item) => item.product_id !== productId);
         setSaved(false);
         setMessage("از نشان‌شده‌ها حذف شد.");
       } else {
         await apiRequest("POST", "/api/catalog/favorites/", { product_id: productId });
+        favoriteCache = [...(favoriteCache ?? []), { product_id: productId, product_slug: productSlug, product_name: productName }];
         setSaved(true);
         setMessage("به نشان‌شده‌ها اضافه شد.");
       }
@@ -145,7 +161,7 @@ export function ProductActions({ productId, productSlug, productName, locale, va
 
       <dialog
         ref={shareDialog}
-        aria-labelledby="product-share-title"
+        aria-labelledby={shareTitleId}
         onClose={() => setShareOpen(false)}
         onCancel={() => setShareOpen(false)}
         onClick={(event) => { if (event.target === event.currentTarget) setShareOpen(false); }}
@@ -154,7 +170,7 @@ export function ProductActions({ productId, productSlug, productName, locale, va
         <div className="p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="product-share-title" className="text-base font-semibold">اشتراک‌گذاری محصول</h2>
+              <h2 id={shareTitleId} className="text-base font-semibold">اشتراک‌گذاری محصول</h2>
               <p className="mt-1 truncate text-xs text-muted-foreground">{productName}</p>
             </div>
             <button type="button" onClick={() => setShareOpen(false)} aria-label="بستن پنجره اشتراک‌گذاری"
