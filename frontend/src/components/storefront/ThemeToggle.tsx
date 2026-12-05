@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "./icons";
 
-/** The `dark` class on <html> is the single source of truth (set pre-paint by the root layout script). */
+/** The `dark` class on <html> is the single source of truth (set to Light by the root layout on every load). */
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, {
@@ -19,13 +19,7 @@ export function ThemeToggle({ label }: { label: string }) {
   const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   function toggle() {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      /* storage unavailable: theme still applies for this page view */
-    }
+    document.documentElement.classList.toggle("dark", !dark);
   }
 
   return (
