@@ -26,6 +26,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <HomepageHeroSlider banners={content.banners.slice(0, 1)} locale={locale} slideshow={false} />
       )}
       <HomeCategoryGrid locale={locale} categories={content.categories} />
+      {content.discountedProducts.length > 0 && (
+        <NewestProductsCarousel
+          locale={locale}
+          t={t}
+          products={content.discountedProducts}
+          emptyText={t.home.emptySection}
+          title="تخفیف‌های ویژه"
+          eyebrow="فرصت‌های خرید"
+          sectionId="home-discounted-products"
+        />
+      )}
       <NewestProductsCarousel
         locale={locale}
         t={t}
@@ -33,6 +44,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         emptyText={t.home.emptySection}
         title={t.home.sections.newestProducts}
       />
+      {content.categoryShowcases.map(({ category, products }) => (
+        <NewestProductsCarousel
+          key={category.slug}
+          locale={locale}
+          t={t}
+          products={products}
+          emptyText={t.home.emptySection}
+          title={category.name}
+          eyebrow="ویترین دسته‌بندی"
+          sectionId={"home-category-" + category.slug}
+          viewAllHref={"/" + locale + "/categories/" + encodeURIComponent(category.slug)}
+        />
+      ))}
       {content.sections.map((section) => (
         section.section_type === "categories" ? (
           <AdminStorefrontSection key={section.id} section={{

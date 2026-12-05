@@ -245,6 +245,15 @@ def test_price_filters_use_sale_price_when_present():
     assert slugs(get(min_price=300, max_price=300)) == ["discounted"]  # inclusive bounds
 
 
+def test_sale_only_returns_only_active_discounted_products():
+    make("regular", price=1000)
+    make("discounted", price=1000, sale=750)
+    make("invalid-discount", price=1000, sale=None, active=False)
+    response = get(sale_only="true")
+    assert response.status_code == 200
+    assert slugs(response) == ["discounted"]
+
+
 def test_invalid_price_params_rejected():
     for params in ({"min_price": "abc"}, {"max_price": -1}, {"min_price": 10, "max_price": 5}):
         r = get(**params)

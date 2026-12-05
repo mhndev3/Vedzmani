@@ -50,6 +50,7 @@ class CatalogQuerySerializer(serializers.Serializer):
     min_price = serializers.IntegerField(required=False, min_value=0, max_value=10**14 - 1)
     max_price = serializers.IntegerField(required=False, min_value=0, max_value=10**14 - 1)
     in_stock = serializers.BooleanField(required=False)
+    sale_only = serializers.BooleanField(required=False)
     sort = serializers.ChoiceField(required=False, choices=list(SORT_OPTIONS))
 
     def validate_category(self, value):
@@ -114,6 +115,9 @@ def build_product_queryset(params: dict):
 
     if params.get("category"):
         qs = qs.filter(category__slug__in=params["category"])
+
+    if params.get("sale_only"):
+        qs = qs.filter(sale_price__isnull=False)
 
     if params.get("collection"):
         in_collection = Product.collections.through.objects.filter(
@@ -215,6 +219,9 @@ def build_variant_queryset(params: dict):
 
     if params.get("category"):
         qs = qs.filter(product__category__slug__in=params["category"])
+
+    if params.get("sale_only"):
+        qs = qs.filter(product__sale_price__isnull=False)
 
     if params.get("collection"):
         in_collection = Product.collections.through.objects.filter(
