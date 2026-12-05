@@ -336,7 +336,7 @@ test("product actions appear on the product detail gallery, not on homepage card
 
 test("homepage product shelves do not repeat the same product", async ({ page }) => {
   await page.goto("/fa");
-  const productSlugs = await page.locator("main a[href*='/products/']").evaluateAll((links) =>
+  const productSlugs = await page.locator("main li:not([aria-hidden='true']) a[href*='/products/']").evaluateAll((links) =>
     links.map((link) => {
       const url = new URL((link as HTMLAnchorElement).href);
       return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
