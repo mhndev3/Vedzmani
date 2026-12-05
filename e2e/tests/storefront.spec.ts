@@ -353,8 +353,10 @@ test("each homepage product shelf does not repeat the same product", async ({ pa
 
   const shelves = await page.locator("main section").evaluateAll((sections) =>
     sections.map((section) =>
-      Array.from(section.querySelectorAll("li:not([aria-hidden='true']) a[href*='/products/']"))
-        .map((link) => {
+      Array.from(section.querySelectorAll("li:not([aria-hidden='true'])"))
+        .map((item) => {
+          const link = item.querySelector("a[href*='/products/']");
+          if (!link) return "";
           const url = new URL((link as HTMLAnchorElement).href);
           return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
         })
@@ -406,8 +408,10 @@ test("homepage category shelves contain every product in that category exactly o
     await expect(shelf).toBeVisible();
     // aria-hidden is used by the carousel for off-screen slides; those cards
     // are still part of the shelf and must be included in the catalog check.
-    const actualSlugs = await shelf.locator("a[href*='/products/']").evaluateAll((links) =>
-      links.map((link) => {
+    const actualSlugs = await shelf.locator("li").evaluateAll((items) =>
+      items.map((item) => {
+        const link = item.querySelector("a[href*='/products/']");
+        if (!link) return "";
         const url = new URL((link as HTMLAnchorElement).href);
         return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
       }).filter(Boolean),
