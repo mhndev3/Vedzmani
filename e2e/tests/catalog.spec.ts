@@ -87,7 +87,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     const productDetail = await detailResponse.json();
     const blackVariant = productDetail.colors.find((color: { slug: string }) => color.slug === "black");
     const numericCode = blackVariant?.product_code;
-    expect(numericCode).toMatch(/^\\d+$/);
+    expect(numericCode).toMatch(/^\d+$/);
 
     await page.getByRole("button", { name: "جستجوی محصولات" }).click();
     const input = page.getByRole("searchbox", { name: "جستجوی نام یا کد محصول" });
