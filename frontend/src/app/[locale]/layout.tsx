@@ -19,10 +19,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
+  themeColor: "#ffffff",
 };
 
 /** Indexing remains disabled in development/preview builds. */
@@ -73,8 +70,8 @@ export async function generateMetadata({
   };
 }
 
-// Runs before first paint: stored choice, else system preference.
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");var d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;if(d)document.documentElement.classList.add("dark")}catch(e){}})()`;
+// A saved user choice wins. First-time visitors always start in Light Mode.
+const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}})()`;
 
 type StorefrontThemeSettings = {
   primary: string;
@@ -120,11 +117,7 @@ export default async function RootLayout({
     "--store-accent": theme.accent,
     "--store-accent-foreground": theme.accent_foreground,
     "--store-radius": theme.radius === "compact" ? "0.35rem" : theme.radius === "rounded" ? "1rem" : "0.5rem",
-    "--store-font-family": theme.font === "classic"
-      ? '"Noto Naskh Arabic", Tahoma, serif'
-      : theme.font === "persian-modern"
-        ? 'Tahoma, "Noto Sans Arabic", sans-serif'
-        : "var(--font-body)",
+    "--store-font-family": '"Mikhak", Tahoma, "Noto Sans Arabic", sans-serif',
     "--store-motion-duration": theme.motion === "subtle" ? "180ms" : "280ms",
   } as CSSProperties;
 

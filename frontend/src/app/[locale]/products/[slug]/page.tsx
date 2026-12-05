@@ -159,7 +159,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             salePrice={product.sale_price}
             locale={locale}
             t={t}
-            className="mt-3 text-lg"
+            className="mt-3 text-xl"
           />
           {color && (
             <p className={`mt-2 text-sm ${inStock ? "text-muted-foreground" : "font-medium"}`}>
