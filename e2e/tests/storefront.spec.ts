@@ -406,9 +406,9 @@ test("homepage category shelves contain every product in that category exactly o
     }
 
     await expect(shelf).toBeVisible();
-    // aria-hidden is used by the carousel for off-screen slides; those cards
-    // are still part of the shelf and must be included in the catalog check.
-    const actualSlugs = await shelf.locator("li").evaluateAll((items) =>
+    // CarouselTrack appends inert aria-hidden clones for infinite scrolling.
+    // Count only the original product cards, not those visual loop copies.
+    const actualSlugs = await shelf.locator("li:not([aria-hidden='true'])").evaluateAll((items) =>
       items.map((item) => {
         const link = item.querySelector("a[href*='/products/']");
         if (!link) return "";
