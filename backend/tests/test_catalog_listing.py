@@ -90,6 +90,8 @@ def add_image(variant, key, *, position=0, primary=False, active=True):
 def test_basic_listing_shape_and_no_private_fields():
     p = make("alpha", variants={"black": {"m": 3}, "white": {"s": 0}})
     add_image(p.color_variants.get(slug="black"), "alpha/b0.webp", primary=True)
+    add_image(p.color_variants.get(slug="black"), "alpha/b1.webp", position=1)
+    add_image(p.color_variants.get(slug="white"), "alpha/w0.webp", primary=True)
     r = get()
     assert r.status_code == 200
     body = r.json()
@@ -101,6 +103,11 @@ def test_basic_listing_shape_and_no_private_fields():
     assert item["in_stock"] is True
     assert item["image"] == {"url": "/media/alpha/b0.webp", "thumbnail_url": "/media/alpha/b0.webp", "alt_text": "alt", "width": 800, "height": 1000}
     assert [c["slug"] for c in item["colors"]] == ["black", "white"]
+    assert all(set(c) == {"id", "name", "slug", "product_code", "hex_color", "images", "in_stock"} for c in item["colors"])
+    assert item["colors"][0]["in_stock"] is True
+    assert [image["url"] for image in item["colors"][0]["images"]] == ["/media/alpha/b0.webp", "/media/alpha/b1.webp"]
+    assert item["colors"][1]["in_stock"] is False
+    assert item["colors"][1]["images"][0]["url"] == "/media/alpha/w0.webp"
     raw = r.content.decode()
     for secret in ("stock_quantity", "sku", "storage_key", "is_active", "description"):
         assert secret not in raw
@@ -169,6 +176,20 @@ def test_search_fields_and_case_insensitivity():
     assert slugs(get(search="red-jacket")) == ["red-jacket"]  # slug
     assert slugs(get(search="VZ-RED-JACKET")) == ["red-jacket"]  # product code
     assert get(search="nothing-like-this").json()["count"] == 0
+
+
+def test_product_search_matches_color_names_without_duplicate_product_rows():
+    product = make("colored", variants={"black": {"m": 2}, "white": {"m": 0}})
+    response = get(search="Black")
+    assert response.status_code == 200
+    assert response.json()["count"] == 1
+    assert response.json()["results"][0]["id"] == product.id
+
+    variant_code = product.color_variants.get(slug="white").product_code
+    code_response = get(search=variant_code)
+    assert code_response.status_code == 200
+    assert code_response.json()["count"] == 1
+    assert code_response.json()["results"][0]["id"] == product.id
 
 
 def test_search_terms_are_anded_and_wildcards_are_literal():
@@ -392,6 +413,6 @@ def test_listing_query_count_is_constant(django_assert_max_num_queries):
         for v in p.color_variants.all():
             add_image(v, f"p{n}/{v.slug}-0.webp", position=0, primary=True)
             add_image(v, f"p{n}/{v.slug}-1.webp", position=1)
-    with django_assert_max_num_queries(3):  # count + products + color swatches
+    with django_assert_max_num_queries(4):  # count + products + color variants + image galleries
         r = get(search="p", category="hoodie", in_stock="true", sort="price_asc", page_size=12)
     assert r.status_code == 200 and len(r.json()["results"]) == 12

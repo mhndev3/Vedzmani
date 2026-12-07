@@ -1,14 +1,13 @@
 """Catalog listing query builders: parameter validation, filtering, search and sorting.
 
-The compatibility product endpoint pages Product rows without join fan-out. The storefront
-variant endpoint pages ColorVariant rows, intentionally returning one card per active color.
-Both builders keep filters and ordering in SQL; related collections and purchasable sizes use
-Exists subqueries so each endpoint has an accurate count and no accidental row multiplication.
+The public product endpoint pages Product rows without join fan-out. The compatibility variant endpoint pages
+ColorVariant rows for callers that explicitly need color-level records. Both builders keep filters and ordering in
+SQL; related collections and purchasable sizes use Exists subqueries so each endpoint has an accurate count.
 """
 
 import re
 
-from django.db.models import DecimalField, Exists, OuterRef, Q, Subquery
+from django.db.models import DecimalField, Exists, OuterRef, Prefetch, Q, Subquery
 from django.db.models.functions import Coalesce
 from rest_framework import serializers
 
@@ -73,6 +72,16 @@ def _search_q(term: str) -> Q:
         collection__is_active=True,
         collection__name__icontains=term,
     )
+    color_match = ColorVariant.objects.filter(
+        product_id=OuterRef("pk"),
+        is_active=True,
+        name__icontains=term,
+    )
+    variant_code_lookup = Q(product_code=term) if term.isdigit() else Q(product_code__icontains=term)
+    variant_code_match = ColorVariant.objects.filter(
+        product_id=OuterRef("pk"),
+        is_active=True,
+    ).filter(variant_code_lookup)
     return (
         Q(name__icontains=term)
         | Q(product_code__icontains=term)
@@ -80,6 +89,8 @@ def _search_q(term: str) -> Q:
         | Q(description__icontains=term)
         | Q(category__name__icontains=term)
         | Q(Exists(collection_match))
+        | Q(Exists(color_match))
+        | Q(Exists(variant_code_match))
     )
 
 
@@ -149,8 +160,23 @@ def build_product_queryset(params: dict):
 
 
 def active_colors_queryset():
-    """Lightweight swatch data for product cards (no images, no sizes)."""
-    return ColorVariant.objects.filter(is_active=True).only("id", "product_id", "name", "slug", "hex_color", "position")
+    """Lightweight swatches for the legacy color-level endpoint (no images, no sizes)."""
+    return ColorVariant.objects.filter(is_active=True).only("id", "product_id", "name", "slug", "product_code", "hex_color", "position")
+
+
+def active_card_colors_queryset():
+    """Active color options with ordered galleries and per-color stock for product cards."""
+    purchasable = VariantSize.objects.filter(variant=OuterRef("pk"), is_active=True)
+    images = VariantImage.objects.filter(is_active=True).only(
+        "id", "variant_id", "storage_key", "thumbnail_storage_key", "display_storage_key",
+        "alt_text", "position", "is_primary", "width", "height",
+    ).order_by("-is_primary", "position", "id")
+    return (
+        ColorVariant.objects.filter(is_active=True)
+        .only("id", "product_id", "name", "slug", "product_code", "hex_color", "position")
+        .annotate(in_stock=Exists(purchasable.filter(stock_quantity__gt=0)))
+        .prefetch_related(Prefetch("images", queryset=images))
+    )
 
 
 def _variant_search_q(term: str) -> Q:

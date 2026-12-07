@@ -385,7 +385,7 @@ test("homepage category shelves contain every product in that category exactly o
 
     while (pageNumber <= pageCount) {
       const response = await page.request.get(
-        `/api/catalog/variant-products/?category=${slug}&page_size=60&page=${pageNumber}`,
+        `/api/catalog/products/?category=${slug}&page_size=60&page=${pageNumber}`,
       );
       expect(response.ok(), `Catalog request failed for ${slug}`).toBeTruthy();
       const body = await response.json() as {

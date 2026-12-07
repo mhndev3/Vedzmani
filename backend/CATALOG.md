@@ -79,10 +79,12 @@ params are ignored; invalid values return `400` with the standard `{"error": {..
 `color`, `size` and `in_stock` are evaluated against **one** `VariantSize` row: `color=black&size=m&in_stock=true` means
 "a black, size-M unit that is in stock", not "has black somewhere and M somewhere".
 
-Result item (card data only): `id, name, slug, price, sale_price, category{name,slug}, in_stock, image, colors[]`.
-`image` is one representative image (first active variant by position, its primary image first, else lowest
-position; `null` if none) as `{url, thumbnail_url, alt_text, width, height}` built via the CDN helper. `colors[]` are
-`{name, slug, hex_color}` swatches of active variants. No sizes, SKUs, stock quantities, storage keys or descriptions.
+Result item (card data only): `id, name, slug, code, price, sale_price, category{name,slug}, in_stock, image, colors[]`.
+`image` is one representative fallback image as `{url, thumbnail_url, alt_text, width, height}`. Each active
+`colors[]` item contains `{id, name, slug, product_code, hex_color, images[], in_stock}`. Its `images[]` are that color's active
+images ordered primary-first, then by position and id, with CDN-safe `url`, `thumbnail_url`, `display_url`, `alt_text`,
+`position`, `is_primary`, `width` and `height`. Per-color stock is a boolean only. No sizes, SKUs, stock quantities,
+storage keys or descriptions are exposed in product-card data.
 
 Performance: filtering, search, price and ordering are SQL. Collections/variants/sizes are `Exists` sub-queries (no
 join fan-out, so no duplicates and an exact `count`). In-stock flag and representative image are annotations
@@ -108,26 +110,25 @@ queries regardless of catalog size or selected category count. Added so the stor
 
 ### Storefront (frontend) notes
 Routes: `/[locale]/products` (listing), `/[locale]/products/[slug]` (legacy detail) and `/[locale]/products/[slug]/[variant]` (one color variant per detail page).
-Each color card links to its own variant route; the page shows only that variant's gallery, stock and size options. Legacy product URLs remain supported.
+Each product is rendered once per product id. Its card offers all active color swatches; selecting a swatch changes the card gallery to images owned by that color and updates the detail-page link. The image transition cross-fades, and reduced-motion preferences disable the animation. Product detail routes still resolve the selected variant and show only its gallery, stock and size options. Legacy product URLs remain supported.
 Filters use a staged GET flow: choosing a category refreshes dependent facets through a draft URL parameter without changing the visible results. The customer chooses collections, colors, sizes and price constraints, sees the matching count on the apply button, and only then submits the applied filters. The listing remains server-rendered; `FilterDrawer`, `AddToCart` and the product-detail `ProductGallery` are client components.
 The product gallery orders the primary image first and slides through the selected color's images. Selecting another color
 keeps URL state and cross-fades to that color's gallery. The size selector shows exact stock quantities; zero-stock sizes
 are red and disabled. After a size is selected, its resolved size description and measurement rows appear and update when the customer changes size; color + size descriptions override the product + size description, and no empty section/table is shown when no data was entered. All storefront prices are formatted in Toman. E2E fixtures: `e2e/seed_catalog.py` (throwaway DB only).
 
 
-### Color-level storefront cards
+### Color-level compatibility endpoint
 
-The storefront listing uses `GET /api/catalog/variant-products/`. Unlike the legacy product-level
-`/products/` response documented above, this endpoint returns **one row per active ColorVariant**.
-Each row carries the parent product identity, category and price plus the exact color's
-`variant_id`, color label/slug, representative image and stock flag. Image selection is scoped
-strictly to that variant; a card never borrows another color's image. Search also matches the color
-name, and color/size/in-stock filters apply to the same variant. Pagination counts color cards, not
-parent products.
+`GET /api/catalog/variant-products/` remains available for integrations that explicitly need one row per active
+`ColorVariant`. It is not used by the storefront's product listing, homepage shelves, category shelves, search
+suggestions or sitemap. Those surfaces use `GET /api/catalog/products/`, which returns one row per parent product
+and embeds each active color's own ordered image gallery and per-color stock boolean.
 
-The storefront links each card to `/[locale]/products/<product-slug>/<variant-slug>`.
-The variant detail page resolves the existing parent product and the exact `ColorVariant`, showing
-only its images and `VariantSize` rows. Size-specific stock, SKU, measurements, descriptions,
-guest-cart snapshots and cart `VariantSize` references remain unchanged. No product rows, variant rows, inventory quantities or media files are duplicated.
-Products with one active color still produce one card; inactive colors and unpublished products
-remain hidden. The legacy `/products/` endpoint remains available for compatibility.
+Color and size filters on the product endpoint still describe one purchasable `VariantSize` row, so combined filters
+cannot accidentally match different variants. Search includes product names/codes, active color names and variant
+codes without creating duplicate product rows. Pagination counts products rather than colors.
+
+Selecting a color on a product card updates its displayed image to that color's first gallery image, marks the
+selected swatch, updates stock status and changes the detail-page link to the matching variant. The previous image
+fades out as the new color image fades in. Product detail routes and cart inventory continue to use the original
+`ColorVariant` and `VariantSize` records; no product, variant, stock or media data is duplicated.

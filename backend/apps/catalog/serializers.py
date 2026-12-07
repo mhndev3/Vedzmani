@@ -133,6 +133,17 @@ class ColorSwatchSerializer(serializers.ModelSerializer):
         fields = ["name", "slug", "hex_color"]
 
 
+class ProductCardColorSerializer(serializers.ModelSerializer):
+    """Color option and its ordered, color-owned gallery for a single product card."""
+
+    images = VariantImageSerializer(many=True, read_only=True)
+    in_stock = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = ColorVariant
+        fields = ["id", "name", "slug", "product_code", "hex_color", "images", "in_stock"]
+
+
 class ProductListSerializer(serializers.ModelSerializer):
     """Product-card representation: one representative image, color swatches, stock flag.
 
@@ -143,7 +154,7 @@ class ProductListSerializer(serializers.ModelSerializer):
     code = serializers.CharField(source="product_code", read_only=True, allow_null=True)
     in_stock = serializers.BooleanField(read_only=True)
     image = serializers.SerializerMethodField()
-    colors = ColorSwatchSerializer(source="active_colors", many=True, read_only=True)
+    colors = ProductCardColorSerializer(source="active_colors", many=True, read_only=True)
 
     class Meta:
         model = Product

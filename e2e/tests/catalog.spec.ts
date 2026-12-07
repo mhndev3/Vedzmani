@@ -29,23 +29,30 @@ test.describe("کاتالوگ دسکتاپ", () => {
   test("همه محصولات منتشرشده با صفحه‌بندی نمایش داده می‌شوند", async ({ page }) => {
     await page.goto("/fa/products");
     await expect(page.getByRole("heading", { level: 1, name: "همه محصولات" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "۶۰ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
     await expect(cards(page)).toHaveCount(24);
-    await expect(page.getByText("صفحه ۱ از ۳")).toBeVisible();
+    await expect(page.getByText("صفحه ۱ از ۲")).toBeVisible();
   });
 
-  test("هر رنگ در فهرست کارت مستقل با تصویر همان رنگ دارد", async ({ page }) => {
+  test("هر محصول یک کارت دارد و انتخاب رنگ گالری همان کارت را عوض می‌کند", async ({ page }) => {
     await page.goto("/fa/products?search=E2E-HOODIE-01");
     const blackCard = page.locator('a[href="/fa/products/e2e-hoodie-01/black"]');
-    const whiteCard = page.locator('a[href="/fa/products/e2e-hoodie-01/white"]');
     await expect(blackCard).toBeVisible();
-    await expect(whiteCard).toBeVisible();
     await expect(blackCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 Black front");
+    const card = blackCard.locator("xpath=ancestor::li[1]");
+    await expect(card.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "true");
+    await expect(card.getByRole("button", { name: "White" })).toHaveAttribute("aria-pressed", "false");
+    await card.getByRole("button", { name: "White" }).click();
+    const whiteCard = page.locator('a[href="/fa/products/e2e-hoodie-01/white"]');
+    await expect(whiteCard).toBeVisible();
     await expect(whiteCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 White front");
-    await expect(blackCard).toContainText("Black");
-    await expect(whiteCard).toContainText("White");
-    await expect(blackCard).not.toContainText("کد محصول:");
-    await expect(whiteCard).not.toContainText("کد محصول:");
+    // The card link href changes with the selected color, so re-anchor the card
+    // from the updated link instead of retaining a locator tied to the old URL.
+    const selectedCard = whiteCard.locator("xpath=ancestor::li[1]");
+    await expect(selectedCard.getByRole("button", { name: "White" })).toHaveAttribute("aria-pressed", "true");
+    await expect(selectedCard.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "false");
+    await expect(selectedCard).toContainText("White");
+    await expect(selectedCard).toContainText("ناموجود");
   });
 
   test("فیلتر دسکتاپ به‌صورت سایدبار ثابت می‌ماند، حتی پس از ناوبری فیلتر", async ({ page }) => {
@@ -121,13 +128,13 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await menu.getByRole("link", { name: "تی شرت" }).click();
     await expect(page).toHaveURL(/\/fa\/categories\/t-shirts$/);
     await expect(page.getByRole("heading", { level: 1, name: "تی شرت" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۱۵ محصول" })).toBeVisible();
 
     await page.goto("/fa/products?category=hoodies");
     await page.getByRole("checkbox", { name: "فقط کالاهای موجود" }).check();
     await page.getByRole("button", { name: /اعمال فیلترها/ }).click();
     await expect(page).toHaveURL(/in_stock=true/);
-    await expect(page.getByRole("heading", { level: 2, name: "۲۷ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۱۴ محصول" })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: "هودی" })).toBeChecked();
   });
 
@@ -138,19 +145,19 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await page.getByRole("checkbox", { name: "هودی" }).check();
     await expect(page).toHaveURL(/draft_category=hoodies/);
     await expect(page).toHaveURL(/filter_preview=1/);
-    await expect(page.getByRole("heading", { level: 2, name: "۶۰ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: "هودی" })).toBeChecked();
     await expect(page.getByRole("group", { name: "کالکشن" })).toContainText("Winter");
-    await expect(page.getByRole("group", { name: "رنگ" })).toContainText("Black");
+    await expect(page.getByRole("group", { name: "رنگ", exact: true })).toContainText("Black");
     await expect(page.getByRole("group", { name: "سایز" })).toContainText("M");
-    await expect(page.getByRole("button", { name: "اعمال فیلترها (۳۰)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "اعمال فیلترها (۱۵)" })).toBeVisible();
 
     const browserDiagnostics = captureBrowserDiagnostics(page);
     await page.getByRole("button", { name: /اعمال فیلترها/ }).click();
     await expect(page).toHaveURL(/category=hoodies/);
     await expect(page).not.toHaveURL(/draft_category=/);
     await expect(page).not.toHaveURL(/filter_preview=1/);
-    await expect(cards(page)).toHaveCount(24, { timeout: 3000 }).catch(() => undefined);
+    await expect(cards(page)).toHaveCount(15, { timeout: 3000 }).catch(() => undefined);
     const renderedPageState = await page.locator("body").evaluate((body) => ({
       url: window.location.href,
       text: body.innerText.slice(0, 3000),
@@ -161,8 +168,8 @@ test.describe("کاتالوگ دسکتاپ", () => {
       alerts: Array.from(body.querySelectorAll('[role="alert"]')).map((alert) => alert.textContent),
     }));
     const renderedCardHrefs = await cards(page).evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")));
-    expect(renderedCardHrefs, "Rendered catalog state after applying hoodies: " + JSON.stringify({ ...renderedPageState, browserDiagnostics })).toHaveLength(24);
-    expect(renderedCardHrefs.filter((href) => href?.includes("/e2e-hoodie-")), "Unexpected rendered catalog cards: " + JSON.stringify(renderedCardHrefs)).toHaveLength(24);
+    expect(renderedCardHrefs, "Rendered catalog state after applying hoodies: " + JSON.stringify({ ...renderedPageState, browserDiagnostics })).toHaveLength(15);
+    expect(renderedCardHrefs.filter((href) => href?.includes("/e2e-hoodie-")), "Unexpected rendered catalog cards: " + JSON.stringify(renderedCardHrefs)).toHaveLength(15);
     expect(renderedCardHrefs.filter((href) => href?.includes("/e2e-tee-")), "T-shirt cards leaked into hoodie results: " + JSON.stringify(renderedCardHrefs)).toHaveLength(0);
   });
 
@@ -180,7 +187,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     const sidebar = page.locator('div[aria-label="فیلترها"]');
     await expect(sidebar.getByLabel("حداقل قیمت")).toHaveValue("14000");
     await expect(sidebar.getByTestId("price-range-control").locator('input[type="range"]')).toHaveCount(2);
-    await expect(cards(page)).toHaveCount(4);
+    await expect(cards(page)).toHaveCount(2);
   });
 
   test("مرتب‌سازی با لینک‌ها اعمال می‌شود", async ({ page }) => {
@@ -198,14 +205,14 @@ test.describe("کاتالوگ دسکتاپ", () => {
 
   test("صفحه‌بندی وضعیت فیلتر را حفظ می‌کند", async ({ page }) => {
     await page.goto("/fa/products?sort=price_asc");
-    await expect(page.getByText("صفحه ۱ از ۳")).toBeVisible();
+    await expect(page.getByText("صفحه ۱ از ۲")).toBeVisible();
     await page.getByRole("link", { name: "بعدی" }).click();
     await expect(page).toHaveURL(/page=2/);
     await expect(page).toHaveURL(/sort=price_asc/);
-    await expect(page.getByText("صفحه ۲ از ۳")).toBeVisible();
-    await expect(cards(page)).toHaveCount(24);
+    await expect(page.getByText("صفحه ۲ از ۲")).toBeVisible();
+    await expect(cards(page)).toHaveCount(6);
     await page.goBack();
-    await expect(page.getByText("صفحه ۱ از ۳")).toBeVisible();
+    await expect(page.getByText("صفحه ۱ از ۲")).toBeVisible();
   });
 
   test("صفحه خارج از محدوده به صفحه اول برمی‌گردد", async ({ page }) => {
@@ -219,7 +226,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(page.getByText("محصولی پیدا نشد")).toBeVisible();
     await page.getByRole("link", { name: "پاک کردن جستجو و فیلترها" }).click();
     await expect(page).toHaveURL(/\/fa\/products$/);
-    await expect(page.getByRole("heading", { level: 2, name: "۶۰ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
   });
 
   test("صفحه محصول، رنگ و موجودی سایزها را نشان می‌دهد", async ({ page }) => {
@@ -342,11 +349,11 @@ test.describe("کاتالوگ موبایل", () => {
     await expect(page).toHaveURL(/filter_preview=1/);
     await expect(page).toHaveURL(/filters_open=1/);
     await expect(dialog).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "۶۰ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
     await expect(dialog.getByRole("checkbox", { name: "تی شرت" })).toBeChecked();
     await expect(dialog.getByRole("group", { name: "رنگ" })).toBeVisible();
     await expect(dialog.getByRole("group", { name: "سایز" })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "اعمال فیلترها (۳۰)" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "اعمال فیلترها (۱۵)" })).toBeVisible();
 
     const browserDiagnostics = captureBrowserDiagnostics(page);
     await dialog.getByRole("button", { name: /اعمال فیلترها/ }).click();
@@ -354,7 +361,7 @@ test.describe("کاتالوگ موبایل", () => {
     await expect(page).not.toHaveURL(/draft_category=/);
     await expect(page).not.toHaveURL(/filter_preview=1/);
     await expect(dialog).toBeHidden();
-    await expect(cards(page)).toHaveCount(24, { timeout: 3000 });
+    await expect(cards(page)).toHaveCount(15, { timeout: 3000 });
     const renderedPageState = await page.locator("body").evaluate((body) => ({
       url: window.location.href,
       text: body.innerText.slice(0, 3000),
@@ -365,8 +372,8 @@ test.describe("کاتالوگ موبایل", () => {
       alerts: Array.from(body.querySelectorAll('[role="alert"]')).map((alert) => alert.textContent),
     }));
     const renderedCardHrefs = await cards(page).evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")));
-    expect(renderedCardHrefs, "Rendered catalog state after applying t-shirts: " + JSON.stringify({ ...renderedPageState, browserDiagnostics })).toHaveLength(24);
-    expect(renderedCardHrefs.filter((href) => href?.includes("/e2e-tee-")), "Unexpected rendered catalog cards: " + JSON.stringify(renderedCardHrefs)).toHaveLength(24);
+    expect(renderedCardHrefs, "Rendered catalog state after applying t-shirts: " + JSON.stringify({ ...renderedPageState, browserDiagnostics })).toHaveLength(15);
+    expect(renderedCardHrefs.filter((href) => href?.includes("/e2e-tee-")), "Unexpected rendered catalog cards: " + JSON.stringify(renderedCardHrefs)).toHaveLength(15);
     expect(renderedCardHrefs.filter((href) => href?.includes("/e2e-hoodie-")), "Hoodie cards leaked into t-shirt results: " + JSON.stringify(renderedCardHrefs)).toHaveLength(0);
   });
 
