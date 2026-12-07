@@ -114,10 +114,14 @@ export default async function RootLayout({
   }
 
   const themeStyle = {
-    "--store-primary": theme.primary,
-    "--store-primary-foreground": theme.primary_foreground,
-    "--store-accent": theme.accent,
-    "--store-accent-foreground": theme.accent_foreground,
+    "--store-light-primary": theme.mode === "light" ? theme.primary : "#6a2931",
+    "--store-light-primary-foreground": theme.mode === "light" ? theme.primary_foreground : "#f3ece2",
+    "--store-light-accent": theme.mode === "light" ? theme.accent : "#e7d8c3",
+    "--store-light-accent-foreground": theme.mode === "light" ? theme.accent_foreground : "#531b24",
+    "--store-dark-primary": theme.mode === "dark" ? theme.primary : "#0f5e83",
+    "--store-dark-primary-foreground": theme.mode === "dark" ? theme.primary_foreground : "#e1f2fa",
+    "--store-dark-accent": theme.mode === "dark" ? theme.accent : "#0a3c55",
+    "--store-dark-accent-foreground": theme.mode === "dark" ? theme.accent_foreground : "#e1f2fa",
     "--store-radius": theme.radius === "compact" ? "0.35rem" : theme.radius === "rounded" ? "1rem" : "0.5rem",
     "--store-font-family": '"Mikhak", Tahoma, "Noto Sans Arabic", sans-serif',
     "--store-motion-duration": theme.motion === "subtle" ? "180ms" : "280ms",
