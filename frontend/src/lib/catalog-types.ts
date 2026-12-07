@@ -11,6 +11,7 @@ export type Swatch = { name: string; slug: string; hex_color: string | null };
 
 export type ProductCardColor = Swatch & {
   id: number;
+  product_code: string | null;
   images: CatalogImage[];
   in_stock: boolean;
 };
