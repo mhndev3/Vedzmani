@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Locale } from "@/i18n/config";
 import { SearchIcon, CloseIcon } from "./icons";
 
-type SearchProduct = { id: number; variant_id: number; name: string; slug: string; code: string | null; color: { name: string; slug: string } };
+type SearchProduct = { id: number; name: string; slug: string; code: string | null; colors: { name: string; slug: string }[] };
 type SearchResponse = { results: SearchProduct[] };
 const HISTORY_KEY = "vedzmani:search-history";
 
@@ -62,7 +62,7 @@ export function SearchButton({
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
-        const response = await fetch(`/api/catalog/variant-products/?search=${encodeURIComponent(term)}&page_size=8`, {
+        const response = await fetch(`/api/catalog/products/?search=${encodeURIComponent(term)}&page_size=8`, {
           credentials: "same-origin",
           cache: "no-store",
           signal: controller.signal,
@@ -135,7 +135,7 @@ export function SearchButton({
   function choose(product: SearchProduct) {
     remember(query);
     close();
-    router.push(`/${locale}/products/${product.slug}/${encodeURIComponent(product.color.slug)}`);
+    router.push(product.colors[0] ? `/${locale}/products/${product.slug}/${encodeURIComponent(product.colors[0].slug)}` : `/${locale}/products/${product.slug}`);
   }
 
   const showPanel = expanded && (query.trim().length > 0 || history.length > 0);
@@ -232,13 +232,13 @@ export function SearchButton({
           ) : results.length > 0 ? (
             <ul className="space-y-1">
               {results.map((product) => (
-                <li key={product.variant_id}>
+                <li key={product.id}>
                   <button
                     type="button"
                     onClick={() => choose(product)}
                     className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-start transition hover:bg-muted"
                   >
-                    <span className="min-w-0 truncate text-sm font-medium">{product.name} · {product.color.name}</span>
+                    <span className="min-w-0 truncate text-sm font-medium">{product.name}{product.colors.length ? ` · ${product.colors[0].name}${product.colors.length > 1 ? ` +${product.colors.length - 1}` : ""}` : ""}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">کد: {product.code ?? "ثبت نشده"}</span>
                   </button>
                 </li>
