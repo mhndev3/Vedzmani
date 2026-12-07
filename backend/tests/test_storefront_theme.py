@@ -10,6 +10,7 @@ pytestmark = pytest.mark.django_db
 
 def valid_settings(**overrides):
     value = {
+        "mode": "light",
         "primary": "#223344",
         "primary_foreground": "#ffffff",
         "accent": "#eeeeee",
@@ -43,7 +44,8 @@ def test_theme_draft_is_not_public_until_published(make_staff):
 
     public_before = client.get("/api/catalog/storefront/theme/")
     assert public_before.status_code == 200
-    assert public_before.json()["settings"]["primary"] == "#171717"
+    assert public_before.json()["settings"]["mode"] == "light"
+    assert public_before.json()["settings"]["primary"] == "#6a2931"
 
     published = client.post(
         "/api/admin/storefront/theme/",
@@ -59,6 +61,7 @@ def test_theme_draft_is_not_public_until_published(make_staff):
     "overrides",
     [
         {"primary": "red"},
+        {"mode": "auto"},
         {"font": "external-font-url"},
         {"radius": "999px"},
         {"motion": "javascript:alert(1)"},
