@@ -64,7 +64,7 @@ class ProductDetailView(RetrieveAPIView):
 class ProductListView(ListAPIView):
     """Public, paginated listing of active products with search, filters and whitelisted sorting.
 
-    All filtering/sorting is in SQL; per page: 1 count + 1 products + 1 color/gallery prefetch query.
+    All filtering/sorting is in SQL; per page: 1 count + 1 products + 1 color variants query + 1 ordered gallery query.
     """
 
     serializer_class = ProductListSerializer
