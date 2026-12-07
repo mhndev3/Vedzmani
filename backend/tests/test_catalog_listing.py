@@ -177,6 +177,20 @@ def test_search_fields_and_case_insensitivity():
     assert get(search="nothing-like-this").json()["count"] == 0
 
 
+def test_product_search_matches_color_names_without_duplicate_product_rows():
+    product = make("colored", variants={"black": {"m": 2}, "white": {"m": 0}})
+    response = get(search="Black")
+    assert response.status_code == 200
+    assert response.json()["count"] == 1
+    assert response.json()["results"][0]["id"] == product.id
+
+    variant_code = product.color_variants.get(slug="white").product_code
+    code_response = get(search=variant_code)
+    assert code_response.status_code == 200
+    assert code_response.json()["count"] == 1
+    assert code_response.json()["results"][0]["id"] == product.id
+
+
 def test_search_terms_are_anded_and_wildcards_are_literal():
     make("a", name="Black Hoodie")
     make("b", name="Black Pants", category="pants")
