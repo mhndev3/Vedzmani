@@ -73,6 +73,16 @@ def _search_q(term: str) -> Q:
         collection__is_active=True,
         collection__name__icontains=term,
     )
+    color_match = ColorVariant.objects.filter(
+        product_id=OuterRef("pk"),
+        is_active=True,
+        name__icontains=term,
+    )
+    variant_code_match = ColorVariant.objects.filter(
+        product_id=OuterRef("pk"),
+        is_active=True,
+        product_code__icontains=term,
+    )
     return (
         Q(name__icontains=term)
         | Q(product_code__icontains=term)
@@ -80,6 +90,8 @@ def _search_q(term: str) -> Q:
         | Q(description__icontains=term)
         | Q(category__name__icontains=term)
         | Q(Exists(collection_match))
+        | Q(Exists(color_match))
+        | Q(Exists(variant_code_match))
     )
 
 
