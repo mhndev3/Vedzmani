@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
@@ -148,7 +150,7 @@ export function ProductCard({
                   sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw"
                   unoptimized
                   aria-hidden="true"
-                  className="z-10 object-cover opacity-0 transition-opacity duration-[420ms] motion-reduce:transition-none"
+                  className="z-10 object-cover animate-[product-gallery-fade-out_420ms_ease-out_forwards] motion-reduce:animate-none"
                 />
               )}
               {currentImage ? (
@@ -161,7 +163,7 @@ export function ProductCard({
                   unoptimized
                   loading={eager ? "eager" : "lazy"}
                   fetchPriority={eager ? "high" : "auto"}
-                  className="object-cover opacity-100 transition-opacity duration-[420ms] motion-reduce:transition-none group-hover:scale-[1.02]"
+                  className="object-cover animate-[product-gallery-fade-in_420ms_ease-out] motion-reduce:animate-none group-hover:scale-[1.02]"
                 />
               ) : (
                 <span className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
