@@ -30,7 +30,7 @@ export function NewestProductsCarousel({
       </div>
       {products.length ? (
         <CarouselTrack itemCount={products.length} resumeAfterInteractionIdle interactionResumeDelayMs={3000}>
-          {products.map((product, index) => <ProductCard key={product.variant_id} product={product} locale={locale} t={t} eager={index === 0} variant="carousel" />)}
+          {products.map((product, index) => <ProductCard key={product.id} product={product} locale={locale} t={t} eager={index === 0} variant="carousel" />)}
         </CarouselTrack>
       ) : (
         <p className="rounded-2xl border border-dashed border-border bg-muted/60 px-4 py-10 text-center text-sm text-muted-foreground">{emptyText}</p>
