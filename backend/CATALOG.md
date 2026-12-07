@@ -117,20 +117,18 @@ keeps URL state and cross-fades to that color's gallery. The size selector shows
 are red and disabled. After a size is selected, its resolved size description and measurement rows appear and update when the customer changes size; color + size descriptions override the product + size description, and no empty section/table is shown when no data was entered. All storefront prices are formatted in Toman. E2E fixtures: `e2e/seed_catalog.py` (throwaway DB only).
 
 
-### Color-level storefront cards
+### Color-level compatibility endpoint
 
-`GET /api/catalog/variant-products/` remains available as a compatibility endpoint for consumers that explicitly need
-one row per active `ColorVariant` (for example variant-specific diagnostics). The public storefront listing, homepage
-shelves, category shelves, search suggestions and sitemap use `GET /api/catalog/products/`, which returns one row per
-parent product and embeds the color-owned card galleries.
-Each row carries the parent product identity, category and price plus the exact color's
-`variant_id`, color label/slug, representative image and stock flag. Image selection is scoped
-strictly to that variant; a card never borrows another color's image. Search also matches the color
-name, and color/size/in-stock filters apply to the same variant. Pagination on the compatibility endpoint counts color rows. The storefront product endpoint counts parent products.
+`GET /api/catalog/variant-products/` remains available for integrations that explicitly need one row per active
+`ColorVariant`. It is not used by the storefront's product listing, homepage shelves, category shelves, search
+suggestions or sitemap. Those surfaces use `GET /api/catalog/products/`, which returns one row per parent product
+and embeds each active color's own ordered image gallery and per-color stock boolean.
 
-A selected product-card color links to `/[locale]/products/<product-slug>/<variant-slug>`.
-The variant detail page resolves the existing parent product and the exact `ColorVariant`, showing
-only its images and `VariantSize` rows. Size-specific stock, SKU, measurements, descriptions,
-guest-cart snapshots and cart `VariantSize` references remain unchanged. No product rows, variant rows, inventory quantities or media files are duplicated.
-Products with one active color still produce one card; inactive colors and unpublished products
-remain hidden. The legacy `/products/` endpoint remains available for compatibility.
+Color and size filters on the product endpoint still describe one purchasable `VariantSize` row, so combined filters
+cannot accidentally match different variants. Search includes product names/codes, active color names and variant
+codes without creating duplicate product rows. Pagination counts products rather than colors.
+
+Selecting a color on a product card updates its displayed image to that color's first gallery image, marks the
+selected swatch, updates stock status and changes the detail-page link to the matching variant. The previous image
+fades out as the new color image fades in. Product detail routes and cart inventory continue to use the original
+`ColorVariant` and `VariantSize` records; no product, variant, stock or media data is duplicated.
