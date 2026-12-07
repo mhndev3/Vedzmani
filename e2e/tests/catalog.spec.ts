@@ -46,10 +46,13 @@ test.describe("کاتالوگ دسکتاپ", () => {
     const whiteCard = page.locator('a[href="/fa/products/e2e-hoodie-01/white"]');
     await expect(whiteCard).toBeVisible();
     await expect(whiteCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 White front");
-    await expect(card.getByRole("button", { name: "White" })).toHaveAttribute("aria-pressed", "true");
-    await expect(card.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "false");
-    await expect(card).toContainText("White");
-    await expect(card).toContainText("ناموجود");
+    // The card link href changes with the selected color, so re-anchor the card
+    // from the updated link instead of retaining a locator tied to the old URL.
+    const selectedCard = whiteCard.locator("xpath=ancestor::li[1]");
+    await expect(selectedCard.getByRole("button", { name: "White" })).toHaveAttribute("aria-pressed", "true");
+    await expect(selectedCard.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "false");
+    await expect(selectedCard).toContainText("White");
+    await expect(selectedCard).toContainText("ناموجود");
   });
 
   test("فیلتر دسکتاپ به‌صورت سایدبار ثابت می‌ماند، حتی پس از ناوبری فیلتر", async ({ page }) => {
