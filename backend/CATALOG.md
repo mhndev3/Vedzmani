@@ -81,7 +81,7 @@ params are ignored; invalid values return `400` with the standard `{"error": {..
 
 Result item (card data only): `id, name, slug, code, price, sale_price, category{name,slug}, in_stock, image, colors[]`.
 `image` is one representative fallback image as `{url, thumbnail_url, alt_text, width, height}`. Each active
-`colors[]` item contains `{id, name, slug, hex_color, images[], in_stock}`. Its `images[]` are that color's active
+`colors[]` item contains `{id, name, slug, product_code, hex_color, images[], in_stock}`. Its `images[]` are that color's active
 images ordered primary-first, then by position and id, with CDN-safe `url`, `thumbnail_url`, `display_url`, `alt_text`,
 `position`, `is_primary`, `width` and `height`. Per-color stock is a boolean only. No sizes, SKUs, stock quantities,
 storage keys or descriptions are exposed in product-card data.
