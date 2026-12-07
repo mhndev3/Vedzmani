@@ -8,7 +8,7 @@ Exists subqueries so each endpoint has an accurate count and no accidental row m
 
 import re
 
-from django.db.models import DecimalField, Exists, OuterRef, Q, Subquery
+from django.db.models import DecimalField, Exists, OuterRef, Prefetch, Q, Subquery
 from django.db.models.functions import Coalesce
 from rest_framework import serializers
 
@@ -151,6 +151,21 @@ def build_product_queryset(params: dict):
 def active_colors_queryset():
     """Lightweight swatch data for product cards (no images, no sizes)."""
     return ColorVariant.objects.filter(is_active=True).only("id", "product_id", "name", "slug", "hex_color", "position")
+
+
+def active_card_colors_queryset():
+    """Active color options with ordered galleries and per-color stock for product cards."""
+    purchasable = VariantSize.objects.filter(variant=OuterRef("pk"), is_active=True)
+    images = VariantImage.objects.filter(is_active=True).only(
+        "id", "variant_id", "storage_key", "thumbnail_storage_key", "display_storage_key",
+        "alt_text", "position", "is_primary", "width", "height",
+    ).order_by("-is_primary", "position", "id")
+    return (
+        ColorVariant.objects.filter(is_active=True)
+        .only("id", "product_id", "name", "slug", "hex_color", "position")
+        .annotate(in_stock=Exists(purchasable.filter(stock_quantity__gt=0)))
+        .prefetch_related(Prefetch("images", queryset=images))
+    )
 
 
 def _variant_search_q(term: str) -> Q:
