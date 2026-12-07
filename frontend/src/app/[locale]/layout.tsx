@@ -70,10 +70,11 @@ export async function generateMetadata({
   };
 }
 
-// Every page load starts in Light Mode, regardless of any previous visit.
-const themeScript = `(function(){document.documentElement.classList.remove("dark");try{localStorage.removeItem("theme")}catch(e){}})()`;
+// Apply the site-customizer default mode before first paint.
+const themeScript = `(function(){var e=document.documentElement;if(e.dataset.defaultMode==="dark")e.classList.add("dark");else e.classList.remove("dark")})()`;
 
 type StorefrontThemeSettings = {
+  mode: "light" | "dark";
   primary: string;
   primary_foreground: string;
   accent: string;
@@ -84,10 +85,11 @@ type StorefrontThemeSettings = {
 };
 
 const defaultTheme: StorefrontThemeSettings = {
-  primary: "#171717",
-  primary_foreground: "#fafafa",
-  accent: "#e5e5e5",
-  accent_foreground: "#171717",
+  mode: "light",
+  primary: "#6a2931",
+  primary_foreground: "#f3ece2",
+  accent: "#e7d8c3",
+  accent_foreground: "#531b24",
   font: "system",
   radius: "medium",
   motion: "standard",
@@ -122,7 +124,7 @@ export default async function RootLayout({
   } as CSSProperties;
 
   return (
-    <html lang={locale} dir={localeMeta[locale].dir} data-motion={theme.motion} style={themeStyle} suppressHydrationWarning>
+    <html lang={locale} dir={localeMeta[locale].dir} data-motion={theme.motion} data-default-mode={theme.mode} style={themeStyle} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script
