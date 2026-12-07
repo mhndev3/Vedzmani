@@ -42,7 +42,7 @@ export function FilterApplyButton({ label, className }: Props) {
         params.set("page_size", "1");
 
         try {
-          const response = await fetch("/api/catalog/variant-products/?" + params.toString(), {
+          const response = await fetch("/api/catalog/products/?" + params.toString(), {
             method: "GET",
             credentials: "same-origin",
             cache: "no-store",
