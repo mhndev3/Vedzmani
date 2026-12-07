@@ -141,7 +141,7 @@ class ProductCardColorSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ColorVariant
-        fields = ["id", "name", "slug", "hex_color", "images", "in_stock"]
+        fields = ["id", "name", "slug", "product_code", "hex_color", "images", "in_stock"]
 
 
 class ProductListSerializer(serializers.ModelSerializer):
