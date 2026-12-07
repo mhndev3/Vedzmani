@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Locale } from "@/i18n/config";
 import { SearchIcon, CloseIcon } from "./icons";
 
-type SearchProduct = { id: number; name: string; slug: string; code: string | null; colors: { name: string; slug: string }[] };
+type SearchProduct = { id: number; name: string; slug: string; code: string | null; colors: { name: string; slug: string; product_code: string | null }[] };
 type SearchResponse = { results: SearchProduct[] };
 const HISTORY_KEY = "vedzmani:search-history";
 
@@ -239,7 +239,7 @@ export function SearchButton({
                     className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-start transition hover:bg-muted"
                   >
                     <span className="min-w-0 truncate text-sm font-medium">{product.name}{product.colors.length ? ` · ${product.colors[0].name}${product.colors.length > 1 ? ` +${product.colors.length - 1}` : ""}` : ""}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">کد: {product.code ?? "ثبت نشده"}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">کد: {product.colors.find(color => color.product_code === query.trim())?.product_code ?? product.colors[0]?.product_code ?? product.code ?? "ثبت نشده"}</span>
                   </button>
                 </li>
               ))}
