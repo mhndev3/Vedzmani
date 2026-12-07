@@ -139,9 +139,8 @@ export function ProductCard({
     <li className={variantClass + " relative"} aria-hidden={ariaHidden} inert={inert}>
       {removeAction && <div className="absolute end-4 top-4 z-20">{removeAction}</div>}
       <article className="group h-full rounded-2xl border border-border bg-card p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg">
-        <div className="relative">
-          <Link href={productHref} prefetch={false} aria-label={product.name} className="block">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-muted">
+        <Link href={productHref} prefetch={false} aria-label={product.name} className="block">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-muted">
               {previousImage && (
                 <Image
                   src={previousImage.thumbnail_url || previousImage.url}
@@ -170,10 +169,7 @@ export function ProductCard({
                   {t.catalog.noImage}
                 </span>
               )}
-            </div>
-          </Link>
-        </div>
-        <Link href={productHref} prefetch={false} className="block">
+          </div>
           <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</h3>
         </Link>
         {product.colors.length > 0 && (
