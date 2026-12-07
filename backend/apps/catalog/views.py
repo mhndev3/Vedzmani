@@ -8,7 +8,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 
 from .models import Category, Collection, ColorVariant, Favorite, Product, ProductSizeMeasurement, Size, VariantImage, VariantSize
-from .filters import CatalogQuerySerializer, active_colors_queryset, build_product_queryset, build_variant_queryset
+from .filters import CatalogQuerySerializer, active_card_colors_queryset, active_colors_queryset, build_product_queryset, build_variant_queryset
 from .pagination import CatalogPagination
 from .storage import public_image_url
 from .serializers import ProductDetailSerializer, ProductListSerializer, VariantProductListSerializer
@@ -64,7 +64,7 @@ class ProductDetailView(RetrieveAPIView):
 class ProductListView(ListAPIView):
     """Public, paginated listing of active products with search, filters and whitelisted sorting.
 
-    All filtering/sorting is in SQL; per page: 1 count + 1 products + 1 color swatches query.
+    All filtering/sorting is in SQL; per page: 1 count + 1 products + 1 color/gallery prefetch query.
     """
 
     serializer_class = ProductListSerializer
@@ -76,7 +76,7 @@ class ProductListView(ListAPIView):
         params = CatalogQuerySerializer(data=self.request.query_params, partial=True)
         params.is_valid(raise_exception=True)
         return build_product_queryset(params.validated_data).prefetch_related(
-            Prefetch("color_variants", queryset=active_colors_queryset(), to_attr="active_colors")
+            Prefetch("color_variants", queryset=active_card_colors_queryset(), to_attr="active_colors")
         )
 
 
