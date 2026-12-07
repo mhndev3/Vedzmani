@@ -82,6 +82,7 @@ def test_storefront_theme_revisions_record_publish_and_rollback(make_staff):
     original = baseline.json()[0]
 
     draft = {
+        "mode": "light",
         "primary": "#315b78",
         "primary_foreground": "#ffffff",
         "accent": "#dceaf2",
