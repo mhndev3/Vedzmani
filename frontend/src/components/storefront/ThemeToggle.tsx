@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "./icons";
 
-/** The `dark` class on <html> is the single source of truth (set to Light by the root layout on every load). */
+/** The `dark` class on <html> is the single source of truth, initialized from the published theme mode. */
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, {
