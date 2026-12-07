@@ -147,7 +147,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const updatedTitle = `${originalTitle} Updated`;
 
     await page.goto("/fa/admin-panel/homepage");
-    await expect(page.getByRole("heading", { name: "مدیریت صفحه اصلی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "مدیریت کالکشن‌های ویترینی" })).toBeVisible();
     await page.getByLabel("عنوان بخش").fill(originalTitle);
     await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Text Label");
     await page.getByLabel("وضعیت").selectOption("published");

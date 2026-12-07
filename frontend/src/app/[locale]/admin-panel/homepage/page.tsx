@@ -110,6 +110,15 @@ export default function AdminHomepagePage() {
     finally { if (live) setLoading(false); }
   })(); return () => { live = false; }; }, []);
 
+  const viewAllOptions = useMemo(() => [
+    { value: "/products", label: "همه محصولات" },
+    { value: "/products?sort=newest", label: "جدیدترین محصولات" },
+    ...categories.filter(category => category.slug).map(category => ({
+      value: "/categories/" + category.slug,
+      label: "دسته‌بندی: " + category.name,
+    })),
+  ], [categories]);
+
   const visibleProducts = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
     return products.filter(p => !q || p.name.toLocaleLowerCase().includes(q) || String(p.id) === q).slice(0, 250);
@@ -131,9 +140,6 @@ export default function AdminHomepagePage() {
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
-    if (draft.show_view_all && draft.view_all_url && (!draft.view_all_url.startsWith("/") || draft.view_all_url.startsWith("//"))) {
-      setError("لینک مشاهده همه باید یک مسیر داخلی سایت باشد؛ نشانی خارجی مجاز نیست."); setSaving(false); return;
-    }
     const payload = {
       ...draft,
       title: draft.title.trim(),
@@ -222,14 +228,14 @@ export default function AdminHomepagePage() {
   return <main dir="rtl" className="mx-auto w-full max-w-7xl px-4 py-8 sm:py-10 admin-workspace">
     <div className="mb-7">
       <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
-      <h1 className="mt-3 text-2xl font-bold sm:text-3xl">مدیریت صفحه اصلی</h1>
-      <p className="mt-2 text-sm leading-7 text-muted-foreground">بخش‌های تازه به صفحه فعلی اضافه می‌شوند و زیر دسته‌بندی‌ها و «جدیدترین‌ها» قرار می‌گیرند؛ ساخت بخش جدید، بخش‌های قبلی را حذف یا جایگزین نمی‌کند.</p>
+      <h1 className="mt-3 text-2xl font-bold sm:text-3xl">مدیریت کالکشن‌های ویترینی</h1>
+      <p className="mt-2 text-sm leading-7 text-muted-foreground">کالکشن‌های ویترینی را اضافه، ویرایش، مرتب، منتشر یا حذف کنید. عنوان و متن بالای هر ویترین از همین فرم قابل تغییر است؛ مقصد «مشاهده همه» را از فهرست انتخاب کنید.</p>
     </div>
     {notice && <p role="status" className="mb-4 rounded-xl border border-border bg-muted p-3 text-sm">{notice}</p>}
     {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
     <div className="grid gap-6 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
       <section className="rounded-2xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-bold">{editingId === null ? "ساخت بخش جدید" : "ویرایش بخش"}</h2><button type="button" className={secondaryClass} onClick={newSection}>بخش جدید</button></div>
+        <div className="flex items-center justify-between gap-3"><h2 className="font-bold">{editingId === null ? "ساخت کالکشن ویترینی" : "ویرایش کالکشن ویترینی"}</h2><button type="button" className={secondaryClass} onClick={newSection}>بخش جدید</button></div>
         <form onSubmit={save} className="mt-4 space-y-4">
           <label className="block text-sm">عنوان بخش<input required maxLength={120} value={draft.title} onChange={e => update("title", e.target.value)} className={inputClass} /></label>
           <label className="block text-sm">نوع یا برچسب دلخواه بخش (متن آزاد)<input maxLength={80} value={draft.section_label} onChange={e => update("section_label", e.target.value)} className={inputClass} placeholder="مثلاً پیشنهاد ویژه، اکسسوری، تخفیف‌ها" /></label>
@@ -264,13 +270,17 @@ export default function AdminHomepagePage() {
             <label className="block text-sm">وضعیت<select value={draft.status} onChange={e => update("status", e.target.value as SectionStatus)} className={inputClass}><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option></select></label>
           </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.show_view_all} onChange={e => update("show_view_all", e.target.checked)} />نمایش لینک «مشاهده همه»</label>
-          {draft.show_view_all && <label className="block text-sm">مسیر داخلی لینک<input value={draft.view_all_url} onChange={e => update("view_all_url", e.target.value)} dir="ltr" placeholder="/products" className={inputClass} /><span className="mt-1 block text-xs text-muted-foreground">فقط مسیر داخلی مانند /products یا /categories/knitwear</span></label>}
+          {draft.show_view_all && <label className="block text-sm">مقصد «مشاهده همه»<select value={draft.view_all_url} onChange={e => update("view_all_url", e.target.value)} className={inputClass}>
+            <option value="">انتخاب مقصد</option>
+            {!viewAllOptions.some(option => option.value === draft.view_all_url) && draft.view_all_url && <option value={draft.view_all_url}>مقصد ذخیره‌شده فعلی</option>}
+            {viewAllOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select></label>}
           <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving || !draft.title.trim()} className={primaryClass}>{saving ? "در حال ذخیره…" : editingId === null ? "ساخت بخش" : "ذخیره تغییرات"}</button><button type="button" disabled={saving} className={secondaryClass} onClick={() => setPreview(v => !v)}>{preview ? "بستن پیش‌نمایش" : "پیش‌نمایش تنظیمات"}</button></div>
         </form>
         {preview && <div className="mt-5 rounded-xl border border-dashed border-primary/40 p-4"><p className="text-xs text-muted-foreground">پیش‌نمایش تنظیمات، بدون انتشار در فروشگاه</p>{(draft.section_label || draft.eyebrow) && <p className="mt-3 text-xs text-muted-foreground">{draft.section_label || draft.eyebrow}</p>}<h3 className="mt-1 text-lg font-bold">{draft.title || "عنوان بخش"}</h3><p className="mt-2 text-sm text-muted-foreground">{draft.section_type === "categories" ? `${draft.categories.length} دسته‌بندی انتخاب شده` : draft.section_type === "products" ? `${draft.products.length} محصول انتخاب شده` : "جدیدترین محصولات فعال"} · نمایش {draft.item_limit} مورد</p></div>}
       </section>
       <section className="rounded-2xl border border-border bg-card p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">بخش‌های تعریف‌شده</h2><span className="text-xs text-muted-foreground">{sections.length.toLocaleString("fa-IR")} بخش</span></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">کالکشن‌های ویترینی تعریف‌شده</h2><span className="text-xs text-muted-foreground">{sections.length.toLocaleString("fa-IR")} بخش</span></div>
         {loading ? <p className="py-10 text-center text-sm text-muted-foreground">در حال دریافت اطلاعات…</p> : sections.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">هنوز بخشی ساخته نشده است.</p> : <div className="space-y-3">{sections.map((s,index) => <article key={s.id} className="rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{s.title}</h3><span className={s.status === "published" ? "rounded-full bg-primary/10 px-2 py-1 text-xs" : "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"}>{s.status === "published" ? "منتشرشده" : "پیش‌نویس"}</span></div><p className="mt-2 text-xs text-muted-foreground">{s.section_label || (s.section_type === "categories" ? "دسته‌بندی‌ها" : s.section_type === "products" ? "محصولات منتخب" : "جدیدترین محصولات")} · {s.item_limit} مورد · ترتیب {s.position + 1} پس از بخش‌های اصلی</p></div>
             <div className="flex flex-wrap gap-2"><button type="button" disabled={saving || index===0} onClick={() => void move(s,-1)} className={secondaryClass}>↑</button><button type="button" disabled={saving || index===sections.length-1} onClick={() => void move(s,1)} className={secondaryClass}>↓</button><button type="button" disabled={saving} onClick={() => editSection(s)} className={secondaryClass}>ویرایش</button><button type="button" disabled={saving} onClick={() => void openHistory(s)} className={secondaryClass}>{historyFor === s.id ? "بستن تاریخچه" : "تاریخچه نسخه‌ها"}</button><button type="button" disabled={saving} onClick={() => void publish(s)} className={primaryClass}>{s.status === "published" ? "تبدیل به پیش‌نویس" : "انتشار"}</button><button type="button" disabled={saving} onClick={() => void removeSection(s)} className={secondaryClass}>حذف بخش</button></div>
