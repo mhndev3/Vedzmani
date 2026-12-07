@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { type CatalogImage, type ProductCardData } from "@/lib/catalog";
@@ -113,29 +113,89 @@ export function ProductCard({
     : variant === "carousel-wide"
       ? "min-w-0 shrink-0 basis-[70%] snap-start sm:basis-[40%] lg:basis-[calc(50%-8px)]"
       : "min-w-0";
+  const [selectedSlug, setSelectedSlug] = useState(product.colors[0]?.slug ?? "");
+  const [previousImage, setPreviousImage] = useState<CatalogImage | null>(null);
+  const selectedColor = product.colors.find((color) => color.slug === selectedSlug) ?? product.colors[0] ?? null;
+  const currentImage = selectedColor?.images[0] ?? product.image;
+
+  useEffect(() => {
+    if (!previousImage) return;
+    const timeout = window.setTimeout(() => setPreviousImage(null), 460);
+    return () => window.clearTimeout(timeout);
+  }, [previousImage, selectedSlug]);
+
+  function chooseColor(slug: string) {
+    if (slug === selectedSlug) return;
+    setPreviousImage(currentImage);
+    setSelectedSlug(slug);
+  }
+
+  const productHref = "/" + locale + "/products/" + product.slug
+    + (selectedColor ? "/" + encodeURIComponent(selectedColor.slug) : "");
 
   return (
     <li className={variantClass + " relative"} aria-hidden={ariaHidden} inert={inert}>
       {removeAction && <div className="absolute end-4 top-4 z-20">{removeAction}</div>}
-      <Link
-        href={"/" + locale + "/products/" + product.slug + "/" + encodeURIComponent(product.color.slug)}
-        prefetch={false}
-        className="group block h-full rounded-2xl border border-border bg-card p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-      >
+      <article className="group h-full rounded-2xl border border-border bg-card p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg">
         <div className="relative">
-          <CatalogPicture
-            image={product.image}
-            fallbackAlt={product.name}
-            sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw"
-            eager={eager}
-            noImage={t.catalog.noImage}
-          />
+          <Link href={productHref} prefetch={false} aria-label={product.name} className="block">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-muted">
+              {previousImage && (
+                <Image
+                  src={previousImage.thumbnail_url || previousImage.url}
+                  alt=""
+                  fill
+                  sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw"
+                  unoptimized
+                  aria-hidden="true"
+                  className="z-10 object-cover opacity-0 transition-opacity duration-[420ms] motion-reduce:transition-none"
+                />
+              )}
+              {currentImage ? (
+                <Image
+                  key={selectedColor?.slug ?? "product-image"}
+                  src={currentImage.thumbnail_url || currentImage.url}
+                  alt={currentImage.alt_text || product.name}
+                  fill
+                  sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 50vw"
+                  unoptimized
+                  loading={eager ? "eager" : "lazy"}
+                  fetchPriority={eager ? "high" : "auto"}
+                  className="object-cover opacity-100 transition-opacity duration-[420ms] motion-reduce:transition-none group-hover:scale-[1.02]"
+                />
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+                  {t.catalog.noImage}
+                </span>
+              )}
+            </div>
+          </Link>
         </div>
-        <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</h3>
-        <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-          <ColorSwatch name={product.color.name} hexColor={product.color.hex_color} />
-          <span>{product.color.name}</span>
-        </p>
+        <Link href={productHref} prefetch={false} className="block">
+          <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</h3>
+        </Link>
+        {product.colors.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="انتخاب رنگ">
+            {product.colors.map((color) => {
+              const active = color.slug === selectedColor?.slug;
+              return (
+                <button
+                  key={color.id}
+                  type="button"
+                  onClick={() => chooseColor(color.slug)}
+                  aria-label={color.name}
+                  aria-pressed={active}
+                  title={color.name}
+                  className={"rounded-full p-0.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "
+                    + (active ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : "hover:ring-1 hover:ring-border")}
+                >
+                  <ColorSwatch name={color.name} hexColor={color.hex_color} className="size-4 rounded-full" />
+                </button>
+              );
+            })}
+            <span className="text-xs text-muted-foreground">{selectedColor?.name}</span>
+          </div>
+        )}
         <Price
           price={product.price}
           salePrice={product.sale_price}
@@ -143,10 +203,10 @@ export function ProductCard({
           t={t}
           className="mt-2 text-base"
         />
-        <p className={"mt-1 text-xs " + (product.in_stock ? "text-muted-foreground" : "font-medium text-foreground")}>
-          {product.in_stock ? t.catalog.inStock : t.catalog.outOfStock}
+        <p className={"mt-1 text-xs " + ((selectedColor?.in_stock ?? product.in_stock) ? "text-muted-foreground" : "font-medium text-foreground")}>
+          {(selectedColor?.in_stock ?? product.in_stock) ? t.catalog.inStock : t.catalog.outOfStock}
         </p>
-      </Link>
+      </article>
     </li>
   );
 }
