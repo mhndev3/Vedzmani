@@ -77,11 +77,11 @@ def _search_q(term: str) -> Q:
         is_active=True,
         name__icontains=term,
     )
+    variant_code_lookup = Q(product_code=term) if term.isdigit() else Q(product_code__icontains=term)
     variant_code_match = ColorVariant.objects.filter(
         product_id=OuterRef("pk"),
         is_active=True,
-        product_code__icontains=term,
-    )
+    ).filter(variant_code_lookup)
     return (
         Q(name__icontains=term)
         | Q(product_code__icontains=term)
