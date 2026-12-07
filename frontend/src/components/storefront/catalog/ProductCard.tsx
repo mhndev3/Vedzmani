@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { type CatalogImage, type ProductCardData } from "@/lib/catalog";
+import { type CatalogImage, type ProductCardData } from "@/lib/catalog-types";
 import { formatCurrency } from "@/lib/format";
 import { ColorSwatch } from "./ColorSwatch";
 
