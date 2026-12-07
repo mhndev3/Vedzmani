@@ -29,7 +29,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
   test("همه محصولات منتشرشده با صفحه‌بندی نمایش داده می‌شوند", async ({ page }) => {
     await page.goto("/fa/products");
     await expect(page.getByRole("heading", { level: 1, name: "همه محصولات" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "۱۵ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
     await expect(cards(page)).toHaveCount(24);
     await expect(page.getByText("صفحه ۱ از ۲")).toBeVisible();
   });
@@ -142,7 +142,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await page.getByRole("checkbox", { name: "هودی" }).check();
     await expect(page).toHaveURL(/draft_category=hoodies/);
     await expect(page).toHaveURL(/filter_preview=1/);
-    await expect(page.getByRole("heading", { level: 2, name: "۱۵ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: "هودی" })).toBeChecked();
     await expect(page.getByRole("group", { name: "کالکشن" })).toContainText("Winter");
     await expect(page.getByRole("group", { name: "رنگ" })).toContainText("Black");
@@ -207,7 +207,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(page).toHaveURL(/page=2/);
     await expect(page).toHaveURL(/sort=price_asc/);
     await expect(page.getByText("صفحه ۲ از ۲")).toBeVisible();
-    await expect(cards(page)).toHaveCount(24);
+    await expect(cards(page)).toHaveCount(6);
     await page.goBack();
     await expect(page.getByText("صفحه ۱ از ۲")).toBeVisible();
   });
@@ -223,7 +223,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(page.getByText("محصولی پیدا نشد")).toBeVisible();
     await page.getByRole("link", { name: "پاک کردن جستجو و فیلترها" }).click();
     await expect(page).toHaveURL(/\/fa\/products$/);
-    await expect(page.getByRole("heading", { level: 2, name: "۱۵ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
   });
 
   test("صفحه محصول، رنگ و موجودی سایزها را نشان می‌دهد", async ({ page }) => {
@@ -346,7 +346,7 @@ test.describe("کاتالوگ موبایل", () => {
     await expect(page).toHaveURL(/filter_preview=1/);
     await expect(page).toHaveURL(/filters_open=1/);
     await expect(dialog).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "۱۵ محصول" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
     await expect(dialog.getByRole("checkbox", { name: "تی شرت" })).toBeChecked();
     await expect(dialog.getByRole("group", { name: "رنگ" })).toBeVisible();
     await expect(dialog.getByRole("group", { name: "سایز" })).toBeVisible();
