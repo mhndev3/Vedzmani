@@ -412,6 +412,6 @@ def test_listing_query_count_is_constant(django_assert_max_num_queries):
         for v in p.color_variants.all():
             add_image(v, f"p{n}/{v.slug}-0.webp", position=0, primary=True)
             add_image(v, f"p{n}/{v.slug}-1.webp", position=1)
-    with django_assert_max_num_queries(3):  # count + products + color swatches
+    with django_assert_max_num_queries(4):  # count + products + color variants + image galleries
         r = get(search="p", category="hoodie", in_stock="true", sort="price_asc", page_size=12)
     assert r.status_code == 200 and len(r.json()["results"]) == 12
