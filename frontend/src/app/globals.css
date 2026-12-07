@@ -20,11 +20,11 @@
   --card: #f3ece2;
   --muted-foreground: #6a2931;
   --border: #c6b7a2;
-  --primary: var(--store-primary, #6a2931);
-  --primary-foreground: var(--store-primary-foreground, #f3ece2);
-  --accent: var(--store-accent, #e7d8c3);
-  --accent-foreground: var(--store-accent-foreground, #531b24);
-  --ring: var(--store-primary, #6a2931);
+  --primary: var(--store-light-primary, #6a2931);
+  --primary-foreground: var(--store-light-primary-foreground, #f3ece2);
+  --accent: var(--store-light-accent, #e7d8c3);
+  --accent-foreground: var(--store-light-accent-foreground, #531b24);
+  --ring: var(--store-light-primary, #6a2931);
   --font-latin: "Mikhak", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
   --font-persian: "Mikhak", Tahoma, "Noto Sans Arabic", sans-serif;
   --font-body: "Mikhak", ui-sans-serif, system-ui, Tahoma, sans-serif;
@@ -42,10 +42,10 @@ html[lang="fa"] {
   --card: #0a3c55;
   --muted-foreground: #98d5ee;
   --border: #1786b4;
-  --primary: var(--store-primary, #0f5e83);
-  --primary-foreground: var(--store-primary-foreground, #e1f2fa);
-  --accent: var(--store-accent, #0a3c55);
-  --accent-foreground: var(--store-accent-foreground, #e1f2fa);
+  --primary: var(--store-dark-primary, #0f5e83);
+  --primary-foreground: var(--store-dark-primary-foreground, #e1f2fa);
+  --accent: var(--store-dark-accent, #0a3c55);
+  --accent-foreground: var(--store-dark-accent-foreground, #e1f2fa);
   --ring: #4fb3da;
 }
 
