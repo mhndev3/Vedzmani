@@ -39,7 +39,7 @@ def test_legacy_saved_theme_settings_receive_default_mode(make_staff):
         "radius": "medium",
         "motion": "standard",
     }
-    StorefrontTheme.objects.create(draft_settings=legacy, published_settings=legacy)
+    StorefrontTheme.objects.update_or_create(pk=1, defaults={"draft_settings": legacy, "published_settings": legacy})
     client = client_for(make_staff("catalog.view_storefronttheme"))
     response = client.get("/api/admin/storefront/theme/")
     assert response.status_code == 200
