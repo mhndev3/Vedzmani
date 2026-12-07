@@ -33,7 +33,7 @@ const defaults: ThemeSettings = {
 };
 const presets: { name: string; settings: Pick<ThemeSettings, "mode" | "primary" | "primary_foreground" | "accent" | "accent_foreground"> }[] = [
   { name: "روشن زرشکی", settings: { mode: "light", primary: "#6a2931", primary_foreground: "#f3ece2", accent: "#e7d8c3", accent_foreground: "#531b24" } },
-  { name: "تیره اقیانوسی", settings: { mode: "dark", primary: "#0f5e83", primary_foreground: "#e1f2fa", accent: "#1786b4", accent_foreground: "#04202e" } },
+  { name: "تیره اقیانوسی", settings: { mode: "dark", primary: "#0f5e83", primary_foreground: "#e1f2fa", accent: "#0a3c55", accent_foreground: "#e1f2fa" } },
 ];
 const field = "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm";
 const button = "rounded-xl border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50";
