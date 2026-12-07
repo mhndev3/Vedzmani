@@ -90,6 +90,7 @@ def add_image(variant, key, *, position=0, primary=False, active=True):
 def test_basic_listing_shape_and_no_private_fields():
     p = make("alpha", variants={"black": {"m": 3}, "white": {"s": 0}})
     add_image(p.color_variants.get(slug="black"), "alpha/b0.webp", primary=True)
+    add_image(p.color_variants.get(slug="black"), "alpha/b1.webp", position=1)
     add_image(p.color_variants.get(slug="white"), "alpha/w0.webp", primary=True)
     r = get()
     assert r.status_code == 200
@@ -104,7 +105,7 @@ def test_basic_listing_shape_and_no_private_fields():
     assert [c["slug"] for c in item["colors"]] == ["black", "white"]
     assert all(set(c) == {"id", "name", "slug", "product_code", "hex_color", "images", "in_stock"} for c in item["colors"])
     assert item["colors"][0]["in_stock"] is True
-    assert item["colors"][0]["images"][0]["url"] == "/media/alpha/b0.webp"
+    assert [image["url"] for image in item["colors"][0]["images"]] == ["/media/alpha/b0.webp", "/media/alpha/b1.webp"]
     assert item["colors"][1]["in_stock"] is False
     assert item["colors"][1]["images"][0]["url"] == "/media/alpha/w0.webp"
     raw = r.content.decode()
