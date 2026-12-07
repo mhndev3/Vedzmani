@@ -1,9 +1,8 @@
 """Catalog listing query builders: parameter validation, filtering, search and sorting.
 
-The compatibility product endpoint pages Product rows without join fan-out. The storefront
-variant endpoint pages ColorVariant rows, intentionally returning one card per active color.
-Both builders keep filters and ordering in SQL; related collections and purchasable sizes use
-Exists subqueries so each endpoint has an accurate count and no accidental row multiplication.
+The public product endpoint pages Product rows without join fan-out. The compatibility variant endpoint pages
+ColorVariant rows for callers that explicitly need color-level records. Both builders keep filters and ordering in
+SQL; related collections and purchasable sizes use Exists subqueries so each endpoint has an accurate count.
 """
 
 import re
@@ -161,7 +160,7 @@ def build_product_queryset(params: dict):
 
 
 def active_colors_queryset():
-    """Lightweight swatch data for product cards (no images, no sizes)."""
+    """Lightweight swatches for the legacy color-level endpoint (no images, no sizes)."""
     return ColorVariant.objects.filter(is_active=True).only("id", "product_id", "name", "slug", "hex_color", "position")
 
 
