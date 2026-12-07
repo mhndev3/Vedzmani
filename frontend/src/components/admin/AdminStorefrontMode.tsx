@@ -305,6 +305,7 @@ export function AdminStorefrontSection({ section, children }: { section: Editabl
           </div>
           <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={showViewAll} onChange={(event) => setShowViewAll(event.target.checked)} />نمایش پیوند «مشاهده همه»</label>
           {showViewAll && <label className="mt-3 block text-sm font-medium">مقصد «مشاهده همه»<select value={viewAllUrl} onChange={(event) => setViewAllUrl(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm">
+            <option value="">انتخاب مقصد</option>
             {!routeOptions.some(option => option.value === viewAllUrl) && viewAllUrl && <option value={viewAllUrl}>مقصد ذخیره‌شده فعلی</option>}
             {routeOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select></label>}
