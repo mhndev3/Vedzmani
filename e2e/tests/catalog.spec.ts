@@ -39,7 +39,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     const blackCard = page.locator('a[href="/fa/products/e2e-hoodie-01/black"]');
     await expect(blackCard).toBeVisible();
     await expect(blackCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 Black front");
-    const card = blackCard.locator("..");
+    const card = blackCard.locator("xpath=ancestor::li[1]");
     await expect(card.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "true");
     await expect(card.getByRole("button", { name: "White" })).toHaveAttribute("aria-pressed", "false");
     await card.getByRole("button", { name: "White" }).click();
@@ -145,7 +145,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(page.getByRole("heading", { level: 2, name: "۳۰ محصول" })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: "هودی" })).toBeChecked();
     await expect(page.getByRole("group", { name: "کالکشن" })).toContainText("Winter");
-    await expect(page.getByRole("group", { name: "رنگ" })).toContainText("Black");
+    await expect(page.getByRole("group", { name: "رنگ", exact: true })).toContainText("Black");
     await expect(page.getByRole("group", { name: "سایز" })).toContainText("M");
     await expect(page.getByRole("button", { name: "اعمال فیلترها (۱۵)" })).toBeVisible();
 
