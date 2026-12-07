@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from apps.catalog.models import StorefrontTheme
 from tests.conftest import client_for
 
 
@@ -26,6 +27,24 @@ def valid_settings(**overrides):
 def test_storefront_theme_admin_requires_staff_and_model_permissions(customer_client, make_staff):
     assert customer_client.get("/api/admin/storefront/theme/").status_code in (401, 403)
     assert client_for(make_staff()).get("/api/admin/storefront/theme/").status_code == 403
+
+
+def test_legacy_saved_theme_settings_receive_default_mode(make_staff):
+    legacy = {
+        "primary": "#223344",
+        "primary_foreground": "#ffffff",
+        "accent": "#eeeeee",
+        "accent_foreground": "#111111",
+        "font": "system",
+        "radius": "medium",
+        "motion": "standard",
+    }
+    StorefrontTheme.objects.create(draft_settings=legacy, published_settings=legacy)
+    client = client_for(make_staff("catalog.view_storefronttheme"))
+    response = client.get("/api/admin/storefront/theme/")
+    assert response.status_code == 200
+    assert response.json()["draft_settings"]["mode"] == "light"
+    assert response.json()["published_settings"]["mode"] == "light"
 
 
 def test_theme_draft_is_not_public_until_published(make_staff):
