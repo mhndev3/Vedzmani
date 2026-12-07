@@ -118,7 +118,7 @@ export function ProductCard({
   const [selectedSlug, setSelectedSlug] = useState(product.colors[0]?.slug ?? "");
   const [previousImage, setPreviousImage] = useState<CatalogImage | null>(null);
   const selectedColor = product.colors.find((color) => color.slug === selectedSlug) ?? product.colors[0] ?? null;
-  const currentImage = selectedColor?.images[0] ?? product.image;
+  const currentImage = selectedColor?.images[0] ?? (product.colors.every((color) => color.images.length === 0) ? product.image : null);
 
   useEffect(() => {
     if (!previousImage) return;
