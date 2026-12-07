@@ -73,7 +73,7 @@ async function getAllDiscountedProducts(limit: number): Promise<ProductCardData[
     const response = await apiGet<{
       count: number;
       results: ProductCardData[];
-    }>(`/api/catalog/variant-products/?sale_only=true&page_size=${PAGE_SIZE}&page=${page}`, {
+    }>(`/api/catalog/products/?sale_only=true&page_size=${PAGE_SIZE}&page=${page}`, {
       cache: "no-store",
     });
     for (const product of response.results) {
