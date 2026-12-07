@@ -41,11 +41,11 @@ html[lang="fa"] {
   --muted: #0a3c55;
   --card: #0a3c55;
   --muted-foreground: #98d5ee;
-  --border: #0f5e83;
+  --border: #1786b4;
   --primary: var(--store-primary, #0f5e83);
   --primary-foreground: var(--store-primary-foreground, #e1f2fa);
-  --accent: var(--store-accent, #1786b4);
-  --accent-foreground: var(--store-accent-foreground, #04202e);
+  --accent: var(--store-accent, #0a3c55);
+  --accent-foreground: var(--store-accent-foreground, #e1f2fa);
   --ring: #4fb3da;
 }
 
