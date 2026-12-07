@@ -90,6 +90,7 @@ def add_image(variant, key, *, position=0, primary=False, active=True):
 def test_basic_listing_shape_and_no_private_fields():
     p = make("alpha", variants={"black": {"m": 3}, "white": {"s": 0}})
     add_image(p.color_variants.get(slug="black"), "alpha/b0.webp", primary=True)
+    add_image(p.color_variants.get(slug="white"), "alpha/w0.webp", primary=True)
     r = get()
     assert r.status_code == 200
     body = r.json()
@@ -101,6 +102,11 @@ def test_basic_listing_shape_and_no_private_fields():
     assert item["in_stock"] is True
     assert item["image"] == {"url": "/media/alpha/b0.webp", "thumbnail_url": "/media/alpha/b0.webp", "alt_text": "alt", "width": 800, "height": 1000}
     assert [c["slug"] for c in item["colors"]] == ["black", "white"]
+    assert all(set(c) == {"id", "name", "slug", "hex_color", "images", "in_stock"} for c in item["colors"])
+    assert item["colors"][0]["in_stock"] is True
+    assert item["colors"][0]["images"][0]["url"] == "/media/alpha/b0.webp"
+    assert item["colors"][1]["in_stock"] is False
+    assert item["colors"][1]["images"][0]["url"] == "/media/alpha/w0.webp"
     raw = r.content.decode()
     for secret in ("stock_quantity", "sku", "storage_key", "is_active", "description"):
         assert secret not in raw
