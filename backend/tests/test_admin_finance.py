@@ -68,7 +68,9 @@ def test_finance_report_counts_only_verified_paid_orders_and_exposes_no_pii(make
     assert response.status_code == 200, response.content
     payload = response.json()
     assert payload["totals"]["today"] == "2000"
-    assert payload["totals"]["week"] == "5000"
+    # On Mondays, yesterday belongs to the previous ISO week.
+    expected_week = "5000" if today.weekday() > 0 else "2000"
+    assert payload["totals"]["week"] == expected_week
     # Yesterday's verified paid order is in the same calendar month.
     assert payload["totals"]["month"] == "5000"
     assert payload["totals"]["year"] == "5000"
