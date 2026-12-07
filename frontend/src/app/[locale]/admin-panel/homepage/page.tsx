@@ -271,6 +271,7 @@ export default function AdminHomepagePage() {
           </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.show_view_all} onChange={e => update("show_view_all", e.target.checked)} />نمایش لینک «مشاهده همه»</label>
           {draft.show_view_all && <label className="block text-sm">مقصد «مشاهده همه»<select value={draft.view_all_url} onChange={e => update("view_all_url", e.target.value)} className={inputClass}>
+            <option value="">انتخاب مقصد</option>
             {!viewAllOptions.some(option => option.value === draft.view_all_url) && draft.view_all_url && <option value={draft.view_all_url}>مقصد ذخیره‌شده فعلی</option>}
             {viewAllOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select></label>}
