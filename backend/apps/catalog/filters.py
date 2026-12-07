@@ -173,7 +173,7 @@ def active_card_colors_queryset():
     ).order_by("-is_primary", "position", "id")
     return (
         ColorVariant.objects.filter(is_active=True)
-        .only("id", "product_id", "name", "slug", "hex_color", "position")
+        .only("id", "product_id", "name", "slug", "product_code", "hex_color", "position")
         .annotate(in_stock=Exists(purchasable.filter(stock_quantity__gt=0)))
         .prefetch_related(Prefetch("images", queryset=images))
     )
