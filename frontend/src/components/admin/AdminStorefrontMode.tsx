@@ -89,6 +89,10 @@ export function AdminStorefrontSection({ section, children }: { section: Editabl
   const [eyebrow, setEyebrow] = useState(section.eyebrow);
   const [showViewAll, setShowViewAll] = useState(section.show_view_all);
   const [viewAllUrl, setViewAllUrl] = useState(section.view_all_url);
+  const [routeOptions, setRouteOptions] = useState<{ value: string; label: string }[]>([
+    { value: "/products", label: "همه محصولات" },
+    { value: "/products?sort=newest", label: "جدیدترین محصولات" },
+  ]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [itemsOpen, setItemsOpen] = useState(false);
@@ -162,15 +166,33 @@ export function AdminStorefrontSection({ section, children }: { section: Editabl
       || String(item.product_code ?? "").toLocaleLowerCase().includes(query);
   });
 
+  async function startEditing() {
+    if (editing) {
+      setEditing(false);
+      return;
+    }
+    setEditing(true);
+    setError("");
+    try {
+      const categories = await getAllEntries("/api/admin/catalog/categories/");
+      setRouteOptions([
+        { value: "/products", label: "همه محصولات" },
+        { value: "/products?sort=newest", label: "جدیدترین محصولات" },
+        ...categories.filter(item => item.is_active && item.slug).map(item => ({
+          value: "/categories/" + item.slug,
+          label: "دسته‌بندی: " + item.name,
+        })),
+      ]);
+    } catch {
+      // Keep the built-in destinations available if category options cannot load.
+    }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedTitle = title.trim();
     const trimmedUrl = viewAllUrl.trim();
     if (!trimmedTitle) { setError("عنوان بخش را وارد کنید."); return; }
-    if (showViewAll && trimmedUrl && (!trimmedUrl.startsWith("/") || trimmedUrl.startsWith("//"))) {
-      setError("لینک باید یک مسیر داخلی مانند /products باشد.");
-      return;
-    }
     setSaving(true);
     setError("");
     try {
@@ -209,7 +231,7 @@ export function AdminStorefrontSection({ section, children }: { section: Editabl
           href={"/" + locale + "/admin-panel/homepage?new=1&position=" + (section.position + 1)}
           className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-foreground hover:bg-primary/10"
         >＋ افزودن بخش در اینجا</Link>
-        <button type="button" onClick={() => { setEditing((value) => !value); setError(""); }} className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-foreground hover:bg-primary/10">
+        <button type="button" onClick={() => void startEditing()} className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-foreground hover:bg-primary/10">
           {editing ? "بستن ویرایش" : "ویرایش همین بخش"}
         </button>
         {section.section_type !== "newest_products" || section.product_ids.length > 0 ? (
@@ -282,7 +304,10 @@ export function AdminStorefrontSection({ section, children }: { section: Editabl
             <label className="block text-sm font-medium">متن بالای عنوان<input value={eyebrow} maxLength={120} onChange={(event) => setEyebrow(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
           </div>
           <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={showViewAll} onChange={(event) => setShowViewAll(event.target.checked)} />نمایش پیوند «مشاهده همه»</label>
-          {showViewAll && <label className="mt-3 block text-sm font-medium">مسیر داخلی پیوند<input dir="ltr" value={viewAllUrl} onChange={(event) => setViewAllUrl(event.target.value)} placeholder="/products" className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>}
+          {showViewAll && <label className="mt-3 block text-sm font-medium">مقصد «مشاهده همه»<select value={viewAllUrl} onChange={(event) => setViewAllUrl(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm">
+            {!routeOptions.some(option => option.value === viewAllUrl) && viewAllUrl && <option value={viewAllUrl}>مقصد ذخیره‌شده فعلی</option>}
+            {routeOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select></label>}
           {error && <p role="alert" className="mt-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="submit" disabled={saving || !title.trim()} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "در حال ذخیره…" : "ذخیره تغییرات روی فروشگاه"}</button>
