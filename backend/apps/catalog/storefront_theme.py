@@ -47,15 +47,18 @@ class StorefrontThemeSettingsSerializer(serializers.Serializer):
 
     def validate_settings(self, value):
         required = {
-            "primary", "primary_foreground", "accent", "accent_foreground",
+            "mode", "primary", "primary_foreground", "accent", "accent_foreground",
             "font", "radius", "motion",
         }
-        if not isinstance(value, dict) or set(value) != required:
+        if not isinstance(value, dict) or set(value) - required:
             raise serializers.ValidationError("ساختار تنظیمات قالب معتبر نیست.")
+        # Older saved drafts and clients may not contain the new mode field.
+        value = {**default_storefront_theme_settings(), **value}
         for key in ("primary", "primary_foreground", "accent", "accent_foreground"):
             if not isinstance(value[key], str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value[key]):
                 raise serializers.ValidationError({key: "رنگ باید کد HEX شش‌رقمی باشد."})
         choices = {
+            "mode": {"light", "dark"},
             "font": {"system", "persian-modern", "classic"},
             "radius": {"compact", "medium", "rounded"},
             "motion": {"none", "subtle", "standard"},
@@ -120,8 +123,8 @@ class StorefrontThemeAdminView(APIView):
         theme = self.get_object()
         defaults = default_storefront_theme_settings()
         return Response({
-            "draft_settings": theme.draft_settings if theme else defaults,
-            "published_settings": theme.published_settings if theme else defaults,
+            "draft_settings": {**defaults, **theme.draft_settings} if theme else defaults,
+            "published_settings": {**defaults, **theme.published_settings} if theme else defaults,
             "updated_at": theme.updated_at if theme else None,
             "published_at": theme.published_at if theme else None,
         })
@@ -159,4 +162,4 @@ class StorefrontThemePublicView(APIView):
 
     def get(self, request):
         settings = StorefrontTheme.objects.filter(pk=1).values_list("published_settings", flat=True).first()
-        return Response({"settings": settings or default_storefront_theme_settings()})
+        return Response({"settings": {**default_storefront_theme_settings(), **(settings or {})}})
