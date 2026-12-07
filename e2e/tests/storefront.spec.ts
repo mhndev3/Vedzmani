@@ -210,7 +210,7 @@ test("joggers category uses the requested Persian label", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "شلوار جاگر" })).toBeVisible();
 });
 
-test("theme toggle switches dark mode for the current visit and resets to light on reload", async ({ page }) => {
+test("theme toggle switches the ocean palette for the current visit and resets to the published default on reload", async ({ page }) => {
   await page.goto("/fa");
   const html = page.locator("html");
   await expect(html).not.toHaveClass(/dark/);
@@ -225,10 +225,10 @@ test("theme toggle switches dark mode for the current visit and resets to light 
       primary: styles.getPropertyValue("--primary").trim().toLowerCase(),
     };
   })).toEqual({
-    background: "#07131d",
-    card: "#102635",
-    muted: "#173d52",
-    primary: "#176080",
+    background: "#04202e",
+    card: "#0a3c55",
+    muted: "#0a3c55",
+    primary: "#0f5e83",
   });
   await page.reload();
   await expect(html).not.toHaveClass(/dark/);

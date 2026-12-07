@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from apps.catalog.models import StorefrontTheme
 from tests.conftest import client_for
 
 
@@ -10,6 +11,7 @@ pytestmark = pytest.mark.django_db
 
 def valid_settings(**overrides):
     value = {
+        "mode": "light",
         "primary": "#223344",
         "primary_foreground": "#ffffff",
         "accent": "#eeeeee",
@@ -25,6 +27,24 @@ def valid_settings(**overrides):
 def test_storefront_theme_admin_requires_staff_and_model_permissions(customer_client, make_staff):
     assert customer_client.get("/api/admin/storefront/theme/").status_code in (401, 403)
     assert client_for(make_staff()).get("/api/admin/storefront/theme/").status_code == 403
+
+
+def test_legacy_saved_theme_settings_receive_default_mode(make_staff):
+    legacy = {
+        "primary": "#223344",
+        "primary_foreground": "#ffffff",
+        "accent": "#eeeeee",
+        "accent_foreground": "#111111",
+        "font": "system",
+        "radius": "medium",
+        "motion": "standard",
+    }
+    StorefrontTheme.objects.update_or_create(pk=1, defaults={"draft_settings": legacy, "published_settings": legacy})
+    client = client_for(make_staff("catalog.view_storefronttheme"))
+    response = client.get("/api/admin/storefront/theme/")
+    assert response.status_code == 200
+    assert response.json()["draft_settings"]["mode"] == "light"
+    assert response.json()["published_settings"]["mode"] == "light"
 
 
 def test_theme_draft_is_not_public_until_published(make_staff):
@@ -43,7 +63,8 @@ def test_theme_draft_is_not_public_until_published(make_staff):
 
     public_before = client.get("/api/catalog/storefront/theme/")
     assert public_before.status_code == 200
-    assert public_before.json()["settings"]["primary"] == "#171717"
+    assert public_before.json()["settings"]["mode"] == "light"
+    assert public_before.json()["settings"]["primary"] == "#6a2931"
 
     published = client.post(
         "/api/admin/storefront/theme/",
@@ -59,6 +80,7 @@ def test_theme_draft_is_not_public_until_published(make_staff):
     "overrides",
     [
         {"primary": "red"},
+        {"mode": "auto"},
         {"font": "external-font-url"},
         {"radius": "999px"},
         {"motion": "javascript:alert(1)"},

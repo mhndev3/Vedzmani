@@ -70,10 +70,11 @@ export async function generateMetadata({
   };
 }
 
-// Every page load starts in Light Mode, regardless of any previous visit.
-const themeScript = `(function(){document.documentElement.classList.remove("dark");try{localStorage.removeItem("theme")}catch(e){}})()`;
+// Apply the site-customizer default mode before first paint.
+const themeScript = `(function(){var e=document.documentElement;if(e.dataset.defaultMode==="dark")e.classList.add("dark");else e.classList.remove("dark")})()`;
 
 type StorefrontThemeSettings = {
+  mode: "light" | "dark";
   primary: string;
   primary_foreground: string;
   accent: string;
@@ -84,10 +85,11 @@ type StorefrontThemeSettings = {
 };
 
 const defaultTheme: StorefrontThemeSettings = {
-  primary: "#171717",
-  primary_foreground: "#fafafa",
-  accent: "#e5e5e5",
-  accent_foreground: "#171717",
+  mode: "light",
+  primary: "#6a2931",
+  primary_foreground: "#f3ece2",
+  accent: "#e7d8c3",
+  accent_foreground: "#531b24",
   font: "system",
   radius: "medium",
   motion: "standard",
@@ -112,17 +114,21 @@ export default async function RootLayout({
   }
 
   const themeStyle = {
-    "--store-primary": theme.primary,
-    "--store-primary-foreground": theme.primary_foreground,
-    "--store-accent": theme.accent,
-    "--store-accent-foreground": theme.accent_foreground,
+    "--store-light-primary": theme.mode === "light" ? theme.primary : "#6a2931",
+    "--store-light-primary-foreground": theme.mode === "light" ? theme.primary_foreground : "#f3ece2",
+    "--store-light-accent": theme.mode === "light" ? theme.accent : "#e7d8c3",
+    "--store-light-accent-foreground": theme.mode === "light" ? theme.accent_foreground : "#531b24",
+    "--store-dark-primary": theme.mode === "dark" ? theme.primary : "#0f5e83",
+    "--store-dark-primary-foreground": theme.mode === "dark" ? theme.primary_foreground : "#e1f2fa",
+    "--store-dark-accent": theme.mode === "dark" ? theme.accent : "#0a3c55",
+    "--store-dark-accent-foreground": theme.mode === "dark" ? theme.accent_foreground : "#e1f2fa",
     "--store-radius": theme.radius === "compact" ? "0.35rem" : theme.radius === "rounded" ? "1rem" : "0.5rem",
     "--store-font-family": '"Mikhak", Tahoma, "Noto Sans Arabic", sans-serif',
     "--store-motion-duration": theme.motion === "subtle" ? "180ms" : "280ms",
   } as CSSProperties;
 
   return (
-    <html lang={locale} dir={localeMeta[locale].dir} data-motion={theme.motion} style={themeStyle} suppressHydrationWarning>
+    <html lang={locale} dir={localeMeta[locale].dir} data-motion={theme.motion} data-default-mode={theme.mode} style={themeStyle} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script
