@@ -77,3 +77,5 @@ def test_selected_products_section_returns_one_card_per_parent_product():
     row = response.data["sections"][0]
     assert row["product_ids"] == [product.pk]
     assert [item["id"] for item in row["products"]] == [product.pk]
+    assert [color["slug"] for color in row["products"][0]["colors"]] == ["black", "brown"]
+    assert "variant_id" not in row["products"][0]
