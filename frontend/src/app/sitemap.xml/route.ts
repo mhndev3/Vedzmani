@@ -25,7 +25,7 @@ async function getPublishedProductSlugs(): Promise<string[]> {
   while (page <= pageCount && page <= 500) {
     const query = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
     const result = await apiGet<Paginated<ProductCardData>>(
-      `/api/catalog/variant-products/?${query.toString()}`,
+      `/api/catalog/products/?${query.toString()}`,
       { cache: "force-cache", next: { revalidate: 3600 } },
     );
     for (const product of result.results) {
