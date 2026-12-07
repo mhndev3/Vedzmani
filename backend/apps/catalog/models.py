@@ -515,10 +515,11 @@ class HomepageBanner(models.Model):
 
 def default_storefront_theme_settings():
     return {
-        "primary": "#171717",
-        "primary_foreground": "#fafafa",
-        "accent": "#e5e5e5",
-        "accent_foreground": "#171717",
+        "mode": "light",
+        "primary": "#6a2931",
+        "primary_foreground": "#f3ece2",
+        "accent": "#e7d8c3",
+        "accent_foreground": "#531b24",
         "font": "system",
         "radius": "medium",
         "motion": "standard",
