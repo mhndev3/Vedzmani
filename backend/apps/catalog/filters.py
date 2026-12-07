@@ -161,7 +161,7 @@ def build_product_queryset(params: dict):
 
 def active_colors_queryset():
     """Lightweight swatches for the legacy color-level endpoint (no images, no sizes)."""
-    return ColorVariant.objects.filter(is_active=True).only("id", "product_id", "name", "slug", "hex_color", "position")
+    return ColorVariant.objects.filter(is_active=True).only("id", "product_id", "name", "slug", "product_code", "hex_color", "position")
 
 
 def active_card_colors_queryset():
