@@ -137,9 +137,9 @@ export function ProductCard({
 
   return (
     <li className={variantClass + " relative"} aria-hidden={ariaHidden} inert={inert}>
-      {removeAction && <div className="absolute end-4 top-4 z-20">{removeAction}</div>}
-      <article className="group h-full rounded-2xl border border-border bg-card p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg">
-        <Link href={productHref} prefetch={false} aria-label={product.name} className="block">
+      {removeAction && <div className="absolute end-4 top-4 z-30">{removeAction}</div>}
+      <article className="group relative h-full rounded-2xl border border-border bg-card p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg">
+        <div className="block">
           <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-muted">
               {previousImage && (
                 <Image
@@ -171,9 +171,9 @@ export function ProductCard({
               )}
           </div>
           <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</h3>
-        </Link>
+        </div>
         {product.colors.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="انتخاب رنگ">
+          <div className="relative z-20 mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="انتخاب رنگ">
             {product.colors.map((color) => {
               const active = color.slug === selectedColor?.slug;
               return (
@@ -204,6 +204,9 @@ export function ProductCard({
         <p className={"mt-1 text-xs " + ((selectedColor?.in_stock ?? product.in_stock) ? "text-muted-foreground" : "font-medium text-foreground")}>
           {(selectedColor?.in_stock ?? product.in_stock) ? t.catalog.inStock : t.catalog.outOfStock}
         </p>
+        <Link href={productHref} prefetch={false} aria-label={product.name} className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <span className="sr-only">{product.name}</span>
+        </Link>
       </article>
     </li>
   );
