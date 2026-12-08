@@ -187,7 +187,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                   return (
                     <li key={c.slug}>
                       <Link
-                        href={`/${locale}/products/${product.slug}?color=${encodeURIComponent(c.slug)}`}
+                        href={`/${locale}/products/${product.slug}/${encodeURIComponent(c.slug)}`}
                         prefetch={false}
                         scroll={false}
                         aria-label={`انتخاب رنگ ${c.name}`}

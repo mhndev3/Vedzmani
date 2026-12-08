@@ -152,6 +152,24 @@ export default async function VariantProductPage({ params }: Props) {
             <ColorSwatch name={color.name} hexColor={color.hex_color} className="size-4" />
             <span>{color.name}</span>
           </div>
+          {product.colors.length > 1 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="انتخاب رنگ">
+              {product.colors.map((option) => (
+                <Link
+                  key={option.id}
+                  href={`/${locale}/products/${product.slug}/${encodeURIComponent(option.slug)}`}
+                  prefetch={false}
+                  aria-label={option.name}
+                  aria-current={option.slug === color.slug ? "page" : undefined}
+                  title={option.name}
+                  className={"rounded-full p-0.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring "
+                    + (option.slug === color.slug ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "hover:ring-1 hover:ring-border")}
+                >
+                  <ColorSwatch name={option.name} hexColor={option.hex_color} className="size-5 rounded-full" />
+                </Link>
+              ))}
+            </div>
+          )}
           {color.product_code && (
             <p className="mt-1 text-sm text-muted-foreground">کد محصول: {color.product_code}</p>
           )}

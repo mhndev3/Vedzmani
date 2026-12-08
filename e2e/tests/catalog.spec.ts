@@ -36,19 +36,19 @@ test.describe("کاتالوگ دسکتاپ", () => {
 
   test("هر محصول یک کارت دارد و انتخاب رنگ گالری همان کارت را عوض می‌کند", async ({ page }) => {
     await page.goto("/fa/products?search=E2E-HOODIE-01");
-    const blackCard = page.locator('a[href="/fa/products/e2e-hoodie-01/black"]');
-    await expect(blackCard).toBeVisible();
+    const blackLink = page.locator('a[href="/fa/products/e2e-hoodie-01/black"]');
+    const blackCard = blackLink.locator("xpath=ancestor::li[1]");
+    await expect(blackLink).toBeVisible();
     await expect(blackCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 Black front");
-    const card = blackCard.locator("xpath=ancestor::li[1]");
+    const card = blackCard;
     await expect(card.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "true");
     await expect(card.getByRole("button", { name: "White" })).toHaveAttribute("aria-pressed", "false");
     await card.getByRole("button", { name: "White" }).click();
-    const whiteCard = page.locator('a[href="/fa/products/e2e-hoodie-01/white"]');
-    await expect(whiteCard).toBeVisible();
+    const whiteLink = page.locator('a[href="/fa/products/e2e-hoodie-01/white"]');
+    const whiteCard = whiteLink.locator("xpath=ancestor::li[1]");
+    await expect(whiteLink).toBeVisible();
     await expect(whiteCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 White front");
-    // The card link href changes with the selected color, so re-anchor the card
-    // from the updated link instead of retaining a locator tied to the old URL.
-    const selectedCard = whiteCard.locator("xpath=ancestor::li[1]");
+    const selectedCard = whiteCard;
     await expect(selectedCard.getByRole("button", { name: "White" })).toHaveAttribute("aria-pressed", "true");
     await expect(selectedCard.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "false");
     await expect(selectedCard).toContainText("White");
@@ -196,10 +196,10 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(page.getByRole("link", { name: "نام (ی تا الف)" })).toHaveCount(0);
     await page.getByRole("link", { name: "ارزان‌ترین" }).click();
     await expect(page).toHaveURL(/sort=price_asc/);
-    await expect(cards(page).first().getByRole("heading")).toHaveText("Tee 01");
+    await expect(cards(page).first().locator("xpath=ancestor::li[1]").getByRole("heading")).toHaveText("Tee 01");
     await page.getByRole("link", { name: "گران‌ترین" }).click();
     await expect(page).toHaveURL(/sort=price_desc/);
-    await expect(cards(page).first().getByRole("heading")).toHaveText("Hoodie 15");
+    await expect(cards(page).first().locator("xpath=ancestor::li[1]").getByRole("heading")).toHaveText("Hoodie 15");
     await expect(page.getByRole("link", { name: "گران‌ترین" })).toHaveAttribute("aria-current", "true");
   });
 
@@ -259,7 +259,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(mainImage).toHaveAttribute("alt", "Hoodie 01 Black detail");
 
     await page.getByRole("link", { name: "انتخاب رنگ White" }).click();
-    await expect(page).toHaveURL(/color=white/);
+    await expect(page).toHaveURL(/\/fa\/products\/e2e-hoodie-01\/white$/);
     await expect(mainImage).toHaveAttribute("alt", "Hoodie 01 White front");
     await expect(page.getByText("ناموجود", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("M : 0").locator("..")).toHaveClass(/border-border\/60/);

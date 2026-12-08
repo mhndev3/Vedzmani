@@ -58,6 +58,12 @@ const workspaceGroups: { title: string; description: string; links: WorkspaceLin
         href: (locale) => `/${locale}/admin-panel/catalog/taxonomy`,
         icon: "◇",
       },
+      {
+        title: "مدیریت مجموعه‌ها",
+        description: "ساخت، ویرایش و فعال‌سازی مجموعه‌های محصولات",
+        href: (locale) => `/${locale}/admin-panel/catalog/collections`,
+        icon: "▱",
+      },
     ],
   },
   {
@@ -69,6 +75,12 @@ const workspaceGroups: { title: string; description: string; links: WorkspaceLin
         description: "انتخاب تصاویر، حذف، مرتب‌سازی و تنظیم نمایش اسلایدی",
         href: (locale) => `/${locale}/admin-panel/homepage/banners`,
         icon: "▧",
+      },
+      {
+        title: "شخصی‌سازی ظاهر",
+        description: "تنظیم حالت نمایش، رنگ اجزا، فونت و شکل ظاهری فروشگاه",
+        href: (locale) => `/${locale}/admin-panel/storefront/theme`,
+        icon: "✧",
       },
     ],
   },

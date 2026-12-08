@@ -27,12 +27,12 @@ async function all<T>(path: string): Promise<T[]> {
 }
 
 function errorText(error: unknown) {
-  if (error instanceof BrowserApiError && (error.status === 401 || error.status === 403)) return "مجوز مدیریت دسته‌بندی، مجموعه یا سایز برای حساب شما فعال نیست.";
+  if (error instanceof BrowserApiError && (error.status === 401 || error.status === 403)) return "مجوز مدیریت این بخش برای حساب شما فعال نیست.";
   if (error instanceof BrowserApiError && error.status === 400) return "اطلاعات معتبر نیست؛ شناسه انگلیسی باید یکتا باشد.";
   return "ذخیره اطلاعات انجام نشد.";
 }
 
-export default function CatalogTaxonomyManager() {
+export default function CatalogTaxonomyManager({ mode = "all" }: { mode?: "all" | "collections" }) {
   const [categories, setCategories] = useState<Row[]>([]);
   const [collections, setCollections] = useState<Row[]>([]);
   const [sizes, setSizes] = useState<Size[]>([]);
@@ -45,6 +45,11 @@ export default function CatalogTaxonomyManager() {
   const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async () => {
+    if (mode === "collections") {
+      const collectionRows = await all<Row>("/api/admin/catalog/collections/");
+      setCollections(collectionRows);
+      return;
+    }
     const [categoryRows, collectionRows, sizeRows] = await Promise.all([
       all<Row>("/api/admin/catalog/categories/"),
       all<Row>("/api/admin/catalog/collections/"),
@@ -54,7 +59,7 @@ export default function CatalogTaxonomyManager() {
     setCollections(collectionRows);
     setSizes(sizeRows);
     window.dispatchEvent(new Event("vedzmani:categories-updated"));
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     let active = true;
@@ -128,10 +133,12 @@ export default function CatalogTaxonomyManager() {
   );
 
   return <section className="mb-7 rounded-2xl border border-border bg-card p-5">
-    <div className="mb-4"><h2 className="text-lg font-bold">مدیریت ساختار کاتالوگ</h2><p className="mt-1 text-xs text-muted-foreground">دسته‌بندی و مجموعه قابل غیرفعال‌سازی‌اند؛ گزینه‌های سایز به‌دلیل ارتباط با تنوع‌ها حذف نمی‌شوند.</p></div>
+    <div className="mb-4"><h2 className="text-lg font-bold">{mode === "collections" ? "مدیریت مجموعه‌ها" : "مدیریت ساختار کاتالوگ"}</h2><p className="mt-1 text-xs text-muted-foreground">{mode === "collections" ? "مجموعه‌های محصولات را ایجاد، ویرایش یا غیرفعال کنید؛ ارتباط محصولات و سابقه حفظ می‌شود." : "دسته‌بندی و مجموعه قابل غیرفعال‌سازی‌اند؛ گزینه‌های سایز به‌دلیل ارتباط با تنوع‌ها حذف نمی‌شوند."}</p></div>
     {error && <p role="alert" className="mb-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="mb-3 rounded-lg bg-muted p-3 text-sm">{notice}</p>}
-    {loading ? <p className="py-4 text-sm text-muted-foreground">در حال دریافت اطلاعات…</p> : <div className="grid gap-4 xl:grid-cols-2">
+    {loading ? <p className="py-4 text-sm text-muted-foreground">در حال دریافت اطلاعات…</p> : mode === "collections" ? (
+      renderRows("collections", collections, "مجموعه‌ها")
+    ) : <div className="grid gap-4 xl:grid-cols-2">
       {renderRows("categories", categories, "دسته‌بندی‌ها")}
       {renderRows("collections", collections, "مجموعه‌ها")}
       <section className="rounded-xl border border-border p-4 xl:col-span-2">
