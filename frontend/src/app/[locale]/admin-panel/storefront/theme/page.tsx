@@ -61,8 +61,8 @@ export default function StorefrontThemePage() {
     setLoading(true);
     try {
       const data = await apiRequest<ThemeResponse>("GET", "/api/admin/storefront/theme/");
-      setDraft(data.draft_settings);
-      setPublished(data.published_settings);
+      setDraft({ ...data.draft_settings, mode: "light" });
+      setPublished({ ...data.published_settings, mode: "light" });
       setError("");
     } catch (e) { setError(errorMessage(e)); }
     finally { setLoading(false); }
@@ -149,7 +149,6 @@ export default function StorefrontThemePage() {
     {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
     {loading ? <p className="py-16 text-center text-sm text-muted-foreground">در حال دریافت تنظیمات قالب…</p> : <div className="grid gap-6 lg:grid-cols-2">
       <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
-        <label className="block text-sm">حالت پیش‌فرض فروشگاه<select value={draft.mode} onChange={e => update("mode", e.target.value as ThemeSettings["mode"])} className={field}><option value="light">روشن</option><option value="dark">تیره</option></select></label>
         <div><h2 className="font-bold">قالب‌های آماده رنگ</h2><p className="mt-1 text-xs text-muted-foreground">پالت رنگ فقط رنگ اجزا و جزئیات را تغییر می‌دهد؛ حالت روشن یا تیره مستقل از پالت انتخاب می‌شود.</p>
           <div className="mt-3 flex flex-wrap gap-2">{presets.map(preset => <button key={preset.name} type="button" className={button} onClick={() => setDraft(current => ({ ...current, ...preset.settings }))}>{preset.name}</button>)}</div>
         </div>
