@@ -31,9 +31,9 @@ const defaults: ThemeSettings = {
   radius: "medium",
   motion: "standard",
 };
-const presets: { name: string; settings: Pick<ThemeSettings, "mode" | "primary" | "primary_foreground" | "accent" | "accent_foreground"> }[] = [
-  { name: "روشن زرشکی", settings: { mode: "light", primary: "#6a2931", primary_foreground: "#f3ece2", accent: "#e7d8c3", accent_foreground: "#531b24" } },
-  { name: "تیره اقیانوسی", settings: { mode: "dark", primary: "#0f5e83", primary_foreground: "#e1f2fa", accent: "#0a3c55", accent_foreground: "#e1f2fa" } },
+const presets: { name: string; settings: Pick<ThemeSettings, "primary" | "primary_foreground" | "accent" | "accent_foreground"> }[] = [
+  { name: "زرشکی", settings: { primary: "#6a2931", primary_foreground: "#f3ece2", accent: "#e7d8c3", accent_foreground: "#531b24" } },
+  { name: "اقیانوسی", settings: { primary: "#0f5e83", primary_foreground: "#e1f2fa", accent: "#0a3c55", accent_foreground: "#e1f2fa" } },
 ];
 const field = "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm";
 const button = "rounded-xl border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50";
@@ -149,8 +149,8 @@ export default function StorefrontThemePage() {
     {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
     {loading ? <p className="py-16 text-center text-sm text-muted-foreground">در حال دریافت تنظیمات قالب…</p> : <div className="grid gap-6 lg:grid-cols-2">
       <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
-        <label className="block text-sm">حالت پیش‌فرض فروشگاه<select value={draft.mode} onChange={e => update("mode", e.target.value as ThemeSettings["mode"])} className={field}><option value="light">روشن، طیف کرم و زرشکی</option><option value="dark">تیره، طیف آبی اقیانوسی</option></select></label>
-        <div><h2 className="font-bold">قالب‌های آماده رنگ</h2><p className="mt-1 text-xs text-muted-foreground">انتخاب قالب فقط پیش‌نویس را تغییر می‌دهد.</p>
+        <label className="block text-sm">حالت پیش‌فرض فروشگاه<select value={draft.mode} onChange={e => update("mode", e.target.value as ThemeSettings["mode"])} className={field}><option value="light">روشن</option><option value="dark">تیره</option></select></label>
+        <div><h2 className="font-bold">قالب‌های آماده رنگ</h2><p className="mt-1 text-xs text-muted-foreground">پالت رنگ فقط رنگ اجزا و جزئیات را تغییر می‌دهد؛ حالت روشن یا تیره مستقل از پالت انتخاب می‌شود.</p>
           <div className="mt-3 flex flex-wrap gap-2">{presets.map(preset => <button key={preset.name} type="button" className={button} onClick={() => setDraft(current => ({ ...current, ...preset.settings }))}>{preset.name}</button>)}</div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
