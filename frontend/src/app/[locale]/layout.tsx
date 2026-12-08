@@ -71,7 +71,7 @@ export async function generateMetadata({
 }
 
 // Apply the site-customizer default mode before first paint.
-const themeScript = `(function(){var e=document.documentElement;if(e.dataset.defaultMode==="dark")e.classList.add("dark");else e.classList.remove("dark")})()`;
+const themeScript = `(function(){document.documentElement.classList.remove("dark")})()`;
 
 type StorefrontThemeSettings = {
   mode: "light" | "dark";
@@ -124,7 +124,7 @@ export default async function RootLayout({
   } as CSSProperties;
 
   return (
-    <html lang={locale} dir={localeMeta[locale].dir} data-motion={theme.motion} data-default-mode={theme.mode} style={themeStyle} suppressHydrationWarning>
+    <html lang={locale} dir={localeMeta[locale].dir} data-motion={theme.motion} data-default-mode="light" style={themeStyle} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script
