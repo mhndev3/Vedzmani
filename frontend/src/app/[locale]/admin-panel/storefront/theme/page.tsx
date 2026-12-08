@@ -72,8 +72,8 @@ export default function StorefrontThemePage() {
     let active = true;
     void apiRequest<ThemeResponse>("GET", "/api/admin/storefront/theme/").then(data => {
       if (!active) return;
-      setDraft(data.draft_settings);
-      setPublished(data.published_settings);
+      setDraft({ ...data.draft_settings, mode: "light" });
+      setPublished({ ...data.published_settings, mode: "light" });
     }).catch(e => { if (active) setError(errorMessage(e)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -121,8 +121,8 @@ export default function StorefrontThemePage() {
       const result = await apiRequest<{ draft_settings: ThemeSettings; published_settings: ThemeSettings }>(
         "POST", "/api/admin/storefront/theme/revisions/", { revision_id: revision.id },
       );
-      setDraft(result.draft_settings);
-      setPublished(result.published_settings);
+      setDraft({ ...result.draft_settings, mode: "light" });
+      setPublished({ ...result.published_settings, mode: "light" });
       setNotice("نسخه به پیش‌نویس بازگردانی شد. برای اعمال روی فروشگاه باید جداگانه منتشرش کنید.");
       const rows = await apiRequest<ThemeRevision[]>("GET", "/api/admin/storefront/theme/revisions/");
       setRevisions(rows);
