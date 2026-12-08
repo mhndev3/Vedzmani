@@ -27,15 +27,20 @@ export type HomepageContent = {
   sections: HomepageSection[];
 };
 
+function productIdentity(product: ProductCardData): string {
+  return product.slug.trim().toLocaleLowerCase() || String(product.id);
+}
+
 function takeUniqueProducts(
   products: ProductCardData[],
   limit = Number.POSITIVE_INFINITY,
 ): ProductCardData[] {
-  const seenProductIds = new Set<number>();
+  const seenProductKeys = new Set<string>();
   const unique: ProductCardData[] = [];
   for (const product of products) {
-    if (seenProductIds.has(product.id)) continue;
-    seenProductIds.add(product.id);
+    const key = productIdentity(product);
+    if (seenProductKeys.has(key)) continue;
+    seenProductKeys.add(key);
     unique.push(product);
     if (unique.length >= limit) break;
   }
@@ -48,14 +53,15 @@ async function getAllUniqueProducts(
   limit = Number.POSITIVE_INFINITY,
   init?: RequestInit,
 ): Promise<ProductCardData[]> {
-  const unique = new Map<number, ProductCardData>();
+  const unique = new Map<string, ProductCardData>();
   let page = 1;
   let pageCount = 1;
 
   while (page <= pageCount && unique.size < limit) {
     const response = await getProducts({ ...state, page }, init);
     for (const product of response.results) {
-      if (!unique.has(product.id)) unique.set(product.id, product);
+      const key = productIdentity(product);
+      if (!unique.has(key)) unique.set(key, product);
     }
     pageCount = Math.ceil(response.count / PAGE_SIZE);
     page += 1;
@@ -65,7 +71,7 @@ async function getAllUniqueProducts(
 }
 
 async function getAllDiscountedProducts(limit: number): Promise<ProductCardData[]> {
-  const unique = new Map<number, ProductCardData>();
+  const unique = new Map<string, ProductCardData>();
   let page = 1;
   let pageCount = 1;
 
@@ -77,7 +83,8 @@ async function getAllDiscountedProducts(limit: number): Promise<ProductCardData[
       cache: "no-store",
     });
     for (const product of response.results) {
-      if (!unique.has(product.id)) unique.set(product.id, product);
+      const key = productIdentity(product);
+      if (!unique.has(key)) unique.set(key, product);
     }
     pageCount = Math.ceil(response.count / PAGE_SIZE);
     page += 1;
@@ -159,11 +166,17 @@ export async function getHomepageContent(): Promise<HomepageContent> {
 
     // Deduplicate by the parent product id independently inside each shelf.
     // Different colors share product.id and must not appear as duplicate products.
+    const seenShowcaseProducts = new Set<string>();
     const uniqueCategoryPages = categoryPages.map((entry) => ({
       ...entry,
-      // Category shelves show the complete category catalog, not an arbitrary
-      // eight-product preview. Deduplication is scoped to this shelf only.
-      products: takeUniqueProducts(entry.products),
+      // A product is shown in only one category showcase, even if source data
+      // contains duplicate rows or category assignments overlap.
+      products: takeUniqueProducts(entry.products).filter((product) => {
+        const key = productIdentity(product);
+        if (seenShowcaseProducts.has(key)) return false;
+        seenShowcaseProducts.add(key);
+        return true;
+      }),
     }));
     sections = sections.map((section) => section.section_type === "categories"
       ? section
