@@ -40,11 +40,16 @@ const presets: { name: string; settings: Pick<ThemeSettings, "primary" | "primar
 ];
 const field = "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm";
 const pageOptions = [
-  { path: "/", label: "صفحه اصلی" }, { path: "/products", label: "فهرست محصولات" },
-  { path: "/categories", label: "دسته‌بندی‌ها" }, { path: "/products/*", label: "صفحه جزئیات محصول" },
-  { path: "/categories/*", label: "صفحه جزئیات دسته‌بندی" }, { path: "/cart", label: "سبد خرید" },
-  { path: "/checkout", label: "تسویه حساب" }, { path: "/account", label: "حساب کاربری" },
-  { path: "/wishlist", label: "علاقه‌مندی‌ها" }, { path: "/support", label: "پشتیبانی" },
+  { path: "/", label: "صفحه اصلی" },
+  { path: "/products", label: "فهرست محصولات" },
+  { path: "/products/*", label: "جزئیات محصولات" },
+  { path: "/categories/*", label: "جزئیات دسته‌بندی‌ها" },
+  { path: "/cart", label: "سبد خرید" },
+  { path: "/checkout", label: "تسویه حساب" },
+  { path: "/checkout/payment-result", label: "نتیجه پرداخت" },
+  { path: "/profile", label: "پروفایل کاربر" },
+  { path: "/sign-in", label: "ورود و ثبت‌نام" },
+  { path: "/*", label: "صفحه‌های محتوایی با مسیر دلخواه" },
 ];
 const button = "rounded-xl border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50";
 
@@ -239,7 +244,7 @@ export default function StorefrontThemePage() {
             <button type="button" className={button} onClick={sendPreview}>به‌روزرسانی پیش‌نمایش</button>
           </div>
           <iframe ref={previewFrame} title="پیش‌نمایش واقعی صفحه فروشگاه"
-            src={`/${locale}${selectedPage === "/" ? "" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
+            src={`/${locale}${selectedPage === "/" || selectedPage === "/*" ? "" : selectedPage === "/categories/*" ? "/categories/jeans" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
             onLoad={sendPreview} referrerPolicy="same-origin"
             className="mt-4 h-[680px] w-full rounded-xl border border-border bg-background" />
         </div>
