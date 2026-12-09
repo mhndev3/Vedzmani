@@ -222,7 +222,7 @@ export default function AdminHomepagePage() {
     try {
       await apiRequest("PATCH", `/api/admin/catalog/categories/${category.id}/`, {
         is_homepage_featured: !category.is_homepage_featured,
-        homepage_position: featuredCategories.length,
+        homepage_position: featuredCategories.reduce((max, item) => Math.max(max, item.homepage_position ?? -1), -1) + 1,
       });
       await refresh();
       setNotice(category.is_homepage_featured
