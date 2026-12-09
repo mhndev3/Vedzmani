@@ -348,11 +348,11 @@ test("product actions appear on the product detail gallery, not on homepage card
   await expect(page.getByRole("button", { name: "اشتراک‌گذاری محصول" })).toBeVisible();
 });
 
-test("each homepage product shelf does not repeat the same product", async ({ page }) => {
+test("homepage product shelves do not repeat products across the page", async ({ page }) => {
   await page.goto("/fa");
 
-  const shelves = await page.locator("main section").evaluateAll((sections) =>
-    sections.map((section) =>
+  const productSlugs = await page.locator("main section").evaluateAll((sections) =>
+    sections.flatMap((section) =>
       Array.from(section.querySelectorAll("li:not([aria-hidden='true'])"))
         .map((item) => {
           const link = item.querySelector("a[href*='/products/']");
@@ -361,22 +361,30 @@ test("each homepage product shelf does not repeat the same product", async ({ pa
           return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
         })
         .filter(Boolean),
-    ).filter((products) => products.length > 0),
+    ),
   );
 
-  expect(shelves.length).toBeGreaterThan(0);
-
-  for (const productSlugs of shelves) {
-    expect(
-      new Set(productSlugs).size,
-      `Repeated products in shelf: ${productSlugs.join(", ")}`,
-    ).toBe(productSlugs.length);
-  }
+  expect(productSlugs.length).toBeGreaterThan(0);
+  expect(
+    new Set(productSlugs).size,
+    `Repeated products across homepage shelves: ${productSlugs.join(", ")}`,
+  ).toBe(productSlugs.length);
 });
 
 
-test("homepage category shelves contain every product in that category exactly once", async ({ page }) => {
+test("homepage category shelves show each eligible category product once without cross-shelf repeats", async ({ page }) => {
   await page.goto("/fa");
+
+  const seenHomepageSlugs = new Set<string>();
+  for (const sectionId of ["home-discounted-products", "home-newest-products"]) {
+    const initialSlugs = await page.locator(`section[aria-labelledby="${sectionId}"] li:not([aria-hidden='true']) a[href*='/products/']`).evaluateAll((links) =>
+      links.map((link) => {
+        const url = new URL((link as HTMLAnchorElement).href);
+        return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
+      }).filter(Boolean),
+    );
+    for (const productSlug of initialSlugs) seenHomepageSlugs.add(productSlug);
+  }
 
   for (const slug of ["sweatshirts", "knitwear", "jeans", "hoodies", "leather-jackets"]) {
     const expected = new Map<number, string>();
@@ -399,8 +407,9 @@ test("homepage category shelves contain every product in that category exactly o
       pageNumber += 1;
     }
 
+    const expectedVisible = [...expected.values()].filter((productSlug) => !seenHomepageSlugs.has(productSlug));
     const shelf = page.locator(`section[aria-labelledby="home-category-${slug}"]`);
-    if (expected.size === 0) {
+    if (expectedVisible.length === 0) {
       await expect(shelf).toHaveCount(0);
       continue;
     }
@@ -417,6 +426,7 @@ test("homepage category shelves contain every product in that category exactly o
       }).filter(Boolean),
     );
     expect(new Set(actualSlugs).size, `Duplicate cards in ${slug}`).toBe(actualSlugs.length);
-    expect(new Set(actualSlugs)).toEqual(new Set(expected.values()));
+    expect(new Set(actualSlugs)).toEqual(new Set(expectedVisible));
+    for (const productSlug of actualSlugs) seenHomepageSlugs.add(productSlug);
   }
 });
