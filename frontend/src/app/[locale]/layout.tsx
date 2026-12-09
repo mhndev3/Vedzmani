@@ -122,7 +122,7 @@ export default async function RootLayout({
     "--store-accent": theme.accent,
     "--store-accent-foreground": theme.accent_foreground,
     "--store-radius": theme.radius === "compact" ? "0.35rem" : theme.radius === "rounded" ? "1rem" : "0.5rem",
-    "--store-font-family": '"Mikhak", Tahoma, "Noto Sans Arabic", sans-serif',
+    "--store-font-family": theme.font === "classic" ? '"Noto Naskh Arabic", Tahoma, serif' : theme.font === "persian-modern" ? 'Tahoma, "Noto Sans Arabic", sans-serif' : '"Mikhak", Tahoma, "Noto Sans Arabic", sans-serif',
     "--store-motion-duration": theme.motion === "subtle" ? "180ms" : "280ms",
   } as CSSProperties;
 
