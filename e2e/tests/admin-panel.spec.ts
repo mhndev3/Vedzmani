@@ -48,7 +48,8 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.goto("/fa/admin-panel/storefront/theme");
     await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "پیش‌نمایش واقعی صفحه" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "انتخاب از کتابخانه رسانه" })).toBeVisible();
+    await page.getByRole("button", { name: "انتخاب از کتابخانه رسانه" }).click();
+    await expect(page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" })).toBeVisible();
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(page.getByRole("heading", { name: "مدیریت دسته‌بندی‌های اصلی" })).toBeVisible();
 
