@@ -28,7 +28,19 @@ export type HomepageContent = {
 };
 
 function productIdentity(product: ProductCardData): string {
-  return product.slug.trim().toLocaleLowerCase() || String(product.id);
+  return String(product.id);
+}
+
+function takeUnseenProducts(
+  products: ProductCardData[],
+  seen: Set<string>,
+): ProductCardData[] {
+  return products.filter((product) => {
+    const key = productIdentity(product);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function takeUniqueProducts(
@@ -164,23 +176,18 @@ export async function getHomepageContent(): Promise<HomepageContent> {
           image: categoryBySlug.get(category.slug)?.image ?? null,
         }));
 
-    // Deduplicate by the parent product id independently inside each shelf.
-    // Different colors share product.id and must not appear as duplicate products.
-    const seenShowcaseProducts = new Set<string>();
+    // Deduplicate globally in the same order the homepage renders shelves.
+    // Color variants share a parent product ID and count as one product.
+    const seenHomepageProducts = new Set<string>();
+    const uniqueDiscountedProducts = takeUnseenProducts(discountedProducts, seenHomepageProducts);
+    const uniqueNewestProducts = takeUnseenProducts(newestProducts, seenHomepageProducts);
     const uniqueCategoryPages = categoryPages.map((entry) => ({
       ...entry,
-      // A product is shown in only one category showcase, even if source data
-      // contains duplicate rows or category assignments overlap.
-      products: takeUniqueProducts(entry.products).filter((product) => {
-        const key = productIdentity(product);
-        if (seenShowcaseProducts.has(key)) return false;
-        seenShowcaseProducts.add(key);
-        return true;
-      }),
+      products: takeUnseenProducts(entry.products, seenHomepageProducts),
     }));
-    sections = sections.map((section) => section.section_type === "categories"
+    const uniqueSections = sections.map((section) => section.section_type === "categories"
       ? section
-      : { ...section, products: takeUniqueProducts(section.products) });
+      : { ...section, products: takeUnseenProducts(section.products, seenHomepageProducts) });
 
     return {
       banners,
@@ -195,8 +202,8 @@ export async function getHomepageContent(): Promise<HomepageContent> {
           ?? categoryPages.find((entry) => entry.category.slug === category.slug)?.products[0]?.image
           ?? null,
       })),
-      newestProducts,
-      discountedProducts,
+      newestProducts: uniqueNewestProducts,
+      discountedProducts: uniqueDiscountedProducts,
       categoryShowcases: uniqueCategoryPages
         .filter((entry) => entry.products.length > 0)
         .map((entry) => ({
@@ -214,7 +221,7 @@ export async function getHomepageContent(): Promise<HomepageContent> {
     return {
       banners,
       bannerGroups,
-      sections,
+      sections: uniqueSections,
       categories: HOME_CATEGORIES.map((category) => ({ ...category, image: null })),
       newestProducts: [],
       discountedProducts: [],
