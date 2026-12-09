@@ -1088,6 +1088,17 @@ test("homepage product shelves do not repeat products across the page", async ({
   );
 
   await expect(page.locator("main section li[inert], main section li[aria-hidden='true']")).toHaveCount(0);
+  const productCards = page.locator("main li:has(a[href*='/products/'])");
+  const productCardLinks = productCards.locator("a[href*='/products/']");
+  await expect(productCardLinks).toHaveCount(await productCards.count());
+  const invalidProductLinks = await productCardLinks.evaluateAll((links) => links
+    .map(link => new URL((link as HTMLAnchorElement).href))
+    .filter(url => {
+      const slug = url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
+      return !slug || slug === "undefined" || slug === "null";
+    })
+    .map(url => url.href));
+  expect(invalidProductLinks).toEqual([]);
   expect(productSlugs.length).toBeGreaterThan(0);
   expect(
     new Set(productSlugs).size,
@@ -1149,6 +1160,7 @@ test("homepage category shelves show each eligible category product once without
         return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
       }).filter(Boolean),
     );
+    expect(await shelf.locator("li").count(), `Every card in ${slug} must have a product link`).toBe(actualSlugs.length);
     expect(new Set(actualSlugs).size, `Duplicate cards in ${slug}`).toBe(actualSlugs.length);
     expect(new Set(actualSlugs)).toEqual(new Set(expectedVisible));
     for (const productSlug of actualSlugs) seenHomepageSlugs.add(productSlug);
