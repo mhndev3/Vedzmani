@@ -254,10 +254,10 @@ export default function StorefrontThemePage() {
             </label>
             <label className="block text-sm">نشانی تصویر پس‌زمینه
               <input dir="ltr" value={draft.pages[selectedPage]?.background_image ?? ""} onChange={e => updatePage("background_image", e.target.value)} placeholder="https://... یا /media/..." className={field} />
-              <button type="button" disabled={mediaLoading} onClick={() => void loadMedia()} className={button + " mt-2"}>
-                {mediaLoading ? "در حال دریافت رسانه‌ها…" : "انتخاب از کتابخانه رسانه"}
-              </button>
             </label>
+            <button type="button" disabled={mediaLoading} onClick={() => void loadMedia()} className={button}>
+              {mediaLoading ? "در حال دریافت رسانه‌ها…" : "انتخاب از کتابخانه رسانه"}
+            </button>
           </div>
           {mediaOpen && <div className="rounded-xl border border-border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
