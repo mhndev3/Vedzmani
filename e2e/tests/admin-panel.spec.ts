@@ -43,6 +43,8 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     await page.goto("/fa/admin-panel");
     await expect(page.getByRole("heading", { name: "پنل مدیریت" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /سایت کاستومایزر/ })).toHaveAttribute("href", "/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("link", { name: /مدیریت ویترین‌ها/ })).toHaveAttribute("href", "/fa/admin-panel/homepage");
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(page.getByRole("heading", { name: "مدیریت دسته‌بندی‌های اصلی" })).toBeVisible();
 
@@ -147,7 +149,9 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const updatedTitle = `${originalTitle} Updated`;
 
     await page.goto("/fa/admin-panel/homepage");
-    await expect(page.getByRole("heading", { name: "مدیریت کالکشن‌های ویترینی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "مدیریت ویترین‌های صفحه اصلی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ویترین‌های دسته‌بندی فعلی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ویترین‌های اختصاصی" })).toBeVisible();
     await page.getByLabel("عنوان بخش").fill(originalTitle);
     await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Text Label");
     await page.getByLabel("وضعیت").selectOption("published");
