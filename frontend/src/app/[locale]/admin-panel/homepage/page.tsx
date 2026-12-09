@@ -121,7 +121,7 @@ export default function AdminHomepagePage() {
 
   const visibleProducts = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
-    return products.filter(p => !q || p.name.toLocaleLowerCase().includes(q) || String(p.id) === q).slice(0, 250);
+    return products.filter(p => !q || p.name.toLocaleLowerCase().includes(q) || String(p.id) === q);
   }, [products, search]);
 
   function update<K extends keyof Omit<Section, "id">>(key: K, value: Omit<Section, "id">[K]) {
