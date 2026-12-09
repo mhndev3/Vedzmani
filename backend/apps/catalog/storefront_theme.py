@@ -79,9 +79,9 @@ class StorefrontThemeSettingsSerializer(serializers.Serializer):
                 if (
                     not isinstance(image, str)
                     or len(image) > 2048
-                    or not re.fullmatch(r"(?:https://[A-Za-z0-9._~:/?#\[\]@!        value = {**default_storefront_theme_settings(), **value}
-        for key in ("primary", "primary_foreground", "accent", "accent_foreground"):'*+,;=%-]+|/media/[A-Za-z0-9._~!        value = {**default_storefront_theme_settings(), **value}
-        for key in ("primary", "primary_foreground", "accent", "accent_foreground"):'*+,;=:@%/-]+)", image)
+                    or not (image.startswith("https://") or image.startswith("/media/"))
+                    or any(char.isspace() for char in image)
+                    or any(char in image for char in ('"', "'", "\\", "(", ")"))
                 ):
                     raise serializers.ValidationError({"pages": f"نشانی تصویر پس‌زمینه صفحه {page_path} معتبر نیست."})
                 clean_page["background_image"] = image
