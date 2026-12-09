@@ -81,6 +81,18 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await navigationDialog.locator("details summary").click();
     await expect(navigationDialog.getByRole("link", { name: renamedCategory })).toBeVisible();
 
+    await page.goto("/fa/admin-panel/homepage");
+    await expect(page.getByRole("heading", { name: "مدیریت ویترین‌های صفحه اصلی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ویترین‌های خودکار فروشگاه" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ویترین‌های دسته‌بندی فعلی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ویترین‌های اختصاصی" })).toBeVisible();
+    await page.getByRole("button", { name: `＋ ${renamedCategory}` }).click();
+    await expect(page.getByRole("status")).toContainText(`ویترین دسته «${renamedCategory}» به صفحه اصلی اضافه شد.`);
+    const featuredCategory = page.locator("article").filter({ hasText: renamedCategory }).last();
+    await expect(featuredCategory.getByRole("button", { name: "حذف از ویترین" })).toBeVisible();
+    await featuredCategory.getByRole("button", { name: "حذف از ویترین" }).click();
+    await expect(page.getByRole("status")).toContainText(`ویترین دسته «${renamedCategory}» از صفحه اصلی برداشته شد`);
+
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(renamed).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
@@ -152,16 +164,6 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const updatedTitle = `${originalTitle} Updated`;
 
     await page.goto("/fa/admin-panel/homepage");
-    await expect(page.getByRole("heading", { name: "مدیریت ویترین‌های صفحه اصلی" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "ویترین‌های خودکار فروشگاه" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "ویترین‌های دسته‌بندی فعلی" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "ویترین‌های اختصاصی" })).toBeVisible();
-    await page.getByRole("button", { name: `＋ ${renamedCategory}` }).click();
-    await expect(page.getByRole("status")).toContainText(`ویترین دسته «${renamedCategory}» به صفحه اصلی اضافه شد.`);
-    const featuredCategory = page.locator("article").filter({ hasText: renamedCategory }).last();
-    await expect(featuredCategory.getByRole("button", { name: "حذف از ویترین" })).toBeVisible();
-    await featuredCategory.getByRole("button", { name: "حذف از ویترین" }).click();
-    await expect(page.getByRole("status")).toContainText(`ویترین دسته «${renamedCategory}» از صفحه اصلی برداشته شد`);
     await page.getByLabel("عنوان بخش").fill(originalTitle);
     await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Text Label");
     await page.getByLabel("وضعیت").selectOption("published");
