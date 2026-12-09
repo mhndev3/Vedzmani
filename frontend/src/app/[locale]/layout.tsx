@@ -5,6 +5,7 @@ import { isLocale, locales, localeMeta } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { siteConfig } from "@/lib/site-config";
 import { Footer } from "@/components/storefront/Footer";
+import { StorefrontPageTheme } from "@/components/storefront/StorefrontPageTheme";
 import { Header } from "@/components/storefront/Header";
 import { notFound } from "next/navigation";
 import "../globals.css";
@@ -71,7 +72,7 @@ export async function generateMetadata({
 }
 
 // Apply the site-customizer default mode before first paint.
-const themeScript = `(function(){document.documentElement.classList.remove("dark")})()`;
+const themeScript = `(function(){var root=document.documentElement;if(!root.dataset.themeInitialized){root.classList.remove("dark");root.dataset.themeInitialized="true";}})()`;
 
 type StorefrontThemeSettings = {
   mode: "light" | "dark";
@@ -82,6 +83,7 @@ type StorefrontThemeSettings = {
   font: "system" | "persian-modern" | "classic";
   radius: "compact" | "medium" | "rounded";
   motion: "none" | "subtle" | "standard";
+  pages: Record<string, { background_color?: string; background_image?: string }>;
 };
 
 const defaultTheme: StorefrontThemeSettings = {
@@ -93,6 +95,7 @@ const defaultTheme: StorefrontThemeSettings = {
   font: "system",
   radius: "medium",
   motion: "standard",
+  pages: {},
 };
 
 export default async function RootLayout({
@@ -140,6 +143,7 @@ export default async function RootLayout({
           {t.a11y.skipToContent}
         </a>
         <Header locale={locale} t={t} />
+        <StorefrontPageTheme settings={theme} />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>
