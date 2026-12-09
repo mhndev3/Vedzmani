@@ -85,8 +85,8 @@ export default function StorefrontThemePage() {
     let active = true;
     void apiRequest<ThemeResponse>("GET", "/api/admin/storefront/theme/").then(data => {
       if (!active) return;
-      setDraft({ ...data.draft_settings, mode: "light" });
-      setPublished({ ...data.published_settings, mode: "light" });
+      setDraft({ ...data.draft_settings, mode: "light", pages: data.draft_settings.pages ?? {} });
+      setPublished({ ...data.published_settings, mode: "light", pages: data.published_settings.pages ?? {} });
     }).catch(e => { if (active) setError(errorMessage(e)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -116,14 +116,14 @@ export default function StorefrontThemePage() {
     setError("");
   }
 
-  function sendPreview() {
+  const sendPreview = useCallback(() => {
     previewFrame.current?.contentWindow?.postMessage(
       { type: "vedzmani-theme-preview", settings: draft },
       window.location.origin,
     );
-  }
+  }, [draft]);
 
-  useEffect(() => { sendPreview(); }, [draft, selectedPage]);
+  useEffect(() => { sendPreview(); }, [sendPreview, selectedPage]);
 
   async function saveDraft() {
     setSaving(true); setError(""); setNotice("");
