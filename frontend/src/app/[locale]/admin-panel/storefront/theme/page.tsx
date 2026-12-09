@@ -125,6 +125,19 @@ export default function StorefrontThemePage() {
 
   useEffect(() => { sendPreview(); }, [sendPreview, selectedPage]);
 
+  useEffect(() => {
+    const receiveReady = (event: MessageEvent) => {
+      if (
+        event.origin !== window.location.origin
+        || event.source !== previewFrame.current?.contentWindow
+        || event.data?.type !== "vedzmani-theme-preview-ready"
+      ) return;
+      sendPreview();
+    };
+    window.addEventListener("message", receiveReady);
+    return () => window.removeEventListener("message", receiveReady);
+  }, [sendPreview]);
+
   async function saveDraft() {
     setSaving(true); setError(""); setNotice("");
     try {
