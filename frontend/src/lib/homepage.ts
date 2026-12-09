@@ -29,7 +29,7 @@ export type HomepageContent = {
 
 function productIdentity(product: ProductCardData): string {
   // A product's canonical slug is stable across API projections and color-card representations.
-  return product.slug.trim().toLocaleLowerCase();
+  return typeof product.slug === "string" ? product.slug.trim().toLowerCase() : "";
 }
 
 function takeUnseenProducts(
