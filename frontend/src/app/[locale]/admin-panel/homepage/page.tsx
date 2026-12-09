@@ -7,7 +7,7 @@ import { apiRequest, BrowserApiError } from "@/lib/browser-api";
 
 type SectionType = "categories" | "products" | "newest_products";
 type SectionStatus = "draft" | "published";
-type Entry = { id: number; name: string; slug?: string; is_active: boolean; category?: number; is_homepage_featured?: boolean; homepage_position?: number };
+type Entry = { id: number; name: string; slug?: string; is_active: boolean; category?: number; sale_price?: string | null; is_homepage_featured?: boolean; homepage_position?: number };
 type Section = {
   id: number; title: string; section_label: string; eyebrow: string; section_type: SectionType; status: SectionStatus;
   position: number; item_limit: number; show_view_all: boolean; view_all_url: string;
@@ -128,6 +128,9 @@ export default function AdminHomepagePage() {
     .filter(category => !category.is_homepage_featured)
     .sort((a, b) => a.name.localeCompare(b.name, "fa")),
   [categories]);
+
+  const discountedProducts = useMemo(() => products.filter(product => Boolean(product.sale_price)).slice(0, 8), [products]);
+  const newestProducts = products.slice(0, 7);
 
   const visibleProducts = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
@@ -328,6 +331,23 @@ export default function AdminHomepagePage() {
         {preview && <div className="mt-5 rounded-xl border border-dashed border-primary/40 p-4"><p className="text-xs text-muted-foreground">پیش‌نمایش تنظیمات، بدون انتشار در فروشگاه</p>{(draft.section_label || draft.eyebrow) && <p className="mt-3 text-xs text-muted-foreground">{draft.section_label || draft.eyebrow}</p>}<h3 className="mt-1 text-lg font-bold">{draft.title || "عنوان بخش"}</h3><p className="mt-2 text-sm text-muted-foreground">{draft.section_type === "categories" ? `${draft.categories.length} دسته‌بندی انتخاب شده` : draft.section_type === "products" ? `${draft.products.length} محصول انتخاب شده` : "جدیدترین محصولات فعال"} · نمایش {draft.item_limit} مورد</p></div>}
       </section>
       <section className="space-y-5">
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <div className="mb-4"><h2 className="font-bold">ویترین‌های خودکار فروشگاه</h2><p className="mt-1 text-xs leading-6 text-muted-foreground">این دو ویترین با وضعیت محصولات به‌روز می‌شوند؛ تخفیف ویژه با ثبت تخفیف روی محصول ظاهر می‌شود و جدیدترین‌ها از محصولات تازه فعال‌شده پر می‌شود.</p></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <article className="rounded-xl border border-border p-3">
+              <h3 className="font-semibold">تخفیف‌های ویژه</h3>
+              <p className="mt-1 text-xs text-muted-foreground">{discountedProducts.length.toLocaleString("fa-IR")} محصول تخفیف‌دار در فهرست مدیریت</p>
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">{discountedProducts.length ? discountedProducts.map(product => product.name).join("، ") : "با ثبت تخفیف برای یک محصول، این ویترین به‌صورت خودکار نمایش داده می‌شود."}</p>
+              <Link href={`/${locale}/admin-panel/catalog?mode=edit`} className="mt-3 inline-flex text-xs font-semibold text-primary">مدیریت قیمت و تخفیف محصولات ←</Link>
+            </article>
+            <article className="rounded-xl border border-border p-3">
+              <h3 className="font-semibold">جدیدترین محصولات</h3>
+              <p className="mt-1 text-xs text-muted-foreground">۷ محصول تازه‌تر</p>
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">{newestProducts.length ? newestProducts.map(product => product.name).join("، ") : "محصول فعالی برای نمایش وجود ندارد."}</p>
+              <Link href={`/${locale}/admin-panel/catalog?mode=edit`} className="mt-3 inline-flex text-xs font-semibold text-primary">مدیریت محصولات ←</Link>
+            </article>
+          </div>
+        </section>
         <section className="rounded-2xl border border-border bg-card p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="font-bold">ویترین‌های دسته‌بندی فعلی</h2><p className="mt-1 text-xs leading-6 text-muted-foreground">این فهرست همان ویترین‌های دسته‌ای است که در صفحه اصلی دیده می‌شوند. افزودن، حذف از ویترین و تغییر ترتیب، بدون حذف دسته یا محصولات انجام می‌شود.</p></div>
