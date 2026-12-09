@@ -83,11 +83,14 @@ elif action == "admin_session":
             "view_variantsize", "add_variantsize", "change_variantsize",
             "view_variantimage", "add_variantimage", "change_variantimage",
         ])
+        | Q(content_type__app_label="catalog", codename__in=[
+            "view_storefronttheme", "change_storefronttheme",
+        ])
         | Q(content_type__app_label="inventory", codename__in=[
             "add_inventoryadjustment", "view_inventoryadjustment",
         ])
     )
-    if permissions.count() != 32:
+    if permissions.count() != 34:
         raise SystemExit("required catalog, inventory, order and homepage admin permissions were not found")
     user.user_permissions.add(*permissions)
     client = Client()
