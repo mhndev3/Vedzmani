@@ -523,6 +523,7 @@ def default_storefront_theme_settings():
         "font": "system",
         "radius": "medium",
         "motion": "standard",
+        "pages": {},
     }
 
 
