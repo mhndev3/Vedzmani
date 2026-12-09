@@ -35,6 +35,7 @@ export function StorefrontPageTheme({ settings }: { settings: ThemeSettings }) {
       }
     };
     window.addEventListener("message", receivePreview);
+    window.parent.postMessage({ type: "vedzmani-theme-preview-ready" }, window.location.origin);
     return () => window.removeEventListener("message", receivePreview);
   }, []);
 
