@@ -81,7 +81,7 @@ async function getAllDiscountedProducts(limit: number): Promise<ProductCardData[
     });
     for (const product of response.results) {
       const key = productIdentity(product);
-      if (!unique.has(key)) unique.set(key, product);
+      if (key && !unique.has(key)) unique.set(key, product);
     }
     pageCount = Math.ceil(response.count / PAGE_SIZE);
     page += 1;
