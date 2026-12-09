@@ -3,7 +3,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.db.models import Count, Sum
-from django.db.models.functions import TruncDate, TruncMonth, TruncWeek, TruncYear
+from django.db.models.functions import Coalesce, TruncDate, TruncMonth, TruncWeek, TruncYear
 from django.utils import timezone
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
@@ -33,22 +33,21 @@ def _month_start(day: date, months_back: int) -> date:
 
 
 def _money_total(start: date, end: date) -> Decimal:
-    result = Order.objects.filter(
-        payment_status=Order.PAID,
-        paid_at__gte=_aware_start(start),
-        paid_at__lt=_aware_start(end + timedelta(days=1)),
+    result = Order.objects.filter(payment_status=Order.PAID).annotate(
+        revenue_date=Coalesce("paid_at", "created_at")
+    ).filter(
+        revenue_date__gte=_aware_start(start),
+        revenue_date__lt=_aware_start(end + timedelta(days=1)),
     ).aggregate(value=Sum("total"))["value"]
     return result or Decimal("0")
 
 
 def _series(truncator, start: date, now, label_format: str):
     rows = (
-        Order.objects.filter(
-            payment_status=Order.PAID,
-            paid_at__gte=_aware_start(start),
-            paid_at__lt=now,
-        )
-        .annotate(bucket=truncator("paid_at", tzinfo=timezone.get_current_timezone()))
+        Order.objects.filter(payment_status=Order.PAID)
+        .annotate(revenue_date=Coalesce("paid_at", "created_at"))
+        .filter(revenue_date__gte=_aware_start(start), revenue_date__lt=now)
+        .annotate(bucket=truncator("revenue_date", tzinfo=timezone.get_current_timezone()))
         .values("bucket")
         .annotate(revenue=Sum("total"), orders=Count("id"))
         .order_by("bucket")
@@ -105,11 +104,9 @@ class AdminFinanceReportView(APIView):
 
         best_start = month_start
         best_seller = (
-            OrderItem.objects.filter(
-                order__payment_status=Order.PAID,
-                order__paid_at__gte=_aware_start(best_start),
-                order__paid_at__lt=now,
-            )
+            OrderItem.objects.filter(order__payment_status=Order.PAID)
+            .annotate(revenue_date=Coalesce("order__paid_at", "order__created_at"))
+            .filter(revenue_date__gte=_aware_start(best_start), revenue_date__lt=now)
             .values("product_name")
             .annotate(quantity=Sum("quantity"), revenue=Sum("subtotal"))
             .order_by("-quantity", "-revenue", "product_name")
