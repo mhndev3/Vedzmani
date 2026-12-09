@@ -62,7 +62,7 @@ class StorefrontThemeSettingsSerializer(serializers.Serializer):
             if (
                 not isinstance(page_path, str)
                 or len(page_path) > 180
-                or not re.fullmatch(r"/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_*-]+)*)?", page_path)
+                or not (page_path == "/*" or re.fullmatch(r"/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_*-]+)*)?", page_path))
                 or ".." in page_path
                 or not isinstance(page_settings, dict)
                 or set(page_settings) - {"background_color", "background_image"}
