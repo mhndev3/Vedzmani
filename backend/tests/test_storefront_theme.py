@@ -19,6 +19,7 @@ def valid_settings(**overrides):
         "font": "persian-modern",
         "radius": "rounded",
         "motion": "subtle",
+        "pages": {},
     }
     value.update(overrides)
     return {"settings": value}
@@ -94,6 +95,60 @@ def test_theme_rejects_unapproved_tokens(make_staff, overrides):
     response = client.patch(
         "/api/admin/storefront/theme/",
         data=json.dumps(valid_settings(**overrides)),
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+
+
+
+def test_per_page_theme_settings_remain_draft_until_publish(make_staff):
+    client = client_for(make_staff(
+        "catalog.view_storefronttheme",
+        "catalog.change_storefronttheme",
+    ))
+    pages = {
+        "/": {"background_color": "#101010", "background_image": "/media/home.webp"},
+        "/products/*": {"background_color": "#202020"},
+    }
+    draft = valid_settings(pages=pages)
+    response = client.patch(
+        "/api/admin/storefront/theme/",
+        data=json.dumps(draft),
+        content_type="application/json",
+    )
+    assert response.status_code == 200, response.content
+    assert response.json()["draft_settings"]["pages"] == pages
+
+    public_before = client.get("/api/catalog/storefront/theme/")
+    assert public_before.json()["settings"]["pages"] == {}
+
+    published = client.post(
+        "/api/admin/storefront/theme/",
+        data='{"action":"publish"}',
+        content_type="application/json",
+    )
+    assert published.status_code == 200, published.content
+    public_after = client.get("/api/catalog/storefront/theme/")
+    assert public_after.json()["settings"]["pages"] == pages
+
+
+@pytest.mark.parametrize(
+    "pages",
+    [
+        {"//outside": {"background_color": "#101010"}},
+        {"/": {"background_color": "red"}},
+        {"/": {"background_image": "javascript:alert(1)"}},
+        {"/": {"unknown": "value"}},
+    ],
+)
+def test_theme_rejects_invalid_page_theme_settings(make_staff, pages):
+    client = client_for(make_staff(
+        "catalog.view_storefronttheme",
+        "catalog.change_storefronttheme",
+    ))
+    response = client.patch(
+        "/api/admin/storefront/theme/",
+        data=json.dumps(valid_settings(pages=pages)),
         content_type="application/json",
     )
     assert response.status_code == 400

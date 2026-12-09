@@ -121,7 +121,7 @@ export default function AdminHomepagePage() {
 
   const visibleProducts = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
-    return products.filter(p => !q || p.name.toLocaleLowerCase().includes(q) || String(p.id) === q).slice(0, 250);
+    return products.filter(p => !q || p.name.toLocaleLowerCase().includes(q) || String(p.id) === q);
   }, [products, search]);
 
   function update<K extends keyof Omit<Section, "id">>(key: K, value: Omit<Section, "id">[K]) {
@@ -261,7 +261,7 @@ export default function AdminHomepagePage() {
                   </label>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">حداکثر ۲۵۰ نتیجه نخست برای جستجو بارگذاری شده است.</p>
+              <p className="mt-2 text-xs text-muted-foreground">همه محصولات فعال برای جستجو و انتخاب در دسترس هستند.</p>
             </fieldset>
           )}
           <div className="grid gap-3 sm:grid-cols-3">
@@ -285,6 +285,8 @@ export default function AdminHomepagePage() {
           <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{s.title}</h3><span className={s.status === "published" ? "rounded-full bg-primary/10 px-2 py-1 text-xs" : "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"}>{s.status === "published" ? "منتشرشده" : "پیش‌نویس"}</span></div><p className="mt-2 text-xs text-muted-foreground">{s.section_label || (s.section_type === "categories" ? "دسته‌بندی‌ها" : s.section_type === "products" ? "محصولات منتخب" : "جدیدترین محصولات")} · {s.item_limit} مورد · ترتیب {s.position + 1} پس از بخش‌های اصلی</p></div>
             <div className="flex flex-wrap gap-2"><button type="button" disabled={saving || index===0} onClick={() => void move(s,-1)} className={secondaryClass}>↑</button><button type="button" disabled={saving || index===sections.length-1} onClick={() => void move(s,1)} className={secondaryClass}>↓</button><button type="button" disabled={saving} onClick={() => editSection(s)} className={secondaryClass}>ویرایش</button><button type="button" disabled={saving} onClick={() => void openHistory(s)} className={secondaryClass}>{historyFor === s.id ? "بستن تاریخچه" : "تاریخچه نسخه‌ها"}</button><button type="button" disabled={saving} onClick={() => void publish(s)} className={primaryClass}>{s.status === "published" ? "تبدیل به پیش‌نویس" : "انتشار"}</button><button type="button" disabled={saving} onClick={() => void removeSection(s)} className={secondaryClass}>حذف بخش</button></div>
           </div>
+          {s.section_type === "categories" && s.categories.length > 0 && <p className="mt-3 text-xs leading-6 text-muted-foreground">دسته‌بندی‌ها: {s.categories.map(id => categories.find(item => item.id === id)?.name ?? `#${id}`).join("، ")}</p>}
+          {s.section_type !== "categories" && s.products.length > 0 && <p className="mt-3 text-xs leading-6 text-muted-foreground">محصولات این ویترین: {s.products.map(id => products.find(item => item.id === id)?.name ?? `#${id}`).join("، ")}</p>}
           {historyFor === s.id && <div className="mt-4 border-t border-border pt-4">
             <h4 className="text-sm font-semibold">تاریخچه نسخه‌های «{s.title}»</h4>
             {historyLoading ? <p className="mt-3 text-xs text-muted-foreground">در حال دریافت تاریخچه…</p> : revisions.length === 0 ? <p className="mt-3 text-xs text-muted-foreground">نسخه‌ای ثبت نشده است.</p> : <div className="mt-3 space-y-2">

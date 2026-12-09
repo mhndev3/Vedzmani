@@ -89,3 +89,24 @@ def test_finance_report_rejects_invalid_comparison_dates(make_staff):
         "/api/admin/finance/report/",
         {"start_date": "2026-12-10", "end_date": "2026-12-01"},
     ).status_code == 400
+
+
+
+def test_finance_report_includes_legacy_paid_orders_without_paid_at(make_staff):
+    day = timezone.localdate() - timedelta(days=2)
+    order = make_order(
+        amount="125000",
+        payment_status=Order.PAID,
+        day=day,
+    )
+    Order.objects.filter(pk=order.pk).update(paid_at=None)
+
+    client = client_for(make_staff("orders.view_order"))
+    response = client.get(
+        "/api/admin/finance/report/",
+        {"start_date": day.isoformat(), "end_date": day.isoformat()},
+    )
+
+    assert response.status_code == 200, response.content
+    payload = response.json()
+    assert payload["comparison"]["current_revenue"] == "125000"

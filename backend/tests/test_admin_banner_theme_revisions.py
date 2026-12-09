@@ -117,7 +117,7 @@ def test_storefront_theme_revisions_record_publish_and_rollback(make_staff):
     theme = StorefrontTheme.objects.get(pk=1)
     assert theme.draft_settings == original["snapshot"]["draft_settings"]
     # Rollback restores the draft only. Public appearance remains unchanged until an explicit publish.
-    assert theme.published_settings == draft
+    assert theme.published_settings == {**draft, "pages": {}}
     assert theme.revisions.first().action == StorefrontThemeRevision.ACTION_ROLLBACK
 
 
