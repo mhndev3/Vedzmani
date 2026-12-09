@@ -45,6 +45,9 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByRole("heading", { name: "پنل مدیریت" })).toBeVisible();
     await expect(page.getByRole("link", { name: /سایت کاستومایزر/ })).toHaveAttribute("href", "/fa/admin-panel/storefront/theme");
     await expect(page.getByRole("link", { name: /مدیریت ویترین‌ها/ })).toHaveAttribute("href", "/fa/admin-panel/homepage");
+    await page.goto("/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "پیش‌نمایش واقعی صفحه" })).toBeVisible();
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(page.getByRole("heading", { name: "مدیریت دسته‌بندی‌های اصلی" })).toBeVisible();
 
@@ -150,8 +153,15 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     await page.goto("/fa/admin-panel/homepage");
     await expect(page.getByRole("heading", { name: "مدیریت ویترین‌های صفحه اصلی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ویترین‌های خودکار فروشگاه" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "ویترین‌های دسته‌بندی فعلی" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "ویترین‌های اختصاصی" })).toBeVisible();
+    await page.getByRole("button", { name: `＋ ${renamedCategory}` }).click();
+    await expect(page.getByRole("status")).toContainText(`ویترین دسته «${renamedCategory}» به صفحه اصلی اضافه شد.`);
+    const featuredCategory = page.locator("article").filter({ hasText: renamedCategory }).last();
+    await expect(featuredCategory.getByRole("button", { name: "حذف از ویترین" })).toBeVisible();
+    await featuredCategory.getByRole("button", { name: "حذف از ویترین" }).click();
+    await expect(page.getByRole("status")).toContainText(`ویترین دسته «${renamedCategory}» از صفحه اصلی برداشته شد`);
     await page.getByLabel("عنوان بخش").fill(originalTitle);
     await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Text Label");
     await page.getByLabel("وضعیت").selectOption("published");
