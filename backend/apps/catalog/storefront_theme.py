@@ -46,14 +46,47 @@ class StorefrontThemeSettingsSerializer(serializers.Serializer):
     settings = serializers.JSONField()
 
     def validate_settings(self, value):
-        required = {
+        allowed = {
             "mode", "primary", "primary_foreground", "accent", "accent_foreground",
-            "font", "radius", "motion",
+            "font", "radius", "motion", "pages",
         }
-        if not isinstance(value, dict) or set(value) - required:
+        if not isinstance(value, dict) or set(value) - allowed:
             raise serializers.ValidationError("ساختار تنظیمات قالب معتبر نیست.")
         # Older saved drafts and clients may not contain the new mode field.
         value = {**default_storefront_theme_settings(), **value}
+        pages = value.get("pages", {})
+        if not isinstance(pages, dict) or len(pages) > 60:
+            raise serializers.ValidationError({"pages": "تنظیمات صفحه‌ها معتبر نیست."})
+        clean_pages = {}
+        for page_path, page_settings in pages.items():
+            if (
+                not isinstance(page_path, str)
+                or len(page_path) > 180
+                or not re.fullmatch(r"/(?:[A-Za-z0-9_-]+(?:/[A-Za-z0-9_*-]+)*)?", page_path)
+                or ".." in page_path
+                or not isinstance(page_settings, dict)
+                or set(page_settings) - {"background_color", "background_image"}
+            ):
+                raise serializers.ValidationError({"pages": "مسیر یا تنظیمات یکی از صفحه‌ها معتبر نیست."})
+            clean_page = {}
+            color = page_settings.get("background_color")
+            if color:
+                if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+                    raise serializers.ValidationError({"pages": f"رنگ پس‌زمینه صفحه {page_path} معتبر نیست."})
+                clean_page["background_color"] = color
+            image = page_settings.get("background_image", "")
+            if image:
+                if (
+                    not isinstance(image, str)
+                    or len(image) > 2048
+                    or not re.fullmatch(r"(?:https://[A-Za-z0-9._~:/?#\[\]@!        value = {**default_storefront_theme_settings(), **value}
+        for key in ("primary", "primary_foreground", "accent", "accent_foreground"):'*+,;=%-]+|/media/[A-Za-z0-9._~!        value = {**default_storefront_theme_settings(), **value}
+        for key in ("primary", "primary_foreground", "accent", "accent_foreground"):'*+,;=:@%/-]+)", image)
+                ):
+                    raise serializers.ValidationError({"pages": f"نشانی تصویر پس‌زمینه صفحه {page_path} معتبر نیست."})
+                clean_page["background_image"] = image
+            clean_pages[page_path] = clean_page
+        value["pages"] = clean_pages
         for key in ("primary", "primary_foreground", "accent", "accent_foreground"):
             if not isinstance(value[key], str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value[key]):
                 raise serializers.ValidationError({key: "رنگ باید کد HEX شش‌رقمی باشد."})
