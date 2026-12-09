@@ -215,9 +215,10 @@ export async function getHomepageContent(): Promise<HomepageContent> {
         })),
     };
   } catch {
+    const seenFallbackProducts = new Set<string>();
     sections = sections.map((section) => section.section_type === "categories"
       ? section
-      : { ...section, products: takeUniqueProducts(section.products) });
+      : { ...section, products: takeUnseenProducts(section.products, seenFallbackProducts) });
     return {
       banners,
       bannerGroups,
