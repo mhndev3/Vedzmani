@@ -59,9 +59,9 @@ const workspaceGroups: { title: string; description: string; links: WorkspaceLin
         icon: "◇",
       },
       {
-        title: "مدیریت مجموعه‌ها",
-        description: "ساخت، ویرایش و فعال‌سازی مجموعه‌های محصولات",
-        href: (locale) => `/${locale}/admin-panel/catalog/collections`,
+        title: "مدیریت ویترین‌های صفحه اصلی",
+        description: "ساخت، ویرایش، حذف و مرتب‌سازی ویترین‌های صفحه اصلی",
+        href: (locale) => `/${locale}/admin-panel/homepage`,
         icon: "▱",
       },
     ],
