@@ -192,7 +192,7 @@ export async function getHomepageContent(): Promise<HomepageContent> {
     return {
       banners,
       bannerGroups,
-      sections,
+      sections: uniqueSections,
       categories: featuredCategories.map((category) => ({
         ...category,
         // Preserve the storefront's established labels for its original five category cards.
@@ -221,7 +221,7 @@ export async function getHomepageContent(): Promise<HomepageContent> {
     return {
       banners,
       bannerGroups,
-      sections: uniqueSections,
+      sections,
       categories: HOME_CATEGORIES.map((category) => ({ ...category, image: null })),
       newestProducts: [],
       discountedProducts: [],
