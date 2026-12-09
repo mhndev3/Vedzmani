@@ -36,17 +36,17 @@ html[lang="fa"] {
 
 .dark {
   color-scheme: dark;
-  --background: #07131D;
-  --foreground: #fafafa;
-  --muted: #173D52;
-  --card: #102635;
-  --muted-foreground: #b7cbd6;
-  --border: #173D52;
-  --primary: var(--store-primary, #176080);
+  --background: #090909;
+  --foreground: #f5f5f5;
+  --muted: #181818;
+  --card: #101010;
+  --muted-foreground: #a3a3a3;
+  --border: #292929;
+  --primary: var(--store-primary, #6a2931);
   --primary-foreground: var(--store-primary-foreground, #ffffff);
-  --accent: var(--store-accent, #173D52);
+  --accent: var(--store-accent, #292929);
   --accent-foreground: var(--store-accent-foreground, #fafafa);
-  --ring: var(--store-primary, #176080);
+  --ring: var(--store-primary, #6a2931);
 }
 
 @theme inline {
@@ -71,7 +71,11 @@ body {
 }
 
 body {
-  background: var(--background);
+  background-color: var(--store-page-background, var(--background));
+  background-image: var(--store-page-background-image, none);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--store-font-family, var(--font-body));
 }
