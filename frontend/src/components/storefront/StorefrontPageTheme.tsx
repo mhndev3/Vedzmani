@@ -12,7 +12,7 @@ type ThemeSettings = {
 };
 
 function pageThemeForPath(pages: Record<string, PageTheme>, pathname: string): PageTheme | undefined {
-  const route = pathname.replace(/^\\/[a-z]{2}(?=\\/|$)/, "") || "/";
+  const route = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
   if (pages[route]) return pages[route];
   const wildcard = Object.keys(pages)
     .filter((key) => key.endsWith("/*") && route.startsWith(key.slice(0, -1)))
