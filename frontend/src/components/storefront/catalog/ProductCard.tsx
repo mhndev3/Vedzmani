@@ -132,8 +132,8 @@ export function ProductCard({
     setSelectedSlug(slug);
   }
 
-  const productHref = "/" + locale + "/products/" + product.slug
-    + (selectedColor ? "/" + encodeURIComponent(selectedColor.slug) : "");
+  const productHref = "/" + locale + "/products/" + encodeURIComponent(product.slug)
+    + (selectedColor ? "?color=" + encodeURIComponent(selectedColor.slug) : "");
 
   return (
     <li className={variantClass + " relative"} aria-hidden={ariaHidden} inert={inert}>
