@@ -16,6 +16,18 @@ type WorkspaceLink = {
 
 const primaryActions: WorkspaceLink[] = [
   {
+    title: "سایت کاستومایزر",
+    description: "انتخاب صفحه، تنظیم رنگ و تصویر، پیش‌نمایش و انتشار قالب",
+    href: (locale) => `/${locale}/admin-panel/storefront/theme`,
+    icon: "✧",
+  },
+  {
+    title: "مدیریت ویترین‌ها",
+    description: "مدیریت ویترین‌های فعلی، محصولات و ترتیب نمایش صفحه اصلی",
+    href: (locale) => `/${locale}/admin-panel/homepage`,
+    icon: "▱",
+  },
+  {
     title: "افزودن محصول",
     description: "ثبت محصول، تصاویر، رنگ‌ها، سایزها و موجودی اولیه",
     href: (locale) => `/${locale}/admin-panel/catalog?mode=create`,
@@ -77,8 +89,8 @@ const workspaceGroups: { title: string; description: string; links: WorkspaceLin
         icon: "▧",
       },
       {
-        title: "شخصی‌سازی ظاهر",
-        description: "تنظیم حالت نمایش، رنگ اجزا، فونت و شکل ظاهری فروشگاه",
+        title: "سایت کاستومایزر",
+        description: "تنظیم صفحه‌ها، رنگ‌ها، تصویر پس‌زمینه، پیش‌نمایش و انتشار",
         href: (locale) => `/${locale}/admin-panel/storefront/theme`,
         icon: "✧",
       },
