@@ -43,7 +43,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     await page.goto("/fa/admin-panel");
     await expect(page.getByRole("heading", { name: "پنل مدیریت" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /سایت کاستومایزر/ })).toHaveAttribute("href", "/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("link", { name: /سایت کاستومایزر/ }).first()).toHaveAttribute("href", "/fa/admin-panel/storefront/theme");
     await expect(page.getByRole("link", { name: /مدیریت ویترین‌ها/ })).toHaveAttribute("href", "/fa/admin-panel/homepage");
     await page.goto("/fa/admin-panel/storefront/theme");
     await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
