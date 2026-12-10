@@ -36,7 +36,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
 
   test("هر محصول یک کارت دارد و انتخاب رنگ گالری همان کارت را عوض می‌کند", async ({ page }) => {
     await page.goto("/fa/products?search=E2E-HOODIE-01");
-    const blackLink = page.locator('a[href="/fa/products/e2e-hoodie-01/black"]');
+    const blackLink = page.locator('a[href="/fa/products/e2e-hoodie-01?color=black"]');
     const blackCard = blackLink.locator("xpath=ancestor::li[1]");
     await expect(blackLink).toBeVisible();
     await expect(blackCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 Black front");
@@ -44,7 +44,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(card.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "true");
     await expect(card.getByRole("button", { name: "White" })).toHaveAttribute("aria-pressed", "false");
     await card.getByRole("button", { name: "White" }).click();
-    const whiteLink = page.locator('a[href="/fa/products/e2e-hoodie-01/white"]');
+    const whiteLink = page.locator('a[href="/fa/products/e2e-hoodie-01?color=white"]');
     const whiteCard = whiteLink.locator("xpath=ancestor::li[1]");
     await expect(whiteLink).toBeVisible();
     await expect(whiteCard.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 White front");
@@ -86,7 +86,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
 
   test("جست‌وجو با کد عددی کارت رنگ از آیکون هدر انجام می‌شود", async ({ page }) => {
     await page.goto("/fa/products?search=Hoodie%2007");
-    const blackCard = page.locator('a[href="/fa/products/e2e-hoodie-07/black"]');
+    const blackCard = page.locator('a[href="/fa/products/e2e-hoodie-07?color=black"]');
     await expect(blackCard).toBeVisible();
     await expect(blackCard).not.toContainText("کد محصول:");
     const detailResponse = await page.request.get("/api/catalog/products/e2e-hoodie-07/");
@@ -114,7 +114,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     const result = page.locator("#navbar-search-results").getByRole("button", { name: /Hoodie 07/ }).first();
     await expect(result).toBeVisible();
     await result.click();
-    await expect(page).toHaveURL(/\/fa\/products\/e2e-hoodie-07\/black$/);
+    await expect(page).toHaveURL(/\/fa\/products\/e2e-hoodie-07\?color=black$/);
     await page.getByRole("button", { name: "جستجوی محصولات" }).click();
     await expect(page.getByText("جستجوهای اخیر")).toBeVisible();
     await expect(page.getByRole("button", { name: "Hoodie 07" })).toBeVisible();
@@ -259,7 +259,7 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(mainImage).toHaveAttribute("alt", "Hoodie 01 Black detail");
 
     await page.getByRole("link", { name: "انتخاب رنگ White" }).click();
-    await expect(page).toHaveURL(/\/fa\/products\/e2e-hoodie-01\/white$/);
+    await expect(page).toHaveURL(/\/fa\/products\/e2e-hoodie-01\?color=white$/);
     await expect(mainImage).toHaveAttribute("alt", "Hoodie 01 White front");
     await expect(page.getByText("ناموجود", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("M : 0").locator("..")).toHaveClass(/border-border\/60/);
@@ -271,20 +271,19 @@ test.describe("کاتالوگ دسکتاپ", () => {
     await expect(page).toHaveURL(/\/fa\/products$/);
   });
 
-  test("هر کارت رنگی صفحه مستقل دارد و فقط سایزهای همان رنگ را نمایش می‌دهد", async ({ page }) => {
+  test("legacy color URLs redirect to one product page and switching color updates images and stock", async ({ page }) => {
     await page.goto("/fa/products/e2e-hoodie-01/black");
+    await expect(page).toHaveURL(/\/fa\/products\/e2e-hoodie-01\?color=black$/);
     await expect(page.getByRole("heading", { level: 1, name: "Hoodie 01" })).toBeVisible();
-    let gallery = page.getByRole("region", { name: "تصاویر محصول" });
+    const gallery = page.getByRole("region", { name: "تصاویر محصول" });
     await expect(gallery.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 Black front");
-    await expect(page.locator("section.min-w-0 > div.mt-2").getByText("Black", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "انتخاب رنگ White" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "انتخاب رنگ White" })).toBeVisible();
     await expect(page.getByRole("radio", { name: "M" })).toBeEnabled();
 
-    await page.goto("/fa/products/e2e-hoodie-01/white");
-    gallery = page.getByRole("region", { name: "تصاویر محصول" });
+    await page.getByRole("link", { name: "انتخاب رنگ White" }).click();
+    await expect(page).toHaveURL(/\/fa\/products\/e2e-hoodie-01\?color=white$/);
     await expect(gallery.getByRole("img")).toHaveAttribute("alt", "Hoodie 01 White front");
-    await expect(page.locator("section.min-w-0 > div.mt-2").getByText("White", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "انتخاب رنگ Black" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "انتخاب رنگ Black" })).toBeVisible();
     await expect(page.getByRole("radio", { name: "M" })).toBeDisabled();
   });
 
