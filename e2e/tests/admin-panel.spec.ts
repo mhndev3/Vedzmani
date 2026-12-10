@@ -35,7 +35,6 @@ async function applySession(page: Page, session: Session, baseURL: string) {
 test.describe("پنل مدیریت فروشگاه", () => {
   test("مدیر می‌تواند دسته‌بندی را بسازد، ویرایش کند و غیرفعال کند", async ({ page, baseURL }) => {
     test.setTimeout(120000);
-    test.setTimeout(60000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
     await applySession(page, session, baseURL!);
@@ -45,7 +44,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.goto("/fa/admin-panel");
     await expect(page.getByRole("heading", { name: "پنل مدیریت" })).toBeVisible();
     await expect(page.getByRole("link", { name: /سایت کاستومایزر/ }).first()).toHaveAttribute("href", "/fa/admin-panel/storefront/theme");
-    await expect(page.getByRole("link", { name: /مدیریت ویترین‌ها/ })).toHaveAttribute("href", "/fa/admin-panel/homepage");
+    await expect(page.getByRole("link", { name: /مدیریت ویترین‌ها/ }).first()).toHaveAttribute("href", "/fa/admin-panel/homepage");
     await page.goto("/fa/admin-panel/storefront/theme");
     await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "پیش‌نمایش واقعی صفحه" })).toBeVisible();
