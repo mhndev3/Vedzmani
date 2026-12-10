@@ -60,8 +60,8 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(mediaChoice).toBeVisible();
     await mediaChoice.click();
     await expect(page.getByRole("status")).toContainText("برای این صفحه انتخاب شد");
-    await page.getByLabel("رنگ اصلی").fill("#4c1d95");
-    await page.getByLabel("رنگ پس‌زمینه صفحه").fill("#fef3c7");
+    await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill("#4c1d95");
+    await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill("#fef3c7");
     await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
     await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
     const stillPublished = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
@@ -73,6 +73,14 @@ test.describe("پنل مدیریت فروشگاه", () => {
     expect(publishedSettings.primary).toBe("#4c1d95");
     expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
     expect(publishedSettings.pages["/"].background_image).toContain("/media/");
+    const restoreDraft = await page.request.patch(new URL("/api/admin/storefront/theme/", baseURL!).toString(), {
+      data: { settings: publishedBefore.settings },
+    });
+    expect(restoreDraft.ok()).toBeTruthy();
+    const restorePublished = await page.request.post(new URL("/api/admin/storefront/theme/", baseURL!).toString(), {
+      data: { action: "publish" },
+    });
+    expect(restorePublished.ok()).toBeTruthy();
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(page.getByRole("heading", { name: "مدیریت دسته‌بندی‌های اصلی" })).toBeVisible();
 
