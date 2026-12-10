@@ -250,7 +250,7 @@ test("hamburger menu contains the requested categories and support links", async
     { name: "کاپشن" },
     { name: "جکت", href: "/fa/categories/jackets" },
     { name: "جکت چرم", href: "/fa/categories/leather-jackets" },
-    { name: "شلوار جین" },
+    { name: "شلوار" },
     { name: "شلوار پارچه ای" },
     { name: "شلوار جاگر" },
     { name: "کتونی" },
