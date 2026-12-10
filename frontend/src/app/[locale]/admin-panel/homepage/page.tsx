@@ -337,13 +337,13 @@ export default function AdminHomepagePage() {
             <article className="rounded-xl border border-border p-3">
               <h3 className="font-semibold">تخفیف‌های ویژه</h3>
               <p className="mt-1 text-xs text-muted-foreground">{discountedProducts.length.toLocaleString("fa-IR")} محصول تخفیف‌دار در فهرست مدیریت</p>
-              <p className="mt-2 text-xs leading-6 text-muted-foreground">{discountedProducts.length ? discountedProducts.map(product => product.name).join("، ") : "با ثبت تخفیف برای یک محصول، این ویترین به‌صورت خودکار نمایش داده می‌شود."}</p>
+              {discountedProducts.length ? <div className="mt-2 flex flex-wrap gap-2 text-xs">{discountedProducts.map(product => <Link key={product.id} href={`/${locale}/admin-panel/catalog?product_id=${product.id}`} className="rounded-lg border border-border px-2 py-1 hover:border-primary hover:text-primary">{product.name}</Link>)}</div> : <p className="mt-2 text-xs leading-6 text-muted-foreground">با ثبت تخفیف برای یک محصول، این ویترین به‌صورت خودکار نمایش داده می‌شود.</p>}
               <Link href={`/${locale}/admin-panel/catalog?mode=edit`} className="mt-3 inline-flex text-xs font-semibold text-primary">مدیریت قیمت و تخفیف محصولات ←</Link>
             </article>
             <article className="rounded-xl border border-border p-3">
               <h3 className="font-semibold">جدیدترین محصولات</h3>
               <p className="mt-1 text-xs text-muted-foreground">۷ محصول تازه‌تر</p>
-              <p className="mt-2 text-xs leading-6 text-muted-foreground">{newestProducts.length ? newestProducts.map(product => product.name).join("، ") : "محصول فعالی برای نمایش وجود ندارد."}</p>
+              {newestProducts.length ? <div className="mt-2 flex flex-wrap gap-2 text-xs">{newestProducts.map(product => <Link key={product.id} href={`/${locale}/admin-panel/catalog?product_id=${product.id}`} className="rounded-lg border border-border px-2 py-1 hover:border-primary hover:text-primary">{product.name}</Link>)}</div> : <p className="mt-2 text-xs leading-6 text-muted-foreground">محصول فعالی برای نمایش وجود ندارد.</p>}
               <Link href={`/${locale}/admin-panel/catalog?mode=edit`} className="mt-3 inline-flex text-xs font-semibold text-primary">مدیریت محصولات ←</Link>
             </article>
           </div>
@@ -365,7 +365,7 @@ export default function AdminHomepagePage() {
                     <button type="button" disabled={saving} onClick={() => void toggleHomepageCategory(category)} className={secondaryClass}>حذف از ویترین</button>
                   </div>
                 </div>
-                <p className="mt-3 text-xs leading-6 text-muted-foreground">{categoryProducts.length ? `محصولات فعلی: ${categoryProducts.slice(0, 10).map(product => product.name).join("، ")}${categoryProducts.length > 10 ? " و موارد بیشتر" : ""}` : "هنوز محصول فعالی در این دسته وجود ندارد."}</p>
+                {categoryProducts.length ? <div className="mt-3 flex flex-wrap gap-2 text-xs"><span className="w-full text-muted-foreground">برای ویرایش هر محصول انتخابش کنید:</span>{categoryProducts.slice(0, 10).map(product => <Link key={product.id} href={`/${locale}/admin-panel/catalog?product_id=${product.id}`} className="rounded-lg border border-border px-2 py-1 hover:border-primary hover:text-primary">{product.name}</Link>)}{categoryProducts.length > 10 && <span className="self-center text-muted-foreground">و { (categoryProducts.length - 10).toLocaleString("fa-IR") } محصول دیگر</span>}</div> : <p className="mt-3 text-xs leading-6 text-muted-foreground">هنوز محصول فعالی در این دسته وجود ندارد.</p>}
               </article>;
             })}
           </div>}
@@ -383,7 +383,7 @@ export default function AdminHomepagePage() {
             <div className="flex flex-wrap gap-2"><button type="button" disabled={saving || index===0} onClick={() => void move(s,-1)} className={secondaryClass}>↑</button><button type="button" disabled={saving || index===sections.length-1} onClick={() => void move(s,1)} className={secondaryClass}>↓</button><button type="button" disabled={saving} onClick={() => editSection(s)} className={secondaryClass}>ویرایش</button><button type="button" disabled={saving} onClick={() => void openHistory(s)} className={secondaryClass}>{historyFor === s.id ? "بستن تاریخچه" : "تاریخچه نسخه‌ها"}</button><button type="button" disabled={saving} onClick={() => void publish(s)} className={primaryClass}>{s.status === "published" ? "تبدیل به پیش‌نویس" : "انتشار"}</button><button type="button" disabled={saving} onClick={() => void removeSection(s)} className={secondaryClass}>حذف بخش</button></div>
           </div>
           {s.section_type === "categories" && s.categories.length > 0 && <p className="mt-3 text-xs leading-6 text-muted-foreground">دسته‌بندی‌ها: {s.categories.map(id => categories.find(item => item.id === id)?.name ?? `#${id}`).join("، ")}</p>}
-          {s.section_type !== "categories" && s.products.length > 0 && <p className="mt-3 text-xs leading-6 text-muted-foreground">محصولات این ویترین: {s.products.map(id => products.find(item => item.id === id)?.name ?? `#${id}`).join("، ")}</p>}
+          {s.section_type !== "categories" && s.products.length > 0 && <div className="mt-3 flex flex-wrap gap-2 text-xs"><span className="w-full text-muted-foreground">محصولات انتخاب‌شده:</span>{s.products.map(id => { const product = products.find(item => item.id === id); return product ? <Link key={id} href={`/${locale}/admin-panel/catalog?product_id=${id}`} className="rounded-lg border border-border px-2 py-1 hover:border-primary hover:text-primary">{product.name}</Link> : <span key={id}>#{id}</span>; })}</div>}
           {historyFor === s.id && <div className="mt-4 border-t border-border pt-4">
             <h4 className="text-sm font-semibold">تاریخچه نسخه‌های «{s.title}»</h4>
             {historyLoading ? <p className="mt-3 text-xs text-muted-foreground">در حال دریافت تاریخچه…</p> : revisions.length === 0 ? <p className="mt-3 text-xs text-muted-foreground">نسخه‌ای ثبت نشده است.</p> : <div className="mt-3 space-y-2">
