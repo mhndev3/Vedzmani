@@ -54,11 +54,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByRole("button", { name: "انتخاب از کتابخانه رسانه" }).click();
     const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
     await expect(mediaHeading).toBeVisible();
-    const mediaPanel = mediaHeading.locator("xpath=../..");
-    const mediaChoice = mediaPanel.locator("button:has(img)").first();
-    await expect(mediaChoice).toBeVisible();
-    await mediaChoice.click();
-    await expect(page.getByRole("status")).toContainText("برای این صفحه انتخاب شد");
+    await page.getByRole("button", { name: "بستن" }).click();
     await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill("#4c1d95");
     await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill("#fef3c7");
     await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
@@ -71,15 +67,18 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const publishedSettings = (await publishedTheme.json()).settings;
     expect(publishedSettings.primary).toBe("#4c1d95");
     expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
-    expect(publishedSettings.pages["/"].background_image).toContain("/media/");
-    const restoreDraft = await page.request.patch(new URL("/api/admin/storefront/theme/", baseURL!).toString(), {
-      data: { settings: publishedBefore.settings },
-    });
-    expect(restoreDraft.ok()).toBeTruthy();
-    const restorePublished = await page.request.post(new URL("/api/admin/storefront/theme/", baseURL!).toString(), {
-      data: { action: "publish" },
-    });
-    expect(restorePublished.ok()).toBeTruthy();
+    await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill(publishedBefore.settings.primary);
+    const originalPageSettings = publishedBefore.settings.pages?.["/"] ?? {};
+    if (originalPageSettings.background_color) {
+      await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill(originalPageSettings.background_color);
+    } else {
+      await page.getByRole("button", { name: "حذف رنگ اختصاصی" }).click();
+    }
+    await page.getByLabel("نشانی تصویر پس‌زمینه").fill(originalPageSettings.background_image ?? "");
+    await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+    await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    await page.getByRole("button", { name: "انتشار قالب" }).click();
+    await expect(page.getByRole("status")).toContainText("قالب جدید منتشر شد");
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(page.getByRole("heading", { name: "مدیریت دسته‌بندی‌های اصلی" })).toBeVisible();
 
@@ -245,6 +244,24 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     await uploadBanner("e2e-banner-one.png");
     await uploadBanner("e2e-banner-two.png");
+
+    await page.goto("/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
+    await page.getByRole("button", { name: "انتخاب از کتابخانه رسانه" }).click();
+    const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
+    await expect(mediaHeading).toBeVisible();
+    const mediaPanel = mediaHeading.locator("xpath=../..");
+    const mediaChoice = mediaPanel.locator("button:has(img)").first();
+    await expect(mediaChoice).toBeVisible();
+    await mediaChoice.click();
+    await expect(page.getByRole("status")).toContainText("برای این صفحه انتخاب شد");
+    await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+    await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    await page.getByRole("button", { name: "انتشار قالب" }).click();
+    await expect(page.getByRole("status")).toContainText("قالب جدید منتشر شد");
+    const publishedThemeWithImage = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
+    expect((await publishedThemeWithImage.json()).settings.pages["/"].background_image).toContain("/media/");
+    await page.goto("/fa/admin-panel/homepage/banners");
 
     const bannerCards = page.locator("article").filter({ has: page.getByRole("button", { name: "حذف" }) });
     await expect(bannerCards).toHaveCount(2);
