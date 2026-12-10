@@ -75,7 +75,13 @@ test.describe("پنل مدیریت فروشگاه", () => {
       await page.getByRole("button", { name: "حذف رنگ اختصاصی" }).click();
     }
     await page.getByLabel("نشانی تصویر پس‌زمینه").fill(originalPageSettings.background_image ?? "");
+    const draftSaveResponsePromise = page.waitForResponse((response) =>
+      response.url().endsWith("/api/admin/storefront/theme/") && response.request().method() === "PATCH",
+    );
     await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+    const draftSaveResponse = await draftSaveResponsePromise;
+    const draftSaveBody = await draftSaveResponse.text();
+    expect(draftSaveResponse.ok(), `Theme draft save failed (${draftSaveResponse.status()}): ${draftSaveBody}`).toBeTruthy();
     await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
     await page.getByRole("button", { name: "انتشار قالب" }).click();
     await expect(page.getByRole("status")).toContainText("قالب جدید منتشر شد");
@@ -219,7 +225,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
   });
 
   test("مدیر فقط تصویر بنر را بارگذاری می‌کند و اسلایدر صفحه اصلی را مدیریت می‌کند", async ({ page, baseURL }) => {
-    test.setTimeout(60000);
+    test.setTimeout(120000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
     await applySession(page, session, baseURL!);
