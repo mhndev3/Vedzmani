@@ -135,7 +135,7 @@ export function SearchButton({
   function choose(product: SearchProduct) {
     remember(query);
     close();
-    router.push(product.colors[0] ? `/${locale}/products/${product.slug}/${encodeURIComponent(product.colors[0].slug)}` : `/${locale}/products/${product.slug}`);
+    router.push(product.colors[0] ? `/${locale}/products/${encodeURIComponent(product.slug)}?color=${encodeURIComponent(product.colors[0].slug)}` : `/${locale}/products/${encodeURIComponent(product.slug)}`);
   }
 
   const showPanel = expanded && (query.trim().length > 0 || history.length > 0);
