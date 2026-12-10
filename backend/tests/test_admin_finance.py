@@ -13,13 +13,11 @@ pytestmark = pytest.mark.django_db
 
 def make_order(*, amount, payment_status, day, variant_size=None, quantity=1):
     user = get_user_model().objects.create_user(new_phone())
-    local_noon = (
-        timezone.localtime() - timedelta(minutes=5)
-        if day == timezone.localdate()
-        else timezone.make_aware(
-            datetime.combine(day, time(hour=12)),
-            timezone.get_current_timezone(),
-        )
+    # Use a stable midday timestamp; subtracting from now makes this fixture
+    # cross into yesterday when CI happens to run just after local midnight.
+    local_noon = timezone.make_aware(
+        datetime.combine(day, time(hour=12)),
+        timezone.get_current_timezone(),
     )
     order = Order.objects.create(
         user=user,
