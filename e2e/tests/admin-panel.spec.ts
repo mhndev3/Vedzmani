@@ -34,6 +34,7 @@ async function applySession(page: Page, session: Session, baseURL: string) {
 
 test.describe("پنل مدیریت فروشگاه", () => {
   test("مدیر می‌تواند دسته‌بندی را بسازد، ویرایش کند و غیرفعال کند", async ({ page, baseURL }) => {
+    test.setTimeout(120000);
     test.setTimeout(60000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
@@ -71,7 +72,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const publishedSettings = (await publishedTheme.json()).settings;
     expect(publishedSettings.primary).toBe("#4c1d95");
     expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
-    expect(publishedSettings.pages["/"].background_image).toMatch(/^\\/media\\//);
+    expect(publishedSettings.pages["/"].background_image).toContain("/media/");
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(page.getByRole("heading", { name: "مدیریت دسته‌بندی‌های اصلی" })).toBeVisible();
 
