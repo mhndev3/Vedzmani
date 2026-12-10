@@ -55,7 +55,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
     await expect(mediaHeading).toBeVisible();
     const mediaPanel = mediaHeading.locator("xpath=../..");
-    const mediaChoice = mediaPanel.locator("button").filter({ has: mediaPanel.locator("img") }).first();
+    const mediaChoice = mediaPanel.locator("button:has(img)").first();
     await expect(mediaChoice).toBeVisible();
     await mediaChoice.click();
     await expect(page.getByRole("status")).toContainText("برای این صفحه انتخاب شد");
