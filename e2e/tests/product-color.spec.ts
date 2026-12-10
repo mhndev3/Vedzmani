@@ -18,9 +18,9 @@ test("product detail color switching updates canonical query state and legacy va
   await expect(secondSwatch).toBeVisible();
   await secondSwatch.click();
   await expect(page).toHaveURL(new RegExp(`/fa/products/${product!.slug}\\?color=${encodeURIComponent(secondColor.slug)}$`));
-  await expect(page.getByRole("link", { name: `انتخاب رنگ ${secondColor.name}` })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: `انتخاب رنگ ${secondColor.name}` })).toHaveAttribute("aria-current", "true");
 
   await page.goto(`/fa/products/${encodeURIComponent(product!.slug)}/${encodeURIComponent(secondColor.slug)}`);
   await expect(page).toHaveURL(new RegExp(`/fa/products/${product!.slug}\\?color=${encodeURIComponent(secondColor.slug)}$`));
-  await expect(page.getByRole("link", { name: `انتخاب رنگ ${secondColor.name}` })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: `انتخاب رنگ ${secondColor.name}` })).toHaveAttribute("aria-current", "true");
 });
