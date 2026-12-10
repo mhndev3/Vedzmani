@@ -469,6 +469,6 @@ test("every homepage showcase product is unique and opens its real detail page",
   const firstProduct = productLinks.first();
   const productName = await firstProduct.getAttribute("aria-label");
   await firstProduct.click();
-  await expect(page).toHaveURL(/\\/fa\\/products\\/[^/?#]+/);
+  await expect(page).toHaveURL(/\/fa\/products\/[^/?#]+/);
   await expect(page.getByRole("heading", { level: 1, name: productName! })).toBeVisible();
 });
