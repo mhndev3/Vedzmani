@@ -50,6 +50,7 @@ export function CarouselTrack({
 
   const paused = useRef(false);
   const lastFrame = useRef(0);
+  const autoDirection = useRef(-1);
 
   useEffect(() => {
     const element = viewport.current;
@@ -77,10 +78,18 @@ export function CarouselTrack({
 
         if (delta > 0 && maxScroll > 2) {
           // Keep mobile at 50px/s; use 100px/s on desktop.
-          // Rewind the same cards at the end instead of rendering inert visual clones.
-          element.scrollLeft -= delta * (desktopViewport.matches ? 0.1 : 0.05);
-          if (element.scrollLeft <= -maxScroll) {
+          // Move the real, clickable cards back and forth. Never create inert clones
+          // or jump to an out-of-range scrollLeft value in RTL mode.
+          const distance = delta * (desktopViewport.matches ? 0.1 : 0.05);
+          const next = element.scrollLeft + distance * autoDirection.current;
+          if (next <= -maxScroll) {
+            element.scrollLeft = -maxScroll;
+            autoDirection.current = 1;
+          } else if (next >= 0) {
             element.scrollLeft = 0;
+            autoDirection.current = -1;
+          } else {
+            element.scrollLeft = next;
           }
         }
       }
