@@ -442,3 +442,33 @@ test("homepage category shelves show each eligible category product once without
     for (const productSlug of actualSlugs) seenHomepageSlugs.add(productSlug);
   }
 });
+
+test("every homepage showcase product is unique and opens its real detail page", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/fa");
+
+  const productLinks = page.locator("main section a[aria-label][href*='/fa/products/']");
+  await expect(productLinks.first()).toBeVisible();
+
+  const hrefs = await productLinks.evaluateAll((links) =>
+    links.map((link) => (link as HTMLAnchorElement).href),
+  );
+  const canonicalPaths = hrefs.map((href) => {
+    const url = new URL(href);
+    return url.pathname.toLocaleLowerCase();
+  });
+
+  expect(canonicalPaths.length).toBeGreaterThan(0);
+  expect(new Set(canonicalPaths).size, "A product must appear in only one homepage showcase").toBe(canonicalPaths.length);
+
+  for (const href of hrefs) {
+    const response = await request.get(href);
+    expect(response.status(), `Showcase product route must resolve: ${href}`).toBe(200);
+  }
+
+  const firstProduct = productLinks.first();
+  const productName = await firstProduct.getAttribute("aria-label");
+  await firstProduct.click();
+  await expect(page).toHaveURL(/\\/fa\\/products\\/[^/?#]+/);
+  await expect(page.getByRole("heading", { level: 1, name: productName! })).toBeVisible();
+});
