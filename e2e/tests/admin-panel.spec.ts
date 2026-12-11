@@ -198,6 +198,12 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByRole("heading", { name: editedName }).first()).toBeVisible();
     await expect(page.getByText("۱۱۲٬۵۰۰ تومان").first()).toBeVisible();
 
+    // New products are drafts by default. Publish it explicitly before checking
+    // that its discount automatically places it on the public homepage shelf.
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "انتشار مجدد در فروشگاه" }).click();
+    await expect(page.getByRole("status")).toContainText("محصول منتشر شد.");
+
     const discountedResponse = await page.request.get("/api/catalog/products/?sale_only=true&page_size=60");
     expect(discountedResponse.ok()).toBeTruthy();
     const discountedPayload = await discountedResponse.json() as {
@@ -245,6 +251,9 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
     await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
     await expect(sectionCard.getByRole("link", { name: "Hoodie 01" })).toBeVisible();
+    const updatedSectionCard = page.locator("article").filter({
+      has: page.getByRole("heading", { name: updatedTitle, exact: true }),
+    });
 
     const secondTitle = `${originalTitle} Second`;
     await page.getByRole("button", { name: "بخش جدید" }).click();
@@ -254,7 +263,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(secondCard).toBeVisible();
     await secondCard.getByRole("button", { name: "↑" }).click();
     await expect(secondCard).toContainText("ترتیب 1 پس از بخش‌های اصلی");
-    await expect(sectionCard).toContainText("ترتیب 2 پس از بخش‌های اصلی");
+    await expect(updatedSectionCard).toContainText("ترتیب 2 پس از بخش‌های اصلی");
     page.once("dialog", (dialog) => dialog.accept());
     await secondCard.getByRole("button", { name: "حذف بخش" }).click();
     await expect(page.getByRole("heading", { name: secondTitle })).toHaveCount(0);
