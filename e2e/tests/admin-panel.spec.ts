@@ -47,7 +47,8 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByRole("link", { name: /مدیریت ویترین‌ها/ }).first()).toHaveAttribute("href", "/fa/admin-panel/homepage");
     await page.goto("/fa/admin-panel/storefront/theme");
     await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "پیش‌نمایش واقعی صفحه" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "پیش‌نمایش زنده موبایل" })).toBeVisible();
+    await page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }).click();
     const publicThemeBefore = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
     expect(publicThemeBefore.ok()).toBeTruthy();
     const publishedBefore = await publicThemeBefore.json();
@@ -69,6 +70,12 @@ test.describe("پنل مدیریت فروشگاه", () => {
     expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
     await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill(publishedBefore.settings.primary);
     const originalPageSettings = publishedBefore.settings.pages?.["/"] ?? {};
+    const backgroundSettings = page.locator("details").filter({
+      has: page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }),
+    });
+    if (!(await backgroundSettings.evaluate((element) => (element as HTMLDetailsElement).open))) {
+      await backgroundSettings.locator("summary").click();
+    }
     if (originalPageSettings.background_color) {
       await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill(originalPageSettings.background_color);
     } else {
@@ -320,6 +327,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     await page.goto("/fa/admin-panel/storefront/theme");
     await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
+    await page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }).click();
     await page.getByRole("button", { name: "انتخاب از کتابخانه رسانه" }).click();
     const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
     await expect(mediaHeading).toBeVisible();
