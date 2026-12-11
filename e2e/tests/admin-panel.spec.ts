@@ -197,6 +197,19 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByRole("button", { name: "ذخیره همه تغییرات" }).last().click();
     await expect(page.getByRole("heading", { name: editedName }).first()).toBeVisible();
     await expect(page.getByText("۱۱۲٬۵۰۰ تومان").first()).toBeVisible();
+
+    const discountedResponse = await page.request.get("/api/catalog/products/?sale_only=true&page_size=60");
+    expect(discountedResponse.ok()).toBeTruthy();
+    const discountedPayload = await discountedResponse.json() as {
+      results: { name: string; slug: string }[];
+    };
+    const newlyDiscounted = discountedPayload.results.find((item) => item.name === editedName);
+    expect(newlyDiscounted?.slug, "The edited product must be returned by the sale-only catalog endpoint").toBeTruthy();
+
+    await page.goto("/fa");
+    const discountShelf = page.locator("section[aria-labelledby='home-discounted-products']");
+    await expect(discountShelf).toBeVisible();
+    await expect(discountShelf.locator(`a[href*="/products/${newlyDiscounted!.slug}"]`).first()).toBeVisible();
   });
 
   test("مدیر متن و برچسب یک بخش صفحه اصلی را ویرایش و منتشر می‌کند", async ({ page, baseURL }) => {
@@ -207,6 +220,10 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const updatedTitle = `${originalTitle} Updated`;
 
     await page.goto("/fa/admin-panel/homepage");
+    await page.getByPlaceholder("جستجوی محصول…").fill("Hoodie 01");
+    const chosenProduct = page.getByRole("checkbox", { name: /Hoodie 01/ });
+    await expect(chosenProduct).toBeVisible();
+    await chosenProduct.check();
     await page.getByLabel("عنوان بخش").fill(originalTitle);
     await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Text Label");
     await page.getByLabel("وضعیت").selectOption("published");
@@ -214,11 +231,33 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByRole("heading", { name: originalTitle })).toBeVisible();
 
     const sectionCard = page.locator("article").filter({ hasText: originalTitle });
+    await expect(sectionCard.getByRole("link", { name: "Hoodie 01" })).toBeVisible();
+
     await sectionCard.getByRole("button", { name: "ویرایش" }).click();
+    await page.getByRole("checkbox", { name: /Hoodie 01/ }).uncheck();
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(sectionCard.getByRole("link", { name: "Hoodie 01" })).toHaveCount(0);
+
+    await sectionCard.getByRole("button", { name: "ویرایش" }).click();
+    await page.getByRole("checkbox", { name: /Hoodie 01/ }).check();
     await page.getByLabel("عنوان بخش").fill(updatedTitle);
     await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Updated Label");
     await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
     await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
+    await expect(sectionCard.getByRole("link", { name: "Hoodie 01" })).toBeVisible();
+
+    const secondTitle = `${originalTitle} Second`;
+    await page.getByRole("button", { name: "بخش جدید" }).click();
+    await page.getByLabel("عنوان بخش").fill(secondTitle);
+    await page.getByRole("button", { name: "ساخت بخش" }).click();
+    const secondCard = page.locator("article").filter({ hasText: secondTitle });
+    await expect(secondCard).toBeVisible();
+    await secondCard.getByRole("button", { name: "↑" }).click();
+    await expect(secondCard).toContainText("ترتیب 1 پس از بخش‌های اصلی");
+    await expect(sectionCard).toContainText("ترتیب 2 پس از بخش‌های اصلی");
+    page.once("dialog", (dialog) => dialog.accept());
+    await secondCard.getByRole("button", { name: "حذف بخش" }).click();
+    await expect(page.getByRole("heading", { name: secondTitle })).toHaveCount(0);
 
     await page.goto("/fa");
     await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
