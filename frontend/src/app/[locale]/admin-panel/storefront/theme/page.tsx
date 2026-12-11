@@ -232,7 +232,6 @@ export default function StorefrontThemePage() {
       <section className="order-2 space-y-5 rounded-2xl border border-border bg-card p-5 lg:order-1">
         <details open className="rounded-xl border border-border p-4"><summary className="cursor-pointer font-semibold">رنگ‌بندی و قالب‌های آماده</summary><div className="mt-3 space-y-4"><p className="text-xs text-muted-foreground">پالت رنگ فقط رنگ اجزا و جزئیات را تغییر می‌دهد؛ حالت روشن یا تیره مستقل از پالت انتخاب می‌شود.</p>
           <div className="mt-3 flex flex-wrap gap-2">{presets.map(preset => <button key={preset.name} type="button" className={button} onClick={() => setDraft(current => ({ ...current, ...preset.settings }))}>{preset.name}</button>)}</div>
-        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {([
             ["primary", "رنگ اصلی"],
