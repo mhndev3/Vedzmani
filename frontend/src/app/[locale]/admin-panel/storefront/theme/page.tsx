@@ -79,6 +79,7 @@ export default function StorefrontThemePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [previewExpanded, setPreviewExpanded] = useState(true);
   const [revisions, setRevisions] = useState<ThemeRevision[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
@@ -228,8 +229,8 @@ export default function StorefrontThemePage() {
     {notice && <p role="status" className="mb-4 rounded-xl border border-border bg-muted p-3 text-sm">{notice}</p>}
     {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
     {loading ? <p className="py-16 text-center text-sm text-muted-foreground">در حال دریافت تنظیمات قالب…</p> : <div className="grid gap-6 lg:grid-cols-2">
-      <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
-        <div><h2 className="font-bold">قالب‌های آماده رنگ</h2><p className="mt-1 text-xs text-muted-foreground">پالت رنگ فقط رنگ اجزا و جزئیات را تغییر می‌دهد؛ حالت روشن یا تیره مستقل از پالت انتخاب می‌شود.</p>
+      <section className="order-2 space-y-5 rounded-2xl border border-border bg-card p-5 lg:order-1">
+        <details open className="rounded-xl border border-border p-4"><summary className="cursor-pointer font-semibold">رنگ‌بندی و قالب‌های آماده</summary><div className="mt-3 space-y-4"><p className="text-xs text-muted-foreground">پالت رنگ فقط رنگ اجزا و جزئیات را تغییر می‌دهد؛ حالت روشن یا تیره مستقل از پالت انتخاب می‌شود.</p>
           <div className="mt-3 flex flex-wrap gap-2">{presets.map(preset => <button key={preset.name} type="button" className={button} onClick={() => setDraft(current => ({ ...current, ...preset.settings }))}>{preset.name}</button>)}</div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -240,8 +241,12 @@ export default function StorefrontThemePage() {
             ["accent_foreground", "متن روی رنگ مکمل"],
           ] as const).map(([key, label]) => <label key={key} className="block text-sm">{label}<div className="mt-1 flex items-center gap-2"><input aria-label={label} type="color" value={draft[key]} onChange={e => update(key, e.target.value)} className="h-11 w-14 cursor-pointer rounded-lg border border-border bg-background p-1" /><input dir="ltr" value={draft[key]} onChange={e => update(key, e.target.value)} className={field} maxLength={7} /></div></label>)}
         </div>
-        <div className="space-y-3 rounded-xl border border-border p-4">
-          <div><h3 className="font-semibold">قالب اختصاصی صفحه‌ها</h3><p className="mt-1 text-xs leading-6 text-muted-foreground">برای هر مسیر رنگ پس‌زمینه و تصویر جداگانه تعیین کنید. مسیرهای دارای * برای همه صفحه‌های همان نوع اعمال می‌شوند.</p></div>
+        </div>
+        </details>
+        <details className="rounded-xl border border-border p-4">
+          <summary className="cursor-pointer font-semibold">پس‌زمینه اختصاصی صفحه‌ها</summary>
+          <div className="mt-3 space-y-3">
+          <p className="text-xs leading-6 text-muted-foreground">برای هر مسیر رنگ پس‌زمینه و تصویر جداگانه تعیین کنید. مسیرهای دارای * برای همه صفحه‌های همان نوع اعمال می‌شوند.</p>
           <label className="block text-sm">انتخاب صفحه
             <select value={selectedPage} onChange={e => setSelectedPage(e.target.value)} className={field}>
               {pageOptions.map(page => <option key={page.path} value={page.path}>{page.label} ({page.path})</option>)}
@@ -283,22 +288,30 @@ export default function StorefrontThemePage() {
             <div className="mt-1 flex gap-2"><input dir="ltr" value={customPagePath} onChange={e => setCustomPagePath(e.target.value)} placeholder="/about-us" className={field} /><button type="button" className={button} onClick={addCustomPage}>افزودن مسیر</button></div>
           </label>
           <p className="text-xs text-muted-foreground">برای تصویر می‌توانید نشانی عمومی فایل از کتابخانه رسانه یا یک نشانی HTTPS معتبر وارد کنید.</p>
-        </div>
+          </div>
+        </details>
+        <details className="rounded-xl border border-border p-4">
+          <summary className="cursor-pointer font-semibold">فونت و جزئیات ظاهری</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <label className="block text-sm">فونت فروشگاه<select value={draft.font} onChange={e => update("font", e.target.value as ThemeSettings["font"])} className={field}><option value="system">سیستمی</option><option value="persian-modern">فارسی مدرن</option><option value="classic">کلاسیک</option></select></label>
         <label className="block text-sm">گردی گوشه‌ها<select value={draft.radius} onChange={e => update("radius", e.target.value as ThemeSettings["radius"])} className={field}><option value="compact">کم</option><option value="medium">متوسط</option><option value="rounded">زیاد</option></select></label>
         <label className="block text-sm">حرکت و انیمیشن<select value={draft.motion} onChange={e => update("motion", e.target.value as ThemeSettings["motion"])} className={field}><option value="none">بدون انیمیشن</option><option value="subtle">ملایم</option><option value="standard">استاندارد</option></select></label>
+          </div>
+        </details>
         <div className="flex flex-wrap gap-2 pt-2"><button type="button" disabled={saving} onClick={() => void saveDraft()} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{saving ? "در حال ذخیره…" : "ذخیره پیش‌نویس"}</button><button type="button" disabled={saving} onClick={() => void publish()} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">انتشار قالب</button></div>
       </section>
-      <section className="space-y-4">
+      <section className="order-1 space-y-4 lg:order-2">
         <div className="rounded-2xl border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className="font-bold">پیش‌نمایش واقعی صفحه</h2><p className="mt-1 text-xs text-muted-foreground">صفحه واقعی فروشگاه با تنظیمات پیش‌نویس نمایش داده می‌شود؛ تا انتشار، بازدیدکنندگان تغییری نمی‌بینند.</p></div>
-            <button type="button" className={button} onClick={sendPreview}>به‌روزرسانی پیش‌نمایش</button>
+            <div><h2 className="font-bold">پیش‌نمایش زنده موبایل</h2><p className="mt-1 text-xs text-muted-foreground">صفحه واقعی فروشگاه با تنظیمات پیش‌نویس نمایش داده می‌شود.</p></div>
+            <div className="flex flex-wrap gap-2"><button type="button" className={button} onClick={() => setPreviewExpanded(value => !value)}>{previewExpanded ? "پنهان کردن" : "نمایش پیش‌نمایش"}</button><button type="button" className={button} onClick={sendPreview}>به‌روزرسانی</button></div>
           </div>
-          <iframe ref={previewFrame} title="پیش‌نمایش واقعی صفحه فروشگاه"
-            src={`/${locale}${selectedPage === "/" || selectedPage === "/*" ? "" : selectedPage === "/categories/*" ? "/categories/jeans" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
-            onLoad={sendPreview} referrerPolicy="same-origin"
-            className="mt-4 h-[680px] w-full rounded-xl border border-border bg-background" />
+          {previewExpanded && <div className="mt-4 overflow-hidden rounded-[2rem] border-[6px] border-neutral-800 bg-background p-1">
+            <iframe ref={previewFrame} title="پیش‌نمایش زنده موبایل فروشگاه"
+              src={`/${locale}${selectedPage === "/" || selectedPage === "/*" ? "" : selectedPage === "/categories/*" ? "/categories/jeans" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
+              onLoad={sendPreview} referrerPolicy="same-origin"
+              className="mx-auto block h-[620px] w-full max-w-[430px] rounded-[1.4rem] border border-border bg-background" />
+          </div>}
         </div>
         <div className="rounded-2xl border border-border bg-card p-5"><h2 className="font-bold">قالب منتشرشده فعلی</h2><div className="mt-3 flex flex-wrap gap-2">{[published.primary,published.primary_foreground,published.accent,published.accent_foreground].map((color,index)=><span key={index} title={color} className="size-9 rounded-lg border border-border" style={{backgroundColor:color}} />)}</div><p className="mt-2 text-xs text-muted-foreground">رنگ اصلی منتشرشده: <span dir="ltr">{published.primary}</span></p></div>
         <div className="rounded-2xl border border-border bg-card p-5">
