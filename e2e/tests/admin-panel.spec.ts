@@ -70,6 +70,12 @@ test.describe("پنل مدیریت فروشگاه", () => {
     expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
     await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill(publishedBefore.settings.primary);
     const originalPageSettings = publishedBefore.settings.pages?.["/"] ?? {};
+    const backgroundSettings = page.locator("details").filter({
+      has: page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }),
+    });
+    if (!(await backgroundSettings.evaluate((element) => (element as HTMLDetailsElement).open))) {
+      await backgroundSettings.locator("summary").click();
+    }
     if (originalPageSettings.background_color) {
       await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill(originalPageSettings.background_color);
     } else {
