@@ -28,7 +28,8 @@ export type HomepageContent = {
 };
 
 function productIdentity(product: ProductCardData): string {
-  return String(product.id);
+  // A product's canonical slug is stable across API projections and color-card representations.
+  return typeof product.slug === "string" ? product.slug.trim().toLowerCase() : "";
 }
 
 function takeUnseenProducts(
@@ -37,28 +38,12 @@ function takeUnseenProducts(
 ): ProductCardData[] {
   return products.filter((product) => {
     const key = productIdentity(product);
-    if (seen.has(key)) return false;
+    // Cards without a canonical slug have no valid detail destination and must never be shown.
+    if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 }
-
-function takeUniqueProducts(
-  products: ProductCardData[],
-  limit = Number.POSITIVE_INFINITY,
-): ProductCardData[] {
-  const seenProductKeys = new Set<string>();
-  const unique: ProductCardData[] = [];
-  for (const product of products) {
-    const key = productIdentity(product);
-    if (seenProductKeys.has(key)) continue;
-    seenProductKeys.add(key);
-    unique.push(product);
-    if (unique.length >= limit) break;
-  }
-  return unique;
-}
-
 
 async function getAllUniqueProducts(
   state: Parameters<typeof getProducts>[0],
@@ -73,7 +58,7 @@ async function getAllUniqueProducts(
     const response = await getProducts({ ...state, page }, init);
     for (const product of response.results) {
       const key = productIdentity(product);
-      if (!unique.has(key)) unique.set(key, product);
+      if (key && !unique.has(key)) unique.set(key, product);
     }
     pageCount = Math.ceil(response.count / PAGE_SIZE);
     page += 1;
@@ -96,7 +81,7 @@ async function getAllDiscountedProducts(limit: number): Promise<ProductCardData[
     });
     for (const product of response.results) {
       const key = productIdentity(product);
-      if (!unique.has(key)) unique.set(key, product);
+      if (key && !unique.has(key)) unique.set(key, product);
     }
     pageCount = Math.ceil(response.count / PAGE_SIZE);
     page += 1;
@@ -144,6 +129,7 @@ export async function getHomepageContent(): Promise<HomepageContent> {
   try {
     let catalogCategories: HomepageCategory[] = [];
     let homepageCategories: HomepageCategory[] = [];
+    let categoryFiltersLoaded = false;
     try {
       const filters = await apiGet<{
         categories: HomepageCategory[];
@@ -151,33 +137,34 @@ export async function getHomepageContent(): Promise<HomepageContent> {
       }>("/api/catalog/filters/", { cache: "no-store" });
       catalogCategories = filters.categories ?? [];
       homepageCategories = filters.homepage_categories ?? [];
+      categoryFiltersLoaded = true;
     } catch {
       // Category images are optional; keep the product-image fallback below.
     }
 
-    const [newestProducts, discountedProducts, categoryPages] = await Promise.all([
+    const [newestProducts, discountedProducts] = await Promise.all([
       getAllUniqueProducts(emptyState, 7, { cache: "force-cache", next: { revalidate: 30 } }),
       getAllDiscountedProducts(8).catch(() => [] as ProductCardData[]),
-      Promise.all(HOME_CATEGORIES.map(async (category) => {
-        const products = await getAllUniqueProducts(
-          { ...emptyState, category: [category.slug] },
-          Number.POSITIVE_INFINITY,
-          { cache: "force-cache", next: { revalidate: 60 } },
-        ).catch(() => [] as ProductCardData[]);
-        return { category, products };
-      })),
     ]);
     const categoryBySlug = new Map(catalogCategories.map((category) => [category.slug, category]));
-    const featuredCategories = homepageCategories.length > 0
+    // An empty featured-category list is an intentional admin choice, not a reason to resurrect defaults.
+    const featuredCategories = categoryFiltersLoaded
       ? homepageCategories
       : HOME_CATEGORIES.map((category) => ({
           ...category,
           id: categoryBySlug.get(category.slug)?.id,
           image: categoryBySlug.get(category.slug)?.image ?? null,
         }));
+    const categoryPages = await Promise.all(featuredCategories.map(async (category) => {
+      const products = await getAllUniqueProducts(
+        { ...emptyState, category: [category.slug] },
+        Number.POSITIVE_INFINITY,
+        { cache: "force-cache", next: { revalidate: 60 } },
+      ).catch(() => [] as ProductCardData[]);
+      return { category, products };
+    }));
 
-    // Deduplicate globally in the same order the homepage renders shelves.
-    // Color variants share a parent product ID and count as one product.
+    // Deduplicate globally by canonical product slug in the exact order shelves render.
     const seenHomepageProducts = new Set<string>();
     const uniqueDiscountedProducts = takeUnseenProducts(discountedProducts, seenHomepageProducts);
     const uniqueNewestProducts = takeUnseenProducts(newestProducts, seenHomepageProducts);

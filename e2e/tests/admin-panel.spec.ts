@@ -34,7 +34,7 @@ async function applySession(page: Page, session: Session, baseURL: string) {
 
 test.describe("پنل مدیریت فروشگاه", () => {
   test("مدیر می‌تواند دسته‌بندی را بسازد، ویرایش کند و غیرفعال کند", async ({ page, baseURL }) => {
-    test.setTimeout(60000);
+    test.setTimeout(120000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
     await applySession(page, session, baseURL!);
@@ -43,6 +43,48 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     await page.goto("/fa/admin-panel");
     await expect(page.getByRole("heading", { name: "پنل مدیریت" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /سایت کاستومایزر/ }).first()).toHaveAttribute("href", "/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("link", { name: /مدیریت ویترین‌ها/ }).first()).toHaveAttribute("href", "/fa/admin-panel/homepage");
+    await page.goto("/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "پیش‌نمایش واقعی صفحه" })).toBeVisible();
+    const publicThemeBefore = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
+    expect(publicThemeBefore.ok()).toBeTruthy();
+    const publishedBefore = await publicThemeBefore.json();
+    await page.getByRole("button", { name: "انتخاب از کتابخانه رسانه" }).click();
+    const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
+    await expect(mediaHeading).toBeVisible();
+    await page.getByRole("button", { name: "بستن" }).click();
+    await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill("#4c1d95");
+    await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill("#fef3c7");
+    await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+    await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    const stillPublished = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
+    expect((await stillPublished.json()).settings.primary).toBe(publishedBefore.settings.primary);
+    await page.getByRole("button", { name: "انتشار قالب" }).click();
+    await expect(page.getByRole("status")).toContainText("قالب جدید منتشر شد");
+    const publishedTheme = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
+    const publishedSettings = (await publishedTheme.json()).settings;
+    expect(publishedSettings.primary).toBe("#4c1d95");
+    expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
+    await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill(publishedBefore.settings.primary);
+    const originalPageSettings = publishedBefore.settings.pages?.["/"] ?? {};
+    if (originalPageSettings.background_color) {
+      await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill(originalPageSettings.background_color);
+    } else {
+      await page.getByRole("button", { name: "حذف رنگ اختصاصی" }).click();
+    }
+    await page.getByLabel("نشانی تصویر پس‌زمینه").fill(originalPageSettings.background_image ?? "");
+    const draftSaveResponsePromise = page.waitForResponse((response) =>
+      response.url().endsWith("/api/admin/storefront/theme/") && response.request().method() === "PATCH",
+    );
+    await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+    const draftSaveResponse = await draftSaveResponsePromise;
+    const draftSaveBody = await draftSaveResponse.text();
+    expect(draftSaveResponse.ok(), `Theme draft save failed (${draftSaveResponse.status()}): ${draftSaveBody}`).toBeTruthy();
+    await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    await page.getByRole("button", { name: "انتشار قالب" }).click();
+    await expect(page.getByRole("status")).toContainText("قالب جدید منتشر شد");
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(page.getByRole("heading", { name: "مدیریت دسته‌بندی‌های اصلی" })).toBeVisible();
 
@@ -75,6 +117,24 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(navigationDialog).toBeVisible();
     await navigationDialog.locator("details summary").click();
     await expect(navigationDialog.getByRole("link", { name: renamedCategory })).toBeVisible();
+
+    await page.goto("/fa/admin-panel/homepage");
+    await expect(page.getByRole("heading", { name: "مدیریت ویترین‌های صفحه اصلی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ویترین‌های خودکار فروشگاه" })).toBeVisible();
+    const directProductEditor = page.locator('a[href^="/fa/admin-panel/catalog?product_id="]').first();
+    await expect(directProductEditor).toBeVisible();
+    await page.goto(await directProductEditor.getAttribute("href")!);
+    await expect(page.getByRole("heading", { name: "ویرایش محصول" })).toBeVisible();
+    await expect(page.getByLabel("نام محصول")).not.toHaveValue("");
+    await page.goto("/fa/admin-panel/homepage");
+    await expect(page.getByRole("heading", { name: "ویترین‌های دسته‌بندی فعلی" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ویترین‌های اختصاصی" })).toBeVisible();
+    await page.getByRole("button", { name: `＋ ${renamedCategory}` }).click();
+    await expect(page.getByRole("status")).toContainText(`ویترین دسته «${renamedCategory}» به صفحه اصلی اضافه شد.`);
+    const featuredCategory = page.locator("article").filter({ hasText: renamedCategory }).last();
+    await expect(featuredCategory.getByRole("button", { name: "حذف از ویترین" })).toBeVisible();
+    await featuredCategory.getByRole("button", { name: "حذف از ویترین" }).click();
+    await expect(page.getByRole("status")).toContainText(`ویترین دسته «${renamedCategory}» از صفحه اصلی برداشته شد`);
 
     await page.goto("/fa/admin-panel/catalog/taxonomy");
     await expect(renamed).toBeVisible();
@@ -137,6 +197,37 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByRole("button", { name: "ذخیره همه تغییرات" }).last().click();
     await expect(page.getByRole("heading", { name: editedName }).first()).toBeVisible();
     await expect(page.getByText("۱۱۲٬۵۰۰ تومان").first()).toBeVisible();
+
+    // New products are drafts by default. Publish it explicitly before checking
+    // that its discount automatically places it on the public homepage shelf.
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "انتشار مجدد در فروشگاه" }).click();
+    await expect(page.getByRole("status")).toContainText("محصول منتشر شد.");
+
+    const discountedResponse = await page.request.get("/api/catalog/products/?sale_only=true&page_size=60");
+    expect(discountedResponse.ok()).toBeTruthy();
+    const discountedPayload = await discountedResponse.json() as {
+      results: { id: number; name: string; slug: string }[];
+    };
+    const newlyDiscounted = discountedPayload.results.find((item) => item.name === editedName);
+    expect(newlyDiscounted?.slug, "The edited product must be returned by the sale-only catalog endpoint").toBeTruthy();
+
+    await page.goto("/fa");
+    const discountShelf = page.locator("section[aria-labelledby='home-discounted-products']");
+    await expect(discountShelf).toBeVisible();
+    await expect(discountShelf.locator(`a[href*="/products/${newlyDiscounted!.slug}"]`).first()).toBeVisible();
+
+    // Remove this temporary fixture from the public catalog so it cannot change
+    // product counts or newest-shelf expectations in the other E2E specs.
+    await page.goto(`/fa/admin-panel/catalog?product_id=${newlyDiscounted!.id}`);
+    const unpublish = page.getByRole("button", { name: "خارج کردن از فروشگاه" });
+    await expect(unpublish).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await unpublish.click();
+    await expect(page.getByRole("status")).toContainText("محصول از فروشگاه خارج شد");
+    const afterUnpublish = await page.request.get("/api/catalog/products/?sale_only=true&page_size=60");
+    const afterUnpublishBody = await afterUnpublish.json() as { results: { slug: string }[] };
+    expect(afterUnpublishBody.results.some((item) => item.slug === newlyDiscounted!.slug)).toBe(false);
   });
 
   test("مدیر متن و برچسب یک بخش صفحه اصلی را ویرایش و منتشر می‌کند", async ({ page, baseURL }) => {
@@ -147,7 +238,10 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const updatedTitle = `${originalTitle} Updated`;
 
     await page.goto("/fa/admin-panel/homepage");
-    await expect(page.getByRole("heading", { name: "مدیریت کالکشن‌های ویترینی" })).toBeVisible();
+    await page.getByPlaceholder("جستجوی محصول…").fill("Hoodie 01");
+    const chosenProduct = page.getByRole("checkbox", { name: /Hoodie 01/ });
+    await expect(chosenProduct).toBeVisible();
+    await chosenProduct.check();
     await page.getByLabel("عنوان بخش").fill(originalTitle);
     await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Text Label");
     await page.getByLabel("وضعیت").selectOption("published");
@@ -155,18 +249,50 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByRole("heading", { name: originalTitle })).toBeVisible();
 
     const sectionCard = page.locator("article").filter({ hasText: originalTitle });
+    await expect(sectionCard.getByRole("link", { name: "Hoodie 01" })).toBeVisible();
+
     await sectionCard.getByRole("button", { name: "ویرایش" }).click();
+    await page.getByRole("checkbox", { name: /Hoodie 01/ }).uncheck();
+    await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+    await expect(sectionCard.getByRole("link", { name: "Hoodie 01" })).toHaveCount(0);
+
+    await sectionCard.getByRole("button", { name: "ویرایش" }).click();
+    await page.getByRole("checkbox", { name: /Hoodie 01/ }).check();
     await page.getByLabel("عنوان بخش").fill(updatedTitle);
     await page.getByLabel("نوع یا برچسب دلخواه بخش (متن آزاد)").fill("E2E Updated Label");
     await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
     await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
+    await expect(sectionCard.getByRole("link", { name: "Hoodie 01" })).toBeVisible();
+    const updatedSectionCard = page.locator("article").filter({
+      has: page.getByRole("heading", { name: updatedTitle, exact: true }),
+    });
+
+    const secondTitle = `${originalTitle} Second`;
+    await page.getByRole("button", { name: "بخش جدید" }).click();
+    await page.getByLabel("عنوان بخش").fill(secondTitle);
+    await page.getByRole("button", { name: "ساخت بخش" }).click();
+    const secondCard = page.locator("article").filter({ hasText: secondTitle });
+    await expect(secondCard).toBeVisible();
+    await secondCard.getByRole("button", { name: "↑" }).click();
+    await expect(secondCard).toContainText("ترتیب 1 پس از بخش‌های اصلی");
+    await expect(updatedSectionCard).toContainText("ترتیب 2 پس از بخش‌های اصلی");
+    page.once("dialog", (dialog) => dialog.accept());
+    const deleteSectionResponsePromise = page.waitForResponse((response) =>
+      response.url().includes("/api/admin/homepage/sections/") &&
+      response.request().method() === "DELETE",
+    );
+    await secondCard.getByRole("button", { name: "حذف بخش" }).click();
+    const deleteSectionResponse = await deleteSectionResponsePromise;
+    expect(deleteSectionResponse.status(), "Homepage showcase deletion must be authorized and persisted").toBe(204);
+    await expect(page.getByRole("status")).toContainText("بخش صفحه اصلی حذف شد.");
+    await expect(page.getByRole("heading", { name: secondTitle })).toHaveCount(0);
 
     await page.goto("/fa");
     await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
   });
 
   test("مدیر فقط تصویر بنر را بارگذاری می‌کند و اسلایدر صفحه اصلی را مدیریت می‌کند", async ({ page, baseURL }) => {
-    test.setTimeout(60000);
+    test.setTimeout(120000);
     test.skip(!backendDir, "E2E_BACKEND_DIR not set");
     const session = createSession("admin_session");
     await applySession(page, session, baseURL!);
@@ -191,6 +317,24 @@ test.describe("پنل مدیریت فروشگاه", () => {
 
     await uploadBanner("e2e-banner-one.png");
     await uploadBanner("e2e-banner-two.png");
+
+    await page.goto("/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
+    await page.getByRole("button", { name: "انتخاب از کتابخانه رسانه" }).click();
+    const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
+    await expect(mediaHeading).toBeVisible();
+    const mediaPanel = mediaHeading.locator("xpath=../..");
+    const mediaChoice = mediaPanel.locator("button:has(img)").first();
+    await expect(mediaChoice).toBeVisible();
+    await mediaChoice.click();
+    await expect(page.getByRole("status")).toContainText("برای این صفحه انتخاب شد");
+    await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+    await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    await page.getByRole("button", { name: "انتشار قالب" }).click();
+    await expect(page.getByRole("status")).toContainText("قالب جدید منتشر شد");
+    const publishedThemeWithImage = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
+    expect((await publishedThemeWithImage.json()).settings.pages["/"].background_image).toContain("/media/");
+    await page.goto("/fa/admin-panel/homepage/banners");
 
     const bannerCards = page.locator("article").filter({ has: page.getByRole("button", { name: "حذف" }) });
     await expect(bannerCards).toHaveCount(2);

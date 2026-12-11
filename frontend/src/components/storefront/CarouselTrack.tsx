@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  useEffect,
-  useRef,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export function CarouselTrack({
   children,
@@ -24,7 +16,6 @@ export function CarouselTrack({
   interactionResumeDelayMs?: number;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLUListElement>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function scroll(direction: "previous" | "next") {
@@ -59,11 +50,11 @@ export function CarouselTrack({
 
   const paused = useRef(false);
   const lastFrame = useRef(0);
+  const autoDirection = useRef(-1);
 
   useEffect(() => {
     const element = viewport.current;
-    const list = track.current;
-    if (!element || !list || itemCount < 2) return;
+    if (!element || itemCount < 2) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduceMotion.matches) return;
@@ -83,17 +74,22 @@ export function CarouselTrack({
     const animate = (now: number) => {
       if (!paused.current && visible && document.visibilityState === "visible") {
         const delta = lastFrame.current ? Math.min(now - lastFrame.current, 50) : 0;
-        const first = list.children[0] as HTMLElement | undefined;
-        const firstClone = list.children[itemCount] as HTMLElement | undefined;
-        const loopDistance = first && firstClone
-          ? Math.abs(first.offsetLeft - firstClone.offsetLeft)
-          : 0;
+        const maxScroll = element.scrollWidth - element.clientWidth;
 
-        if (delta > 0 && loopDistance > element.clientWidth + 2) {
+        if (delta > 0 && maxScroll > 2) {
           // Keep mobile at 50px/s; use 100px/s on desktop.
-          element.scrollLeft -= delta * (desktopViewport.matches ? 0.1 : 0.05);
-          if (element.scrollLeft <= -loopDistance) {
-            element.scrollLeft += loopDistance;
+          // Move the real, clickable cards back and forth. Never create inert clones
+          // or jump to an out-of-range scrollLeft value in RTL mode.
+          const distance = delta * (desktopViewport.matches ? 0.1 : 0.05);
+          const next = element.scrollLeft + distance * autoDirection.current;
+          if (next <= -maxScroll) {
+            element.scrollLeft = -maxScroll;
+            autoDirection.current = 1;
+          } else if (next >= 0) {
+            element.scrollLeft = 0;
+            autoDirection.current = -1;
+          } else {
+            element.scrollLeft = next;
           }
         }
       }
@@ -130,15 +126,6 @@ export function CarouselTrack({
     };
   }, [itemCount]);
 
-  const duplicateChildren = Children.map(children, (child, index) =>
-    isValidElement(child)
-      ? cloneElement(child as ReactElement<Record<string, unknown>>, {
-          key: `infinite-copy-${index}`,
-          "aria-hidden": true,
-          inert: true,
-        })
-      : child,
-  );
 
   return (
     <>
@@ -188,9 +175,8 @@ export function CarouselTrack({
           aria-label={ariaLabel}
           className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          <ul ref={track} className="flex w-full min-w-0 snap-x snap-mandatory gap-3 pb-3 sm:gap-4">
+          <ul className="flex w-full min-w-0 snap-x snap-mandatory gap-3 pb-3 sm:gap-4">
             {children}
-            {duplicateChildren}
           </ul>
         </div>
       </div>

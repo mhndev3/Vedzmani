@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
@@ -18,6 +19,8 @@ type ThemeSettings = {
   motion: "none" | "subtle" | "standard";
 };
 type ThemeRevision = { id: number; action: "baseline" | "draft_saved" | "published" | "rollback"; snapshot: { draft_settings: ThemeSettings; published_settings: ThemeSettings }; created_by_label: string; created_at: string };
+type MediaItem = { id: string; source_label: string; title: string; alt_text: string; url: string; thumbnail_url: string };
+type MediaPage = { count: number; next: string | null; results: MediaItem[] };
 type ThemeResponse = {
   draft_settings: ThemeSettings;
   published_settings: ThemeSettings;
@@ -65,6 +68,10 @@ export default function StorefrontThemePage() {
   const [draft, setDraft] = useState<ThemeSettings>(defaults);
   const [selectedPage, setSelectedPage] = useState("/");
   const [customPagePath, setCustomPagePath] = useState("");
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [mediaQuery, setMediaQuery] = useState("");
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
   const previewFrame = useRef<HTMLIFrameElement>(null);
   const [published, setPublished] = useState<ThemeSettings>(defaults);
   const [loading, setLoading] = useState(true);
@@ -96,6 +103,28 @@ export default function StorefrontThemePage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+  async function loadMedia() {
+    setMediaLoading(true);
+    setError("");
+    try {
+      const query = new URLSearchParams({ page: "1", source: "all" });
+      if (mediaQuery.trim()) query.set("q", mediaQuery.trim());
+      const result = await apiRequest<MediaPage>("GET", `/api/admin/media/?${query.toString()}`);
+      setMediaItems(result.results);
+      setMediaOpen(true);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setMediaLoading(false);
+    }
+  }
+
+  function chooseBackgroundImage(item: MediaItem) {
+    updatePage("background_image", item.url);
+    setMediaOpen(false);
+    setNotice(`تصویر «${item.title}» برای این صفحه انتخاب شد؛ برای اعمال عمومی، قالب را منتشر کنید.`);
+  }
 
   function update<K extends keyof ThemeSettings>(key: K, value: ThemeSettings[K]) {
     setDraft(current => ({ ...current, [key]: value }));
@@ -226,7 +255,30 @@ export default function StorefrontThemePage() {
             <label className="block text-sm">نشانی تصویر پس‌زمینه
               <input dir="ltr" value={draft.pages[selectedPage]?.background_image ?? ""} onChange={e => updatePage("background_image", e.target.value)} placeholder="https://... یا /media/..." className={field} />
             </label>
+            <button type="button" disabled={mediaLoading} onClick={() => void loadMedia()} className={button}>
+              {mediaLoading ? "در حال دریافت رسانه‌ها…" : "انتخاب از کتابخانه رسانه"}
+            </button>
           </div>
+          {mediaOpen && <div className="rounded-xl border border-border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-semibold">انتخاب تصویر از کتابخانه رسانه</h4>
+              <button type="button" className={button} onClick={() => setMediaOpen(false)}>بستن</button>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <input value={mediaQuery} onChange={e => setMediaQuery(e.target.value)} placeholder="جستجوی نام محصول یا بنر…" className={field} />
+              <button type="button" disabled={mediaLoading} onClick={() => void loadMedia()} className={button}>جستجو</button>
+            </div>
+            {mediaLoading ? <p className="py-5 text-center text-xs text-muted-foreground">در حال دریافت تصاویر…</p> : mediaItems.length === 0 ? <p className="py-5 text-center text-xs text-muted-foreground">تصویری با این جستجو پیدا نشد.</p> : <div className="mt-3 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+              {mediaItems.map(item => <button key={item.id} type="button" onClick={() => chooseBackgroundImage(item)} className="overflow-hidden rounded-lg border border-border text-right hover:border-primary">
+                <span className="relative block aspect-[4/5] bg-muted">
+                  <Image src={item.thumbnail_url || item.url} alt={item.alt_text || item.title} fill sizes="(max-width:640px) 40vw, 180px" unoptimized className="object-cover" />
+                </span>
+                <span className="block truncate px-2 pt-2 text-xs font-medium">{item.title}</span>
+                <span className="block px-2 pb-2 text-[10px] text-muted-foreground">{item.source_label}</span>
+              </button>)}
+            </div>}
+            <p className="mt-2 text-[11px] leading-5 text-muted-foreground">برای بارگذاری تصویر تازه، ابتدا آن را در بخش محصول یا بنر ثبت کنید؛ سپس از این کتابخانه انتخابش کنید.</p>
+          </div>}
           <label className="block text-sm">افزودن مسیر دلخواه
             <div className="mt-1 flex gap-2"><input dir="ltr" value={customPagePath} onChange={e => setCustomPagePath(e.target.value)} placeholder="/about-us" className={field} /><button type="button" className={button} onClick={addCustomPage}>افزودن مسیر</button></div>
           </label>

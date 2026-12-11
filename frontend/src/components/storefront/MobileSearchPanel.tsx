@@ -92,7 +92,7 @@ export function MobileSearchPanel({ locale, open, onClose }: { locale: Locale; o
   function choose(product: Product) {
     remember(query);
     onClose();
-    router.push(product.colors[0] ? `/${locale}/products/${product.slug}/${encodeURIComponent(product.colors[0].slug)}` : `/${locale}/products/${product.slug}`);
+    router.push(product.colors[0] ? `/${locale}/products/${encodeURIComponent(product.slug)}?color=${encodeURIComponent(product.colors[0].slug)}` : `/${locale}/products/${encodeURIComponent(product.slug)}`);
   }
 
   return (

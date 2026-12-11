@@ -13,8 +13,10 @@ pytestmark = pytest.mark.django_db
 
 def make_order(*, amount, payment_status, day, variant_size=None, quantity=1):
     user = get_user_model().objects.create_user(new_phone())
+    # Keep today's paid order in the past even when CI runs just after
+    # local midnight; a future paid_at must not count as already received revenue.
     local_noon = (
-        timezone.localtime() - timedelta(minutes=5)
+        timezone.now()
         if day == timezone.localdate()
         else timezone.make_aware(
             datetime.combine(day, time(hour=12)),

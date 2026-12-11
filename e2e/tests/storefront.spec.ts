@@ -250,7 +250,7 @@ test("hamburger menu contains the requested categories and support links", async
     { name: "کاپشن" },
     { name: "جکت", href: "/fa/categories/jackets" },
     { name: "جکت چرم", href: "/fa/categories/leather-jackets" },
-    { name: "شلوار جین" },
+    { name: "شلوار" },
     { name: "شلوار پارچه ای" },
     { name: "شلوار جاگر" },
     { name: "کتونی" },
@@ -353,7 +353,7 @@ test("homepage product shelves do not repeat products across the page", async ({
 
   const productSlugs = await page.locator("main section").evaluateAll((sections) =>
     sections.flatMap((section) =>
-      Array.from(section.querySelectorAll("li:not([aria-hidden='true'])"))
+      Array.from(section.querySelectorAll("li"))
         .map((item) => {
           const link = item.querySelector("a[href*='/products/']");
           if (!link) return "";
@@ -364,6 +364,18 @@ test("homepage product shelves do not repeat products across the page", async ({
     ),
   );
 
+  await expect(page.locator("main section li[inert], main section li[aria-hidden='true']")).toHaveCount(0);
+  const productCards = page.locator("main li:has(a[href*='/products/'])");
+  const productCardLinks = productCards.locator("a[href*='/products/']");
+  await expect(productCardLinks).toHaveCount(await productCards.count());
+  const invalidProductLinks = await productCardLinks.evaluateAll((links) => links
+    .map(link => new URL((link as HTMLAnchorElement).href))
+    .filter(url => {
+      const slug = url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
+      return !slug || slug === "undefined" || slug === "null";
+    })
+    .map(url => url.href));
+  expect(invalidProductLinks).toEqual([]);
   expect(productSlugs.length).toBeGreaterThan(0);
   expect(
     new Set(productSlugs).size,
@@ -377,7 +389,7 @@ test("homepage category shelves show each eligible category product once without
 
   const seenHomepageSlugs = new Set<string>();
   for (const sectionId of ["home-discounted-products", "home-newest-products"]) {
-    const initialSlugs = await page.locator(`section[aria-labelledby="${sectionId}"] li:not([aria-hidden='true']) a[href*='/products/']`).evaluateAll((links) =>
+    const initialSlugs = await page.locator(`section[aria-labelledby="${sectionId}"] li a[href*='/products/']`).evaluateAll((links) =>
       links.map((link) => {
         const url = new URL((link as HTMLAnchorElement).href);
         return url.pathname.split("/products/")[1]?.split("/")[0] ?? "";
@@ -415,9 +427,9 @@ test("homepage category shelves show each eligible category product once without
     }
 
     await expect(shelf).toBeVisible();
-    // CarouselTrack appends inert aria-hidden clones for infinite scrolling.
-    // Count only the original product cards, not those visual loop copies.
-    const actualSlugs = await shelf.locator("li:not([aria-hidden='true'])").evaluateAll((items) =>
+    // Every visible product card must be a real, interactive card. No visual-only clones.
+    await expect(shelf.locator("li[inert], li[aria-hidden='true']")).toHaveCount(0);
+    const actualSlugs = await shelf.locator("li").evaluateAll((items) =>
       items.map((item) => {
         const link = item.querySelector("a[href*='/products/']");
         if (!link) return "";
@@ -429,4 +441,34 @@ test("homepage category shelves show each eligible category product once without
     expect(new Set(actualSlugs)).toEqual(new Set(expectedVisible));
     for (const productSlug of actualSlugs) seenHomepageSlugs.add(productSlug);
   }
+});
+
+test("every homepage showcase product is unique and opens its real detail page", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/fa");
+
+  const productLinks = page.locator("main section a[aria-label][href*='/fa/products/']");
+  await expect(productLinks.first()).toBeVisible();
+
+  const hrefs = await productLinks.evaluateAll((links) =>
+    links.map((link) => (link as HTMLAnchorElement).href),
+  );
+  const canonicalPaths = hrefs.map((href) => {
+    const url = new URL(href);
+    return url.pathname.toLocaleLowerCase();
+  });
+
+  expect(canonicalPaths.length).toBeGreaterThan(0);
+  expect(new Set(canonicalPaths).size, "A product must appear in only one homepage showcase").toBe(canonicalPaths.length);
+
+  for (const href of hrefs) {
+    const response = await request.get(href);
+    expect(response.status(), `Showcase product route must resolve: ${href}`).toBe(200);
+  }
+
+  const firstProduct = productLinks.first();
+  const productName = await firstProduct.getAttribute("aria-label");
+  await firstProduct.click();
+  await expect(page).toHaveURL(/\/fa\/products\/[^/?#]+/);
+  await expect(page.getByRole("heading", { level: 1, name: productName! })).toBeVisible();
 });

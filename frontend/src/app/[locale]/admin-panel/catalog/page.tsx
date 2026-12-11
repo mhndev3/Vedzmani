@@ -144,8 +144,30 @@ export default function AdminCatalogPage() {
       setColors(data.colors);
       setVariantSizes(data.variantSizes);
       setImages(data.images);
-      const requestedMode = new URLSearchParams(window.location.search).get("mode");
-      if (requestedMode === "create") {
+      const query = new URLSearchParams(window.location.search);
+      const requestedMode = query.get("mode");
+      const requestedProductId = Number(query.get("product_id"));
+      const requestedProduct = Number.isSafeInteger(requestedProductId) && requestedProductId > 0
+        ? data.products.find((product) => product.id === requestedProductId)
+        : undefined;
+      if (requestedProduct) {
+        const category = data.categories.find((item) => item.id === requestedProduct.category);
+        setSelected(requestedProduct);
+        setSelectedPreviewColorId(data.colors.find((color) => color.product === requestedProduct.id)?.id ?? null);
+        setName(requestedProduct.name);
+        setDescription(requestedProduct.description);
+        setPrice(requestedProduct.price);
+        setDiscountPercent(requestedProduct.sale_price && Number(requestedProduct.price) > 0
+          ? ((1 - Number(requestedProduct.sale_price) / Number(requestedProduct.price)) * 100).toFixed(2)
+          : "");
+        setCategoryId(String(requestedProduct.category));
+        setCollectionIds(requestedProduct.collections ?? []);
+        setAttributes(Object.fromEntries((category?.product_fields ?? []).map((field) => [
+          field.key,
+          requestedProduct.attributes?.[field.key] ?? "",
+        ])));
+        setProductFormMode("edit");
+      } else if (requestedMode === "create") {
         setSelected(null);
         setProductFormMode("create");
       } else if (requestedMode === "edit") {

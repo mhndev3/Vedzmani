@@ -7,7 +7,7 @@ import { apiRequest, BrowserApiError } from "@/lib/browser-api";
 
 type SectionType = "categories" | "products" | "newest_products";
 type SectionStatus = "draft" | "published";
-type Entry = { id: number; name: string; slug?: string; is_active: boolean; category?: number };
+type Entry = { id: number; name: string; slug?: string; is_active: boolean; category?: number; sale_price?: string | null; is_homepage_featured?: boolean; homepage_position?: number };
 type Section = {
   id: number; title: string; section_label: string; eyebrow: string; section_type: SectionType; status: SectionStatus;
   position: number; item_limit: number; show_view_all: boolean; view_all_url: string;
@@ -119,6 +119,19 @@ export default function AdminHomepagePage() {
     })),
   ], [categories]);
 
+  const featuredCategories = useMemo(() => categories
+    .filter(category => category.is_homepage_featured)
+    .sort((a, b) => (a.homepage_position ?? 0) - (b.homepage_position ?? 0) || a.id - b.id),
+  [categories]);
+
+  const availableHomepageCategories = useMemo(() => categories
+    .filter(category => !category.is_homepage_featured)
+    .sort((a, b) => a.name.localeCompare(b.name, "fa")),
+  [categories]);
+
+  const discountedProducts = useMemo(() => products.filter(product => Boolean(product.sale_price)).slice(0, 8), [products]);
+  const newestProducts = products.slice(0, 7);
+
   const visibleProducts = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
     return products.filter(p => !q || p.name.toLocaleLowerCase().includes(q) || String(p.id) === q);
@@ -204,6 +217,40 @@ export default function AdminHomepagePage() {
     finally { setSaving(false); }
   }
 
+  async function toggleHomepageCategory(category: Entry) {
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await apiRequest("PATCH", `/api/admin/catalog/categories/${category.id}/`, {
+        is_homepage_featured: !category.is_homepage_featured,
+        homepage_position: featuredCategories.reduce((max, item) => Math.max(max, item.homepage_position ?? -1), -1) + 1,
+      });
+      await refresh();
+      setNotice(category.is_homepage_featured
+        ? `ویترین دسته «${category.name}» از صفحه اصلی برداشته شد؛ دسته و محصولاتش حذف نشدند.`
+        : `ویترین دسته «${category.name}» به صفحه اصلی اضافه شد.`);
+    } catch (e) { setError(errorText(e)); }
+    finally { setSaving(false); }
+  }
+
+  async function moveHomepageCategory(category: Entry, delta: number) {
+    const ordered = [...featuredCategories];
+    const index = ordered.findIndex(item => item.id === category.id);
+    const target = index + delta;
+    if (target < 0 || target >= ordered.length) return;
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    setSaving(true); setError(""); setNotice("");
+    try {
+      for (let position = 0; position < ordered.length; position += 1) {
+        if ((ordered[position].homepage_position ?? 0) !== position) {
+          await apiRequest("PATCH", `/api/admin/catalog/categories/${ordered[position].id}/`, { homepage_position: position });
+        }
+      }
+      await refresh();
+      setNotice("ترتیب ویترین‌های دسته‌بندی ذخیره شد.");
+    } catch (e) { setError(errorText(e)); await refresh(); }
+    finally { setSaving(false); }
+  }
+
   async function publish(section: Section) {
     setSaving(true); setError(""); setNotice("");
     try {
@@ -228,8 +275,12 @@ export default function AdminHomepagePage() {
   return <main dir="rtl" className="mx-auto w-full max-w-7xl px-4 py-8 sm:py-10 admin-workspace">
     <div className="mb-7">
       <Link href={`/${locale}/admin-panel`} className="text-sm text-muted-foreground hover:text-foreground">← بازگشت به پنل مدیریت</Link>
-      <h1 className="mt-3 text-2xl font-bold sm:text-3xl">مدیریت کالکشن‌های ویترینی</h1>
-      <p className="mt-2 text-sm leading-7 text-muted-foreground">کالکشن‌های ویترینی را اضافه، ویرایش، مرتب، منتشر یا حذف کنید. عنوان و متن بالای هر ویترین از همین فرم قابل تغییر است؛ مقصد «مشاهده همه» را از فهرست انتخاب کنید.</p>
+      <h1 className="mt-3 text-2xl font-bold sm:text-3xl">مدیریت ویترین‌های صفحه اصلی</h1>
+      <p className="mt-2 text-sm leading-7 text-muted-foreground">همه ویترین‌های دسته‌بندی فعلی و بخش‌های اختصاصی صفحه اصلی را اینجا مدیریت کنید؛ محصولات داخل هر ویترین هم در فهرست نمایش داده می‌شوند.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link href={`/${locale}/admin-panel/storefront/theme`} className={secondaryClass}>سایت کاستومایزر</Link>
+        <Link href={`/${locale}/admin-panel/catalog?mode=edit`} className={secondaryClass}>مدیریت محصولات</Link>
+      </div>
     </div>
     {notice && <p role="status" className="mb-4 rounded-xl border border-border bg-muted p-3 text-sm">{notice}</p>}
     {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
@@ -279,14 +330,60 @@ export default function AdminHomepagePage() {
         </form>
         {preview && <div className="mt-5 rounded-xl border border-dashed border-primary/40 p-4"><p className="text-xs text-muted-foreground">پیش‌نمایش تنظیمات، بدون انتشار در فروشگاه</p>{(draft.section_label || draft.eyebrow) && <p className="mt-3 text-xs text-muted-foreground">{draft.section_label || draft.eyebrow}</p>}<h3 className="mt-1 text-lg font-bold">{draft.title || "عنوان بخش"}</h3><p className="mt-2 text-sm text-muted-foreground">{draft.section_type === "categories" ? `${draft.categories.length} دسته‌بندی انتخاب شده` : draft.section_type === "products" ? `${draft.products.length} محصول انتخاب شده` : "جدیدترین محصولات فعال"} · نمایش {draft.item_limit} مورد</p></div>}
       </section>
-      <section className="rounded-2xl border border-border bg-card p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">کالکشن‌های ویترینی تعریف‌شده</h2><span className="text-xs text-muted-foreground">{sections.length.toLocaleString("fa-IR")} بخش</span></div>
+      <section className="space-y-5">
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <div className="mb-4"><h2 className="font-bold">ویترین‌های خودکار فروشگاه</h2><p className="mt-1 text-xs leading-6 text-muted-foreground">این دو ویترین با وضعیت محصولات به‌روز می‌شوند؛ تخفیف ویژه با ثبت تخفیف روی محصول ظاهر می‌شود و جدیدترین‌ها از محصولات تازه فعال‌شده پر می‌شود.</p></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <article className="rounded-xl border border-border p-3">
+              <h3 className="font-semibold">تخفیف‌های ویژه</h3>
+              <p className="mt-1 text-xs text-muted-foreground">{discountedProducts.length.toLocaleString("fa-IR")} محصول تخفیف‌دار در فهرست مدیریت</p>
+              {discountedProducts.length ? <div className="mt-2 flex flex-wrap gap-2 text-xs">{discountedProducts.map(product => <Link key={product.id} href={`/${locale}/admin-panel/catalog?product_id=${product.id}`} className="rounded-lg border border-border px-2 py-1 hover:border-primary hover:text-primary">{product.name}</Link>)}</div> : <p className="mt-2 text-xs leading-6 text-muted-foreground">با ثبت تخفیف برای یک محصول، این ویترین به‌صورت خودکار نمایش داده می‌شود.</p>}
+              <Link href={`/${locale}/admin-panel/catalog?mode=edit`} className="mt-3 inline-flex text-xs font-semibold text-primary">مدیریت قیمت و تخفیف محصولات ←</Link>
+            </article>
+            <article className="rounded-xl border border-border p-3">
+              <h3 className="font-semibold">جدیدترین محصولات</h3>
+              <p className="mt-1 text-xs text-muted-foreground">۷ محصول تازه‌تر</p>
+              {newestProducts.length ? <div className="mt-2 flex flex-wrap gap-2 text-xs">{newestProducts.map(product => <Link key={product.id} href={`/${locale}/admin-panel/catalog?product_id=${product.id}`} className="rounded-lg border border-border px-2 py-1 hover:border-primary hover:text-primary">{product.name}</Link>)}</div> : <p className="mt-2 text-xs leading-6 text-muted-foreground">محصول فعالی برای نمایش وجود ندارد.</p>}
+              <Link href={`/${locale}/admin-panel/catalog?mode=edit`} className="mt-3 inline-flex text-xs font-semibold text-primary">مدیریت محصولات ←</Link>
+            </article>
+          </div>
+        </section>
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="font-bold">ویترین‌های دسته‌بندی فعلی</h2><p className="mt-1 text-xs leading-6 text-muted-foreground">این فهرست همان ویترین‌های دسته‌ای است که در صفحه اصلی دیده می‌شوند. افزودن، حذف از ویترین و تغییر ترتیب، بدون حذف دسته یا محصولات انجام می‌شود.</p></div>
+            <span className="text-xs text-muted-foreground">{featuredCategories.length.toLocaleString("fa-IR")} ویترین فعال</span>
+          </div>
+          {featuredCategories.length === 0 ? <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">فعلاً ویترین دسته‌بندی فعالی وجود ندارد.</p> : <div className="space-y-3">
+            {featuredCategories.map((category, index) => {
+              const categoryProducts = products.filter(product => product.category === category.id);
+              return <article key={category.id} className="rounded-xl border border-border p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h3 className="font-semibold">{category.name}</h3><p className="mt-1 text-xs text-muted-foreground">{categoryProducts.length.toLocaleString("fa-IR")} محصول فعال · جایگاه {index + 1}</p></div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={saving || index === 0} onClick={() => void moveHomepageCategory(category, -1)} className={secondaryClass}>↑</button>
+                    <button type="button" disabled={saving || index === featuredCategories.length - 1} onClick={() => void moveHomepageCategory(category, 1)} className={secondaryClass}>↓</button>
+                    <button type="button" disabled={saving} onClick={() => void toggleHomepageCategory(category)} className={secondaryClass}>حذف از ویترین</button>
+                  </div>
+                </div>
+                {categoryProducts.length ? <div className="mt-3 flex flex-wrap gap-2 text-xs"><span className="w-full text-muted-foreground">برای ویرایش هر محصول انتخابش کنید:</span>{categoryProducts.slice(0, 10).map(product => <Link key={product.id} href={`/${locale}/admin-panel/catalog?product_id=${product.id}`} className="rounded-lg border border-border px-2 py-1 hover:border-primary hover:text-primary">{product.name}</Link>)}{categoryProducts.length > 10 && <span className="self-center text-muted-foreground">و { (categoryProducts.length - 10).toLocaleString("fa-IR") } محصول دیگر</span>}</div> : <p className="mt-3 text-xs leading-6 text-muted-foreground">هنوز محصول فعالی در این دسته وجود ندارد.</p>}
+              </article>;
+            })}
+          </div>}
+          {availableHomepageCategories.length > 0 && <div className="mt-4 border-t border-border pt-4">
+            <h3 className="text-sm font-semibold">افزودن دسته به ویترین صفحه اصلی</h3>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {availableHomepageCategories.map(category => <button key={category.id} type="button" disabled={saving} onClick={() => void toggleHomepageCategory(category)} className={secondaryClass}>＋ {category.name}</button>)}
+            </div>
+          </div>}
+        </section>
+        <section className="rounded-2xl border border-border bg-card p-5">
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">ویترین‌های اختصاصی</h2><span className="text-xs text-muted-foreground">{sections.length.toLocaleString("fa-IR")} بخش</span></div>
         {loading ? <p className="py-10 text-center text-sm text-muted-foreground">در حال دریافت اطلاعات…</p> : sections.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">هنوز بخشی ساخته نشده است.</p> : <div className="space-y-3">{sections.map((s,index) => <article key={s.id} className="rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{s.title}</h3><span className={s.status === "published" ? "rounded-full bg-primary/10 px-2 py-1 text-xs" : "rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground"}>{s.status === "published" ? "منتشرشده" : "پیش‌نویس"}</span></div><p className="mt-2 text-xs text-muted-foreground">{s.section_label || (s.section_type === "categories" ? "دسته‌بندی‌ها" : s.section_type === "products" ? "محصولات منتخب" : "جدیدترین محصولات")} · {s.item_limit} مورد · ترتیب {s.position + 1} پس از بخش‌های اصلی</p></div>
             <div className="flex flex-wrap gap-2"><button type="button" disabled={saving || index===0} onClick={() => void move(s,-1)} className={secondaryClass}>↑</button><button type="button" disabled={saving || index===sections.length-1} onClick={() => void move(s,1)} className={secondaryClass}>↓</button><button type="button" disabled={saving} onClick={() => editSection(s)} className={secondaryClass}>ویرایش</button><button type="button" disabled={saving} onClick={() => void openHistory(s)} className={secondaryClass}>{historyFor === s.id ? "بستن تاریخچه" : "تاریخچه نسخه‌ها"}</button><button type="button" disabled={saving} onClick={() => void publish(s)} className={primaryClass}>{s.status === "published" ? "تبدیل به پیش‌نویس" : "انتشار"}</button><button type="button" disabled={saving} onClick={() => void removeSection(s)} className={secondaryClass}>حذف بخش</button></div>
           </div>
           {s.section_type === "categories" && s.categories.length > 0 && <p className="mt-3 text-xs leading-6 text-muted-foreground">دسته‌بندی‌ها: {s.categories.map(id => categories.find(item => item.id === id)?.name ?? `#${id}`).join("، ")}</p>}
-          {s.section_type !== "categories" && s.products.length > 0 && <p className="mt-3 text-xs leading-6 text-muted-foreground">محصولات این ویترین: {s.products.map(id => products.find(item => item.id === id)?.name ?? `#${id}`).join("، ")}</p>}
+          {s.section_type !== "categories" && s.products.length > 0 && <div className="mt-3 flex flex-wrap gap-2 text-xs"><span className="w-full text-muted-foreground">محصولات انتخاب‌شده:</span>{s.products.map(id => { const product = products.find(item => item.id === id); return product ? <Link key={id} href={`/${locale}/admin-panel/catalog?product_id=${id}`} className="rounded-lg border border-border px-2 py-1 hover:border-primary hover:text-primary">{product.name}</Link> : <span key={id}>#{id}</span>; })}</div>}
           {historyFor === s.id && <div className="mt-4 border-t border-border pt-4">
             <h4 className="text-sm font-semibold">تاریخچه نسخه‌های «{s.title}»</h4>
             {historyLoading ? <p className="mt-3 text-xs text-muted-foreground">در حال دریافت تاریخچه…</p> : revisions.length === 0 ? <p className="mt-3 text-xs text-muted-foreground">نسخه‌ای ثبت نشده است.</p> : <div className="mt-3 space-y-2">
@@ -301,6 +398,7 @@ export default function AdminHomepagePage() {
           </div>}
         </article>)}</div>}
         <p className="mt-5 text-xs leading-6 text-muted-foreground">برای پنهان‌کردن موقت، وضعیت را به پیش‌نویس تغییر دهید. حذف بخش، نسخه‌های تاریخچه همان بخش را نیز پاک می‌کند. بخش‌های منتشرشده به ترتیب بالا در صفحه اصلی نمایش داده می‌شوند.</p>
+        </section>
       </section>
     </div>
   </main>;
