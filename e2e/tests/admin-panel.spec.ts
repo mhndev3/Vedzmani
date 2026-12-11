@@ -47,7 +47,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByRole("link", { name: /مدیریت ویترین‌ها/ }).first()).toHaveAttribute("href", "/fa/admin-panel/homepage");
     await page.goto("/fa/admin-panel/storefront/theme");
     await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "پیش‌نمایش زنده موبایل" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "پیش‌نمایش زنده" })).toBeVisible();
     await page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }).click();
     const publicThemeBefore = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
     expect(publicThemeBefore.ok()).toBeTruthy();

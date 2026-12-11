@@ -80,6 +80,7 @@ export default function StorefrontThemePage() {
   const [notice, setNotice] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [previewExpanded, setPreviewExpanded] = useState(true);
+  const [previewMode, setPreviewMode] = useState<"windows" | "iphone">("iphone");
   const [revisions, setRevisions] = useState<ThemeRevision[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
@@ -302,14 +303,21 @@ export default function StorefrontThemePage() {
       <section className="order-1 space-y-4 lg:order-2">
         <div className="rounded-2xl border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className="font-bold">پیش‌نمایش زنده موبایل</h2><p className="mt-1 text-xs text-muted-foreground">صفحه واقعی فروشگاه با تنظیمات پیش‌نویس نمایش داده می‌شود.</p></div>
-            <div className="flex flex-wrap gap-2"><button type="button" className={button} onClick={() => setPreviewExpanded(value => !value)}>{previewExpanded ? "پنهان کردن" : "نمایش پیش‌نمایش"}</button><button type="button" className={button} onClick={sendPreview}>به‌روزرسانی</button></div>
+            <div><h2 className="font-bold">پیش‌نمایش زنده</h2><p className="mt-1 text-xs text-muted-foreground">صفحه واقعی فروشگاه با تنظیمات پیش‌نویس نمایش داده می‌شود.</p></div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" aria-pressed={previewMode === "windows"} className={`${button} ${previewMode === "windows" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => setPreviewMode("windows")}>حالت ویندوز</button>
+              <button type="button" aria-pressed={previewMode === "iphone"} className={`${button} ${previewMode === "iphone" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => setPreviewMode("iphone")}>حالت آیفون</button>
+              <button type="button" className={button} onClick={() => setPreviewExpanded(value => !value)}>{previewExpanded ? "پنهان کردن" : "نمایش پیش‌نمایش"}</button>
+              <button type="button" className={button} onClick={sendPreview}>به‌روزرسانی</button>
+            </div>
           </div>
-          {previewExpanded && <div className="mt-4 overflow-hidden rounded-[2rem] border-[6px] border-neutral-800 bg-background p-1">
-            <iframe ref={previewFrame} title="پیش‌نمایش زنده موبایل فروشگاه"
+          {previewExpanded && <div className={`mt-4 ${previewMode === "windows" ? "overflow-x-auto rounded-xl border border-border bg-muted p-2" : "overflow-hidden rounded-[2rem] border-[6px] border-neutral-800 bg-background p-1"}`}>
+            <iframe ref={previewFrame} title="پیش‌نمایش زنده فروشگاه"
               src={`/${locale}${selectedPage === "/" || selectedPage === "/*" ? "" : selectedPage === "/categories/*" ? "/categories/jeans" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
               onLoad={sendPreview} referrerPolicy="same-origin"
-              className="mx-auto block h-[620px] w-full max-w-[430px] rounded-[1.4rem] border border-border bg-background" />
+              className={previewMode === "windows"
+                ? "block h-[760px] w-[1280px] max-w-none border border-border bg-background"
+                : "mx-auto block h-[844px] w-[390px] max-w-full rounded-[1.4rem] border border-border bg-background"} />
           </div>}
         </div>
         <div className="rounded-2xl border border-border bg-card p-5"><h2 className="font-bold">قالب منتشرشده فعلی</h2><div className="mt-3 flex flex-wrap gap-2">{[published.primary,published.primary_foreground,published.accent,published.accent_foreground].map((color,index)=><span key={index} title={color} className="size-9 rounded-lg border border-border" style={{backgroundColor:color}} />)}</div><p className="mt-2 text-xs text-muted-foreground">رنگ اصلی منتشرشده: <span dir="ltr">{published.primary}</span></p></div>
