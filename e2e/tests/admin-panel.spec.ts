@@ -207,7 +207,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const discountedResponse = await page.request.get("/api/catalog/products/?sale_only=true&page_size=60");
     expect(discountedResponse.ok()).toBeTruthy();
     const discountedPayload = await discountedResponse.json() as {
-      results: { name: string; slug: string }[];
+      results: { id: number; name: string; slug: string }[];
     };
     const newlyDiscounted = discountedPayload.results.find((item) => item.name === editedName);
     expect(newlyDiscounted?.slug, "The edited product must be returned by the sale-only catalog endpoint").toBeTruthy();
@@ -216,6 +216,18 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const discountShelf = page.locator("section[aria-labelledby='home-discounted-products']");
     await expect(discountShelf).toBeVisible();
     await expect(discountShelf.locator(`a[href*="/products/${newlyDiscounted!.slug}"]`).first()).toBeVisible();
+
+    // Remove this temporary fixture from the public catalog so it cannot change
+    // product counts or newest-shelf expectations in the other E2E specs.
+    await page.goto(`/fa/admin-panel/catalog?product_id=${newlyDiscounted!.id}`);
+    const unpublish = page.getByRole("button", { name: "خارج کردن از فروشگاه" });
+    await expect(unpublish).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await unpublish.click();
+    await expect(page.getByRole("status")).toContainText("محصول از فروشگاه خارج شد");
+    const afterUnpublish = await page.request.get("/api/catalog/products/?sale_only=true&page_size=60");
+    const afterUnpublishBody = await afterUnpublish.json() as { results: { slug: string }[] };
+    expect(afterUnpublishBody.results.some((item) => item.slug === newlyDiscounted!.slug)).toBe(false);
   });
 
   test("مدیر متن و برچسب یک بخش صفحه اصلی را ویرایش و منتشر می‌کند", async ({ page, baseURL }) => {
