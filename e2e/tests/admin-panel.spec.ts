@@ -277,7 +277,14 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(secondCard).toContainText("ترتیب 1 پس از بخش‌های اصلی");
     await expect(updatedSectionCard).toContainText("ترتیب 2 پس از بخش‌های اصلی");
     page.once("dialog", (dialog) => dialog.accept());
+    const deleteSectionResponsePromise = page.waitForResponse((response) =>
+      response.url().includes("/api/admin/homepage/sections/") &&
+      response.request().method() === "DELETE",
+    );
     await secondCard.getByRole("button", { name: "حذف بخش" }).click();
+    const deleteSectionResponse = await deleteSectionResponsePromise;
+    expect(deleteSectionResponse.status(), "Homepage showcase deletion must be authorized and persisted").toBe(204);
+    await expect(page.getByRole("status")).toContainText("بخش صفحه اصلی حذف شد.");
     await expect(page.getByRole("heading", { name: secondTitle })).toHaveCount(0);
 
     await page.goto("/fa");
