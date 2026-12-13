@@ -180,7 +180,16 @@ export default function StorefrontThemePage() {
     return () => observer.disconnect();
   }, [previewMode, previewExpanded]);
 
-  useEffect(() => { sendPreview(); }, [sendPreview, selectedPage]);
+  useEffect(() => {
+    sendPreview();
+    let attempts = 0;
+    const retry = window.setInterval(() => {
+      sendPreview();
+      attempts += 1;
+      if (attempts >= 12) window.clearInterval(retry);
+    }, 250);
+    return () => window.clearInterval(retry);
+  }, [sendPreview, selectedPage]);
 
   useEffect(() => {
     const receiveReady = (event: MessageEvent) => {
@@ -333,8 +342,8 @@ export default function StorefrontThemePage() {
             </div>
           </div>
           {previewExpanded && <div ref={previewViewport} className={`mt-4 w-full ${previewMode === "windows" ? "overflow-hidden rounded-xl border border-border bg-muted p-2" : "overflow-hidden rounded-[2rem] border-[6px] border-neutral-800 bg-background p-1"}`}>
-            <div className={previewMode === "windows" ? "mx-auto" : ""} style={previewMode === "windows" ? { width: `${1280 * previewScale}px`, height: `${760 * previewScale}px` } : undefined}>
-              <iframe ref={previewFrame} title="پیش‌نمایش زنده فروشگاه"
+            <div dir="ltr" className={previewMode === "windows" ? "mx-auto" : ""} style={previewMode === "windows" ? { width: `${1280 * previewScale}px`, height: `${760 * previewScale}px` } : undefined}>
+              <iframe key={previewMode} ref={previewFrame} title="پیش‌نمایش زنده فروشگاه" loading="eager"
                 src={`/${locale}${selectedPage === "/" || selectedPage === "/*" ? "" : selectedPage === "/categories/*" ? "/categories/jeans" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
                 onLoad={sendPreview} referrerPolicy="same-origin"
                 className={previewMode === "windows"
