@@ -206,7 +206,6 @@ export default function StorefrontThemePage() {
         || event.data?.type !== "vedzmani-theme-preview-ready"
       ) return;
       setPreviewReady(true);
-      sendPreviewRef.current();
     };
     window.addEventListener("message", receiveReady);
     return () => window.removeEventListener("message", receiveReady);
