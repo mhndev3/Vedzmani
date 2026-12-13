@@ -150,6 +150,7 @@ export default function StorefrontThemePage() {
       setError("مسیر صفحه باید با / شروع شود و معتبر باشد.");
       return;
     }
+    setPreviewReady(false);
     setSelectedPage(path);
     setCustomPagePath("");
     setError("");
@@ -188,7 +189,6 @@ export default function StorefrontThemePage() {
   }, [previewMode, previewExpanded]);
 
   useEffect(() => {
-    setPreviewReady(false);
     sendPreviewRef.current();
     previewRetryRef.current = window.setInterval(() => {
       sendPreviewRef.current();
@@ -349,10 +349,10 @@ export default function StorefrontThemePage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="font-bold">پیش‌نمایش زنده</h2><p className="mt-1 text-xs text-muted-foreground">صفحه واقعی فروشگاه با تنظیمات پیش‌نویس نمایش داده می‌شود.</p></div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" aria-pressed={previewMode === "windows"} className={`${button} ${previewMode === "windows" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => setPreviewMode("windows")}>حالت ویندوز</button>
-              <button type="button" aria-pressed={previewMode === "mobile"} className={`${button} ${previewMode === "mobile" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => setPreviewMode("mobile")}>حالت موبایل</button>
+              <button type="button" aria-pressed={previewMode === "windows"} className={`${button} ${previewMode === "windows" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => { setPreviewReady(false); setPreviewMode("windows"); }}>حالت ویندوز</button>
+              <button type="button" aria-pressed={previewMode === "mobile"} className={`${button} ${previewMode === "mobile" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => { setPreviewReady(false); setPreviewMode("mobile"); }}>حالت موبایل</button>
               <button type="button" className={button} onClick={() => setPreviewExpanded(value => !value)}>{previewExpanded ? "پنهان کردن" : "نمایش پیش‌نمایش"}</button>
-              <button type="button" className={button} onClick={sendPreview}>به‌روزرسانی</button>
+              <button type="button" className={button} onClick={() => { setPreviewReady(false); sendPreview(); }}>به‌روزرسانی</button>
             </div>
           </div>
           {previewExpanded && <div ref={previewViewport} className={`relative mt-4 w-full ${previewMode === "windows" ? "overflow-hidden rounded-xl border border-border bg-muted p-2" : "overflow-hidden rounded-[2rem] border-[6px] border-neutral-800 bg-background p-1"}`}>
