@@ -125,18 +125,33 @@ export default function AdminFinancePage() {
               </div>
             </div>
             {points.length === 0 ? <p className="py-12 text-center text-sm text-muted-foreground">در این بازه فروش تأییدشده‌ای ثبت نشده است.</p> : (
-              <div className="mt-6 flex h-64 items-end gap-2 overflow-x-auto border-b border-border pb-2">
-                {points.map((point) => {
-                  const value = Number(point.revenue);
-                  const height = Math.max(2, value / maxRevenue * 100);
-                  return (
-                    <div key={point.date} className="flex h-full min-w-8 flex-1 flex-col items-center justify-end gap-2" title={`${point.date}: ${money(point.revenue)} · ${point.orders} سفارش`}>
-                      <span className="text-[10px] text-muted-foreground">{value ? value.toLocaleString("fa-IR") : "۰"}</span>
-                      <div className="w-full rounded-t-md bg-primary/75" style={{ height: `${height}%` }} />
-                      <span className="max-w-16 truncate text-[10px] text-muted-foreground" dir="ltr">{point.date}</span>
-                    </div>
-                  );
-                })}
+              <div className="mt-6 w-full overflow-hidden rounded-xl border border-border/70 bg-gradient-to-b from-primary/[0.06] to-transparent p-3 sm:p-5">
+                <svg viewBox="0 0 1000 340" role="img" aria-label="نمودار روند فروش" className="block h-auto w-full overflow-visible">
+                  {Array.from({ length: 5 }, (_, index) => {
+                    const y = 34 + index * 65;
+                    return <g key={y}><line x1="58" x2="976" y1={y} y2={y} stroke="currentColor" opacity=".12" strokeDasharray="4 7" /><text x="46" y={y + 4} textAnchor="end" fontSize="12" fill="currentColor" opacity=".58">{Math.round(maxRevenue * (4 - index) / 4).toLocaleString("fa-IR")}</text></g>;
+                  })}
+                  {(() => {
+                    const coords = points.map((point, index) => ({
+                      x: points.length === 1 ? 517 : 68 + index * (900 / (points.length - 1)),
+                      y: 294 - (Math.max(0, Number(point.revenue)) / maxRevenue) * 245,
+                    }));
+                    const line = coords.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
+                    const area = coords.length ? `${line} L ${coords[coords.length - 1].x} 294 L ${coords[0].x} 294 Z` : "";
+                    const labelIndexes = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
+                    return <>
+                      <defs><linearGradient id="sales-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity=".28" /><stop offset="100%" stopColor="var(--primary)" stopOpacity=".015" /></linearGradient></defs>
+                      {area && <path d={area} fill="url(#sales-area-gradient)" />}
+                      {line && <path d={line} fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />}
+                      {coords.map((point, index) => <g key={points[index].date}><circle cx={point.x} cy={point.y} r="10" fill="var(--background)" stroke="var(--primary)" strokeWidth="4"><title>{points[index].date} · {money(points[index].revenue)} · {points[index].orders} سفارش</title></circle></g>)}
+                      {labelIndexes.map(index => <text key={points[index].date} x={coords[index].x} y="326" textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"} fontSize="12" fill="currentColor" opacity=".65">{points[index].date}</text>)}
+                    </>;
+                  })()}
+                </svg>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-2"><span className="size-2.5 rounded-full bg-primary" /> فروش تأییدشده</span>
+                  <span>مجموع نقاط: {points.length.toLocaleString("fa-IR")}</span>
+                </div>
               </div>
             )}
           </section>
