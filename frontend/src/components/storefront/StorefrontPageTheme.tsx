@@ -38,6 +38,7 @@ export function StorefrontPageTheme({ settings }: { settings: ThemeSettings }) {
       if (event.origin !== window.location.origin || event.source !== window.parent) return;
       if (event.data?.type === "vedzmani-theme-preview" && event.data.settings && typeof event.data.settings === "object") {
         setPreviewSettings(event.data.settings as ThemeSettings);
+        window.parent.postMessage({ type: "vedzmani-theme-preview-ready" }, window.location.origin);
       } else if (event.data?.type === "vedzmani-theme-preview-clear") {
         setPreviewSettings(null);
       }
