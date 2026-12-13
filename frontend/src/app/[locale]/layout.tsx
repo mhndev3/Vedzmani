@@ -119,6 +119,7 @@ export default async function RootLayout({
   }
 
   const themeStyle = {
+    ...Object.fromEntries((["light", "dark"] as const).flatMap(mode => Object.entries(theme.palette?.[mode] ?? {}).map(([key, value]) => ["--store-" + mode + "-" + key.replace(/_/g, "-"), value]))),
     "--store-primary": theme.primary,
     "--store-primary-foreground": theme.primary_foreground,
     "--store-accent": theme.accent,
