@@ -162,6 +162,7 @@ export default function StorefrontThemePage() {
     );
   }, [draft]);
   const sendPreviewRef = useRef(sendPreview);
+  const previewRetryRef = useRef<number | null>(null);
 
   useEffect(() => {
     sendPreviewRef.current = sendPreview;
@@ -189,13 +190,15 @@ export default function StorefrontThemePage() {
   useEffect(() => {
     setPreviewReady(false);
     sendPreviewRef.current();
-    let attempts = 0;
-    const retry = window.setInterval(() => {
+    previewRetryRef.current = window.setInterval(() => {
       sendPreviewRef.current();
-      attempts += 1;
-      if (attempts >= 60) window.clearInterval(retry);
     }, 250);
-    return () => window.clearInterval(retry);
+    return () => {
+      if (previewRetryRef.current !== null) {
+        window.clearInterval(previewRetryRef.current);
+        previewRetryRef.current = null;
+      }
+    };
   }, [selectedPage, previewMode]);
 
   useEffect(() => {
@@ -206,6 +209,10 @@ export default function StorefrontThemePage() {
         || event.data?.type !== "vedzmani-theme-preview-ready"
       ) return;
       setPreviewReady(true);
+      if (previewRetryRef.current !== null) {
+        window.clearInterval(previewRetryRef.current);
+        previewRetryRef.current = null;
+      }
     };
     window.addEventListener("message", receiveReady);
     return () => window.removeEventListener("message", receiveReady);
