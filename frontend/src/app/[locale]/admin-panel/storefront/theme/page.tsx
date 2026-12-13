@@ -292,7 +292,7 @@ export default function StorefrontThemePage() {
           <div className="mt-3 space-y-3">
           <p className="text-xs leading-6 text-muted-foreground">برای هر مسیر رنگ پس‌زمینه و تصویر جداگانه تعیین کنید. مسیرهای دارای * برای همه صفحه‌های همان نوع اعمال می‌شوند.</p>
           <label className="block text-sm">انتخاب صفحه
-            <select value={selectedPage} onChange={e => setSelectedPage(e.target.value)} className={field}>
+            <select value={selectedPage} onChange={e => { setPreviewReady(false); setSelectedPage(e.target.value); }} className={field}>
               {pageOptions.map(page => <option key={page.path} value={page.path}>{page.label} ({page.path})</option>)}
               {Object.keys(draft.pages).filter(path => !pageOptions.some(page => page.path === path)).map(path => <option key={path} value={path}>{path}</option>)}
             </select>
