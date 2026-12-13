@@ -61,6 +61,9 @@ html[lang="fa"] {
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
+  --color-success: var(--store-success);
+  --color-warning: var(--store-warning);
+  --color-danger: var(--store-danger);
   --radius-lg: var(--radius);
 }
 
@@ -154,3 +157,8 @@ html[data-motion="none"] *::after {
 }
 
 .auth-step { animation-duration: var(--store-motion-duration, 280ms); }
+
+/* Storefront-only surfaces with independent light/dark palette controls. */
+body > header > div > div { background-color: var(--store-header-background) !important; }
+body > footer { background-color: var(--store-footer-background) !important; color: var(--store-footer-foreground) !important; }
+body > footer a, body > footer p, body > footer h2, body > footer li { color: inherit; }

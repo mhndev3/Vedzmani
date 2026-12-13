@@ -8,6 +8,7 @@ import { apiRequest, BrowserApiError } from "@/lib/browser-api";
 
 type PageThemeSettings = { background_color?: string; background_image?: string };
 type ThemeSettings = {
+  palette: Record<"light" | "dark", Record<string, string>>;
   pages: Record<string, PageThemeSettings>;
   mode: "light" | "dark";
   primary: string;
@@ -28,6 +29,7 @@ type ThemeResponse = {
 };
 const defaults: ThemeSettings = {
   mode: "light",
+  palette: {"light":{"background":"#ffffff","foreground":"#171717","muted":"#f5f5f5","card":"#ffffff","muted_foreground":"#525252","border":"#e5e5e5","primary":"#6a2931","primary_foreground":"#f3ece2","accent":"#e7d8c3","accent_foreground":"#531b24","sale_price":"#6a2931","original_price":"#737373","discount":"#b42318","success":"#16803c","warning":"#a16207","danger":"#b42318","header_background":"#ffffff","footer_background":"#171717","footer_foreground":"#f5f5f5"},"dark":{"background":"#101010","foreground":"#f5f5f5","muted":"#1d1d1d","card":"#181818","muted_foreground":"#b5b5b5","border":"#333333","primary":"#b86a73","primary_foreground":"#1a1011","accent":"#3a2d2e","accent_foreground":"#f3e7e8","sale_price":"#e6a0a6","original_price":"#a3a3a3","discount":"#ff8a80","success":"#72c58b","warning":"#f0c36d","danger":"#ff8a80","header_background":"#151515","footer_background":"#090909","footer_foreground":"#eeeeee"}},
   primary: "#6a2931",
   primary_foreground: "#f3ece2",
   accent: "#e7d8c3",
@@ -91,8 +93,8 @@ export default function StorefrontThemePage() {
     setLoading(true);
     try {
       const data = await apiRequest<ThemeResponse>("GET", "/api/admin/storefront/theme/");
-      setDraft({ ...data.draft_settings, mode: "light", pages: data.draft_settings.pages ?? {} });
-      setPublished({ ...data.published_settings, mode: "light", pages: data.published_settings.pages ?? {} });
+      setDraft({ ...data.draft_settings, palette: { light: { ...defaults.palette.light, ...data.draft_settings.palette?.light }, dark: { ...defaults.palette.dark, ...data.draft_settings.palette?.dark } }, pages: data.draft_settings.pages ?? {} });
+      setPublished({ ...data.published_settings, palette: { light: { ...defaults.palette.light, ...data.published_settings.palette?.light }, dark: { ...defaults.palette.dark, ...data.published_settings.palette?.dark } }, pages: data.published_settings.pages ?? {} });
       setError("");
     } catch (e) { setError(errorMessage(e)); }
     finally { setLoading(false); }
@@ -102,8 +104,8 @@ export default function StorefrontThemePage() {
     let active = true;
     void apiRequest<ThemeResponse>("GET", "/api/admin/storefront/theme/").then(data => {
       if (!active) return;
-      setDraft({ ...data.draft_settings, mode: "light", pages: data.draft_settings.pages ?? {} });
-      setPublished({ ...data.published_settings, mode: "light", pages: data.published_settings.pages ?? {} });
+      setDraft({ ...data.draft_settings, palette: { light: { ...defaults.palette.light, ...data.draft_settings.palette?.light }, dark: { ...defaults.palette.dark, ...data.draft_settings.palette?.dark } }, pages: data.draft_settings.pages ?? {} });
+      setPublished({ ...data.published_settings, palette: { light: { ...defaults.palette.light, ...data.published_settings.palette?.light }, dark: { ...defaults.palette.dark, ...data.published_settings.palette?.dark } }, pages: data.published_settings.pages ?? {} });
     }).catch(e => { if (active) setError(errorMessage(e)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -133,6 +135,10 @@ export default function StorefrontThemePage() {
 
   function update<K extends keyof ThemeSettings>(key: K, value: ThemeSettings[K]) {
     setDraft(current => ({ ...current, [key]: value }));
+  }
+
+  function updatePalette(key: string, value: string) {
+    setDraft(current => ({ ...current, palette: { ...current.palette, [current.mode]: { ...current.palette[current.mode], [key]: value } } }));
   }
 
   function updatePage(key: keyof PageThemeSettings, value: string) {
@@ -256,8 +262,8 @@ export default function StorefrontThemePage() {
       const result = await apiRequest<{ draft_settings: ThemeSettings; published_settings: ThemeSettings }>(
         "POST", "/api/admin/storefront/theme/revisions/", { revision_id: revision.id },
       );
-      setDraft({ ...result.draft_settings, mode: "light", pages: result.draft_settings.pages ?? {} });
-      setPublished({ ...result.published_settings, mode: "light", pages: result.published_settings.pages ?? {} });
+      setDraft({ ...result.draft_settings, palette: { light: { ...defaults.palette.light, ...result.draft_settings.palette?.light }, dark: { ...defaults.palette.dark, ...result.draft_settings.palette?.dark } }, pages: result.draft_settings.pages ?? {} });
+      setPublished({ ...result.published_settings, palette: { light: { ...defaults.palette.light, ...result.published_settings.palette?.light }, dark: { ...defaults.palette.dark, ...result.published_settings.palette?.dark } }, pages: result.published_settings.pages ?? {} });
       setNotice("نسخه به پیش‌نویس بازگردانی شد. برای اعمال روی فروشگاه باید جداگانه منتشرش کنید.");
       const rows = await apiRequest<ThemeRevision[]>("GET", "/api/admin/storefront/theme/revisions/");
       setRevisions(rows);
@@ -275,16 +281,9 @@ export default function StorefrontThemePage() {
     {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
     {loading ? <p className="py-16 text-center text-sm text-muted-foreground">در حال دریافت تنظیمات قالب…</p> : <div className="grid gap-6 lg:grid-cols-2">
       <section className="order-2 space-y-5 rounded-2xl border border-border bg-card p-5 lg:order-1">
-        <details open className="rounded-xl border border-border p-4"><summary className="cursor-pointer font-semibold">رنگ‌بندی و قالب‌های آماده</summary><div className="mt-3 space-y-4"><p className="text-xs text-muted-foreground">پالت رنگ فقط رنگ اجزا و جزئیات را تغییر می‌دهد؛ حالت روشن یا تیره مستقل از پالت انتخاب می‌شود.</p>
-          <div className="mt-3 flex flex-wrap gap-2">{presets.map(preset => <button key={preset.name} type="button" className={button} onClick={() => setDraft(current => ({ ...current, ...preset.settings }))}>{preset.name}</button>)}</div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {([
-            ["primary", "رنگ اصلی"],
-            ["primary_foreground", "متن روی رنگ اصلی"],
-            ["accent", "رنگ مکمل"],
-            ["accent_foreground", "متن روی رنگ مکمل"],
-          ] as const).map(([key, label]) => <label key={key} className="block text-sm">{label}<div className="mt-1 flex items-center gap-2"><input aria-label={label} type="color" value={draft[key]} onChange={e => update(key, e.target.value)} className="h-11 w-14 cursor-pointer rounded-lg border border-border bg-background p-1" /><input dir="ltr" value={draft[key]} onChange={e => update(key, e.target.value)} className={field} maxLength={7} /></div></label>)}
-        </div>
+        <details open className="rounded-xl border border-border p-4"><summary className="cursor-pointer font-semibold">سیستم رنگ و طراحی روشن / تاریک</summary><div className="mt-3 space-y-4"><div className="flex flex-wrap gap-2"><button type="button" aria-pressed={draft.mode === "light"} className={`${button} ${draft.mode === "light" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => update("mode", "light")}>طراحی حالت روشن</button><button type="button" aria-pressed={draft.mode === "dark"} className={`${button} ${draft.mode === "dark" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => update("mode", "dark")}>طراحی حالت شب</button></div><p className="text-xs text-muted-foreground">برای هر حالت، رنگ‌های رابط فروشگاه را جداگانه تنظیم کنید. تغییرات در پیش‌نمایش زنده دیده می‌شوند و تا زمان انتشار عمومی نیستند.</p>
+          <div className="mt-3 flex flex-wrap gap-2">{presets.map(preset => <button key={preset.name} type="button" className={button} onClick={() => setDraft(current => ({ ...current, ...preset.settings, palette: { light: { ...current.palette.light, ...preset.settings }, dark: { ...current.palette.dark, ...preset.settings } } }))}>{preset.name}</button>)}</div>
+        <div className="grid gap-4 sm:grid-cols-2">{[["background","پس‌زمینه اصلی"],["foreground","متن اصلی"],["muted","پس‌زمینه خنثی"],["card","پس‌زمینه کارت"],["muted_foreground","متن فرعی"],["border","حاشیه و جداکننده"],["primary","رنگ اصلی برند و دکمه"],["primary_foreground","متن روی دکمه اصلی"],["accent","رنگ مکمل"],["accent_foreground","متن روی رنگ مکمل"],["sale_price","قیمت فروش"],["original_price","قیمت قبلی"],["discount","تخفیف و درصد تخفیف"],["success","وضعیت موفق و موجود"],["warning","هشدار موجودی"],["danger","خطا و وضعیت ناموفق"],["header_background","پس‌زمینه هدر"],["footer_background","پس‌زمینه فوتر"],["footer_foreground","متن فوتر"]].map(([key, label]) => <label key={key} className="block text-sm">{label}<div className="mt-1 flex items-center gap-2"><input aria-label={label} type="color" value={draft.palette[draft.mode][key] ?? "#ffffff"} onChange={e => updatePalette(key, e.target.value)} className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-border bg-background p-1" /><input dir="ltr" value={draft.palette[draft.mode][key] ?? "#ffffff"} onChange={e => updatePalette(key, e.target.value)} className={field} maxLength={7} /></div></label>)}</div>
         </div>
         </details>
         <details className="rounded-xl border border-border p-4">
