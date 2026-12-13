@@ -161,6 +161,11 @@ export default function StorefrontThemePage() {
       window.location.origin,
     );
   }, [draft]);
+  const sendPreviewRef = useRef(sendPreview);
+
+  useEffect(() => {
+    sendPreviewRef.current = sendPreview;
+  }, [sendPreview]);
 
   useEffect(() => {
     if (previewMode !== "windows" || !previewExpanded) {
@@ -183,15 +188,15 @@ export default function StorefrontThemePage() {
 
   useEffect(() => {
     setPreviewReady(false);
-    sendPreview();
+    sendPreviewRef.current();
     let attempts = 0;
     const retry = window.setInterval(() => {
-      sendPreview();
+      sendPreviewRef.current();
       attempts += 1;
       if (attempts >= 60) window.clearInterval(retry);
     }, 250);
     return () => window.clearInterval(retry);
-  }, [sendPreview, selectedPage, previewMode]);
+  }, [selectedPage, previewMode]);
 
   useEffect(() => {
     const receiveReady = (event: MessageEvent) => {
@@ -201,11 +206,11 @@ export default function StorefrontThemePage() {
         || event.data?.type !== "vedzmani-theme-preview-ready"
       ) return;
       setPreviewReady(true);
-      sendPreview();
+      sendPreviewRef.current();
     };
     window.addEventListener("message", receiveReady);
     return () => window.removeEventListener("message", receiveReady);
-  }, [sendPreview]);
+  }, []);
 
   async function saveDraft() {
     setSaving(true); setError(""); setNotice("");
@@ -348,7 +353,7 @@ export default function StorefrontThemePage() {
             <div dir="ltr" className={previewMode === "windows" ? "mx-auto" : ""} style={previewMode === "windows" ? { width: `${1280 * previewScale}px`, height: `${760 * previewScale}px` } : undefined}>
               <iframe key={previewMode} ref={previewFrame} title="پیش‌نمایش زنده فروشگاه" loading="eager"
                 src={`/${locale}${selectedPage === "/" || selectedPage === "/*" ? "" : selectedPage === "/categories/*" ? "/categories/jeans" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
-                onLoad={() => { setPreviewReady(false); sendPreview(); }} referrerPolicy="same-origin"
+                onLoad={() => sendPreviewRef.current()} referrerPolicy="same-origin"
                 className={previewMode === "windows"
                   ? "block h-[760px] w-[1280px] max-w-none border border-border bg-background"
                   : "mx-auto block h-[844px] w-[390px] max-w-full rounded-[1.4rem] border border-border bg-background"}
