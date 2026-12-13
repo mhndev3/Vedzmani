@@ -75,6 +75,7 @@ export default function StorefrontThemePage() {
   const previewFrame = useRef<HTMLIFrameElement>(null);
   const previewViewport = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState(1);
+  const [previewReady, setPreviewReady] = useState(false);
   const [published, setPublished] = useState<ThemeSettings>(defaults);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -149,6 +150,7 @@ export default function StorefrontThemePage() {
       setError("مسیر صفحه باید با / شروع شود و معتبر باشد.");
       return;
     }
+    setPreviewReady(false);
     setSelectedPage(path);
     setCustomPagePath("");
     setError("");
@@ -160,6 +162,12 @@ export default function StorefrontThemePage() {
       window.location.origin,
     );
   }, [draft]);
+  const sendPreviewRef = useRef(sendPreview);
+  const previewRetryRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    sendPreviewRef.current = sendPreview;
+  }, [sendPreview]);
 
   useEffect(() => {
     if (previewMode !== "windows" || !previewExpanded) {
@@ -180,7 +188,18 @@ export default function StorefrontThemePage() {
     return () => observer.disconnect();
   }, [previewMode, previewExpanded]);
 
-  useEffect(() => { sendPreview(); }, [sendPreview, selectedPage]);
+  useEffect(() => {
+    sendPreviewRef.current();
+    previewRetryRef.current = window.setInterval(() => {
+      sendPreviewRef.current();
+    }, 250);
+    return () => {
+      if (previewRetryRef.current !== null) {
+        window.clearInterval(previewRetryRef.current);
+        previewRetryRef.current = null;
+      }
+    };
+  }, [selectedPage, previewMode]);
 
   useEffect(() => {
     const receiveReady = (event: MessageEvent) => {
@@ -189,11 +208,15 @@ export default function StorefrontThemePage() {
         || event.source !== previewFrame.current?.contentWindow
         || event.data?.type !== "vedzmani-theme-preview-ready"
       ) return;
-      sendPreview();
+      setPreviewReady(true);
+      if (previewRetryRef.current !== null) {
+        window.clearInterval(previewRetryRef.current);
+        previewRetryRef.current = null;
+      }
     };
     window.addEventListener("message", receiveReady);
     return () => window.removeEventListener("message", receiveReady);
-  }, [sendPreview]);
+  }, []);
 
   async function saveDraft() {
     setSaving(true); setError(""); setNotice("");
@@ -269,7 +292,7 @@ export default function StorefrontThemePage() {
           <div className="mt-3 space-y-3">
           <p className="text-xs leading-6 text-muted-foreground">برای هر مسیر رنگ پس‌زمینه و تصویر جداگانه تعیین کنید. مسیرهای دارای * برای همه صفحه‌های همان نوع اعمال می‌شوند.</p>
           <label className="block text-sm">انتخاب صفحه
-            <select value={selectedPage} onChange={e => setSelectedPage(e.target.value)} className={field}>
+            <select value={selectedPage} onChange={e => { setPreviewReady(false); setSelectedPage(e.target.value); }} className={field}>
               {pageOptions.map(page => <option key={page.path} value={page.path}>{page.label} ({page.path})</option>)}
               {Object.keys(draft.pages).filter(path => !pageOptions.some(page => page.path === path)).map(path => <option key={path} value={path}>{path}</option>)}
             </select>
@@ -326,21 +349,22 @@ export default function StorefrontThemePage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="font-bold">پیش‌نمایش زنده</h2><p className="mt-1 text-xs text-muted-foreground">صفحه واقعی فروشگاه با تنظیمات پیش‌نویس نمایش داده می‌شود.</p></div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" aria-pressed={previewMode === "windows"} className={`${button} ${previewMode === "windows" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => setPreviewMode("windows")}>حالت ویندوز</button>
-              <button type="button" aria-pressed={previewMode === "mobile"} className={`${button} ${previewMode === "mobile" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => setPreviewMode("mobile")}>حالت موبایل</button>
+              <button type="button" aria-pressed={previewMode === "windows"} className={`${button} ${previewMode === "windows" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => { setPreviewReady(false); setPreviewMode("windows"); }}>حالت ویندوز</button>
+              <button type="button" aria-pressed={previewMode === "mobile"} className={`${button} ${previewMode === "mobile" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => { setPreviewReady(false); setPreviewMode("mobile"); }}>حالت موبایل</button>
               <button type="button" className={button} onClick={() => setPreviewExpanded(value => !value)}>{previewExpanded ? "پنهان کردن" : "نمایش پیش‌نمایش"}</button>
-              <button type="button" className={button} onClick={sendPreview}>به‌روزرسانی</button>
+              <button type="button" className={button} onClick={() => { setPreviewReady(false); sendPreview(); }}>به‌روزرسانی</button>
             </div>
           </div>
-          {previewExpanded && <div ref={previewViewport} className={`mt-4 w-full ${previewMode === "windows" ? "overflow-hidden rounded-xl border border-border bg-muted p-2" : "overflow-hidden rounded-[2rem] border-[6px] border-neutral-800 bg-background p-1"}`}>
-            <div className={previewMode === "windows" ? "mx-auto" : ""} style={previewMode === "windows" ? { width: `${1280 * previewScale}px`, height: `${760 * previewScale}px` } : undefined}>
-              <iframe ref={previewFrame} title="پیش‌نمایش زنده فروشگاه"
+          {previewExpanded && <div ref={previewViewport} className={`relative mt-4 w-full ${previewMode === "windows" ? "overflow-hidden rounded-xl border border-border bg-muted p-2" : "overflow-hidden rounded-[2rem] border-[6px] border-neutral-800 bg-background p-1"}`}>
+            <div dir="ltr" className={previewMode === "windows" ? "mx-auto" : ""} style={previewMode === "windows" ? { width: `${1280 * previewScale}px`, height: `${760 * previewScale}px` } : undefined}>
+              <iframe key={previewMode} ref={previewFrame} title="پیش‌نمایش زنده فروشگاه" loading="eager"
                 src={`/${locale}${selectedPage === "/" || selectedPage === "/*" ? "" : selectedPage === "/categories/*" ? "/categories/jeans" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
-                onLoad={sendPreview} referrerPolicy="same-origin"
+                onLoad={() => sendPreviewRef.current()} referrerPolicy="same-origin"
                 className={previewMode === "windows"
                   ? "block h-[760px] w-[1280px] max-w-none border border-border bg-background"
                   : "mx-auto block h-[844px] w-[390px] max-w-full rounded-[1.4rem] border border-border bg-background"}
                 style={previewMode === "windows" ? { transform: `scale(${previewScale})`, transformOrigin: "top left" } : undefined} />
+              {!previewReady && <div role="status" className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-lg bg-background/90 p-4 text-center text-sm text-muted-foreground">در حال بارگذاری پیش‌نمایش فروشگاه… اگر این پیام باقی ماند، صفحه را با دکمه «به‌روزرسانی» دوباره بارگذاری کنید.</div>}
             </div>
           </div>}
         </div>
