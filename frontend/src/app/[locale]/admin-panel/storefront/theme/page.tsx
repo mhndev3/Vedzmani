@@ -68,6 +68,7 @@ export default function StorefrontThemePage() {
   const params = useParams<{ locale: string }>();
   const locale = params.locale || "fa";
   const [draft, setDraft] = useState<ThemeSettings>(defaults);
+  const [paletteMode, setPaletteMode] = useState<"light" | "dark">("light");
   const [selectedPage, setSelectedPage] = useState("/");
   const [customPagePath, setCustomPagePath] = useState("");
   const [mediaOpen, setMediaOpen] = useState(false);
@@ -138,7 +139,7 @@ export default function StorefrontThemePage() {
   }
 
   function updatePalette(key: string, value: string) {
-    setDraft(current => ({ ...current, palette: { ...current.palette, [current.mode]: { ...current.palette[current.mode], [key]: value } } }));
+    setDraft(current => ({ ...current, palette: { ...current.palette, [paletteMode]: { ...current.palette[paletteMode], [key]: value } } }));
   }
 
   function updatePage(key: keyof PageThemeSettings, value: string) {
@@ -164,10 +165,10 @@ export default function StorefrontThemePage() {
 
   const sendPreview = useCallback(() => {
     previewFrame.current?.contentWindow?.postMessage(
-      { type: "vedzmani-theme-preview", settings: draft },
+      { type: "vedzmani-theme-preview", settings: { ...draft, mode: paletteMode } },
       window.location.origin,
     );
-  }, [draft]);
+  }, [draft, paletteMode]);
   const sendPreviewRef = useRef(sendPreview);
   const previewRetryRef = useRef<number | null>(null);
 
@@ -281,9 +282,9 @@ export default function StorefrontThemePage() {
     {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{error}</p>}
     {loading ? <p className="py-16 text-center text-sm text-muted-foreground">در حال دریافت تنظیمات قالب…</p> : <div className="grid gap-6 lg:grid-cols-2">
       <section className="order-2 space-y-5 rounded-2xl border border-border bg-card p-5 lg:order-1">
-        <details open className="rounded-xl border border-border p-4"><summary className="cursor-pointer font-semibold">سیستم رنگ و طراحی روشن / تاریک</summary><div className="mt-3 space-y-4"><div className="flex flex-wrap gap-2"><button type="button" aria-pressed={draft.mode === "light"} className={`${button} ${draft.mode === "light" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => update("mode", "light")}>طراحی حالت روشن</button><button type="button" aria-pressed={draft.mode === "dark"} className={`${button} ${draft.mode === "dark" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => update("mode", "dark")}>طراحی حالت شب</button></div><p className="text-xs text-muted-foreground">برای هر حالت، رنگ‌های رابط فروشگاه را جداگانه تنظیم کنید. تغییرات در پیش‌نمایش زنده دیده می‌شوند و تا زمان انتشار عمومی نیستند.</p>
-          <div className="mt-3 flex flex-wrap gap-2">{presets.map(preset => <button key={preset.name} type="button" className={button} onClick={() => setDraft(current => ({ ...current, ...preset.settings, palette: { ...current.palette, [current.mode]: { ...current.palette[current.mode], ...preset.settings } } }))}>{preset.name}</button>)}</div>
-        <div className="grid gap-4 sm:grid-cols-2">{[["background","پس‌زمینه اصلی"],["foreground","متن اصلی"],["muted","پس‌زمینه خنثی"],["card","پس‌زمینه کارت"],["muted_foreground","متن فرعی"],["border","حاشیه و جداکننده"],["primary","رنگ اصلی برند و دکمه"],["primary_foreground","متن روی دکمه اصلی"],["accent","رنگ مکمل"],["accent_foreground","متن روی رنگ مکمل"],["sale_price","قیمت فروش"],["original_price","قیمت قبلی"],["discount","تخفیف و درصد تخفیف"],["success","وضعیت موفق و موجود"],["warning","هشدار موجودی"],["danger","خطا و وضعیت ناموفق"],["header_background","پس‌زمینه هدر"],["footer_background","پس‌زمینه فوتر"],["footer_foreground","متن فوتر"]].map(([key, label]) => <label key={key} className="block text-sm">{label}<div className="mt-1 flex items-center gap-2"><input aria-label={label} type="color" value={draft.palette[draft.mode][key] ?? "#ffffff"} onChange={e => updatePalette(key, e.target.value)} className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-border bg-background p-1" /><input dir="ltr" value={draft.palette[draft.mode][key] ?? "#ffffff"} onChange={e => updatePalette(key, e.target.value)} className={field} maxLength={7} /></div></label>)}</div>
+        <details open className="rounded-xl border border-border p-4"><summary className="cursor-pointer font-semibold">سیستم رنگ و طراحی روشن / تاریک</summary><div className="mt-3 space-y-4"><div className="flex flex-wrap gap-2"><button type="button" aria-pressed={paletteMode === "light"} className={`${button} ${paletteMode === "light" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => setPaletteMode("light")}>طراحی حالت روشن</button><button type="button" aria-pressed={paletteMode === "dark"} className={`${button} ${paletteMode === "dark" ? "border-primary bg-primary text-primary-foreground" : ""}`} onClick={() => setPaletteMode("dark")}>طراحی حالت شب</button></div><p className="text-xs text-muted-foreground">پالت روشن و تاریک را مستقل ویرایش کنید. انتخاب این بخش فقط حالت پیش‌نمایش را عوض می‌کند و پیش‌فرض نمایش فروشگاه را تغییر نمی‌دهد.</p>
+          <div className="mt-3 flex flex-wrap gap-2">{presets.map(preset => <button key={preset.name} type="button" className={button} onClick={() => setDraft(current => ({ ...current, ...preset.settings, palette: { ...current.palette, [paletteMode]: { ...current.palette[paletteMode], ...preset.settings } } }))}>{preset.name}</button>)}</div>
+        <div className="grid gap-4 sm:grid-cols-2">{[["background","پس‌زمینه اصلی"],["foreground","متن اصلی"],["muted","پس‌زمینه خنثی"],["card","پس‌زمینه کارت"],["muted_foreground","متن فرعی"],["border","حاشیه و جداکننده"],["primary","رنگ اصلی برند و دکمه"],["primary_foreground","متن روی دکمه اصلی"],["accent","رنگ مکمل"],["accent_foreground","متن روی رنگ مکمل"],["sale_price","قیمت فروش"],["original_price","قیمت قبلی"],["discount","تخفیف و درصد تخفیف"],["success","وضعیت موفق و موجود"],["warning","هشدار موجودی"],["danger","خطا و وضعیت ناموفق"],["header_background","پس‌زمینه هدر"],["footer_background","پس‌زمینه فوتر"],["footer_foreground","متن فوتر"]].map(([key, label]) => <label key={key} className="block text-sm">{label}<div className="mt-1 flex items-center gap-2"><input aria-label={label} type="color" value={draft.palette[paletteMode][key] ?? "#ffffff"} onChange={e => updatePalette(key, e.target.value)} className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-border bg-background p-1" /><input dir="ltr" value={draft.palette[draft.mode][key] ?? "#ffffff"} onChange={e => updatePalette(key, e.target.value)} className={field} maxLength={7} /></div></label>)}</div>
         </div>
         </details>
         <details className="rounded-xl border border-border p-4">
