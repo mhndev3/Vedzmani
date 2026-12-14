@@ -219,6 +219,9 @@ export default function StorefrontThemePage() {
         || event.source !== previewFrame.current?.contentWindow
         || event.data?.type !== "vedzmani-theme-preview-ready"
       ) return;
+      // The iframe announces readiness only after its message listener is installed.
+      // Send the latest settings now; earlier interval messages may have arrived before hydration.
+      sendPreviewRef.current();
       setPreviewReady(true);
       if (previewRetryRef.current !== null) {
         window.clearInterval(previewRetryRef.current);
