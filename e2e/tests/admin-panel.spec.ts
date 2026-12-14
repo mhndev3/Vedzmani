@@ -56,6 +56,15 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
     await expect(mediaHeading).toBeVisible();
     await page.getByRole("button", { name: "بستن" }).click();
+    await page.getByRole("button", { name: "طراحی حالت شب" }).click();
+    await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#334455");
+    await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+    await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    const paletteDraftResponse = await page.request.get(new URL("/api/admin/storefront/theme/", baseURL!).toString());
+    const paletteDraft = await paletteDraftResponse.json();
+    expect(paletteDraft.draft_settings.mode).toBe(publishedBefore.settings.mode);
+    expect(paletteDraft.draft_settings.palette.dark.primary).toBe("#334455");
+    await page.getByRole("button", { name: "طراحی حالت روشن" }).click();
     await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#4c1d95");
     await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill("#fef3c7");
     await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
