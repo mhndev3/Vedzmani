@@ -82,9 +82,6 @@ html[lang="fa"] {
   --color-success: var(--store-success);
   --color-warning: var(--store-warning);
   --color-danger: var(--store-danger);
-  --color-success: var(--store-success);
-  --color-warning: var(--store-warning);
-  --color-danger: var(--store-danger);
   --radius-lg: var(--radius);
 }
 
