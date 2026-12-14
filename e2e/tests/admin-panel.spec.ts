@@ -58,6 +58,11 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByRole("button", { name: "بستن" }).click();
     await page.getByRole("button", { name: "طراحی حالت شب" }).click();
     await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#334455");
+    const preview = page.frameLocator('iframe[title="پیش‌نمایش زنده فروشگاه"]');
+    await expect.poll(() => preview.locator("html").evaluate((element) => ({
+      dark: element.classList.contains("dark"),
+      primary: getComputedStyle(element).getPropertyValue("--primary").trim().toLowerCase(),
+    }))).toEqual({ dark: true, primary: "#334455" });
     await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
     await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
     const paletteDraftResponse = await page.request.get(new URL("/api/admin/storefront/theme/", baseURL!).toString());
