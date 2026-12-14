@@ -47,23 +47,25 @@ test.describe("ویرایش پالت حالت شب", () => {
     const originalDarkPrimary = before.draft_settings.palette.dark.primary;
 
     await page.getByRole("button", { name: "طراحی حالت شب" }).click();
-    await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#334455");
-    const preview = page.frameLocator('iframe[title="پیش‌نمایش زنده فروشگاه"]');
-    await expect.poll(() => preview.locator("html").evaluate((element) => ({
-      dark: element.classList.contains("dark"),
-      primary: getComputedStyle(element).getPropertyValue("--primary").trim().toLowerCase(),
-    }))).toEqual({ dark: true, primary: "#334455" });
-
-    await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
-    await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
-    const savedResponse = await page.request.get(new URL("/api/admin/storefront/theme/", baseURL!).toString());
-    const saved = await savedResponse.json();
-    expect(saved.draft_settings.mode).toBe(before.draft_settings.mode);
-    expect(saved.draft_settings.palette.dark.primary).toBe("#334455");
-
-    await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill(originalDarkPrimary);
-    await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
-    await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    try {
+      await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#334455");
+      const preview = page.frameLocator('iframe[title="پیش‌نمایش زنده فروشگاه"]');
+      await expect.poll(() => preview.locator("html").evaluate((element) => ({
+        dark: element.classList.contains("dark"),
+        primary: getComputedStyle(element).getPropertyValue("--primary").trim().toLowerCase(),
+      }))).toEqual({ dark: true, primary: "#334455" });
+  
+      await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+      await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+      const savedResponse = await page.request.get(new URL("/api/admin/storefront/theme/", baseURL!).toString());
+      const saved = await savedResponse.json();
+      expect(saved.draft_settings.mode).toBe(before.draft_settings.mode);
+      expect(saved.draft_settings.palette.dark.primary).toBe("#334455");
+    } finally {
+      await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill(originalDarkPrimary);
+      await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+      await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    }
   });
 });
 
