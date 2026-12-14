@@ -225,10 +225,10 @@ test("theme toggle changes only the mode surfaces and resets to light on reload"
       primary: styles.getPropertyValue("--primary").trim().toLowerCase(),
     };
   })).toEqual({
-    background: "#090909",
-    card: "#101010",
-    muted: "#181818",
-    primary: "#6a2931",
+    background: "#101010",
+    card: "#181818",
+    muted: "#1d1d1d",
+    primary: "#b86a73",
   });
   await page.reload();
   await expect(html).not.toHaveClass(/dark/);
