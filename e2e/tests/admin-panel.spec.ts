@@ -56,19 +56,19 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
     await expect(mediaHeading).toBeVisible();
     await page.getByRole("button", { name: "بستن" }).click();
-    await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill("#4c1d95");
+    await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#4c1d95");
     await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill("#fef3c7");
     await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
     await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
     const stillPublished = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
-    expect((await stillPublished.json()).settings.primary).toBe(publishedBefore.settings.primary);
+    expect((await stillPublished.json()).settings.palette.light.primary).toBe(publishedBefore.settings.palette.light.primary);
     await page.getByRole("button", { name: "انتشار قالب" }).click();
     await expect(page.getByRole("status")).toContainText("قالب جدید منتشر شد");
     const publishedTheme = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
     const publishedSettings = (await publishedTheme.json()).settings;
-    expect(publishedSettings.primary).toBe("#4c1d95");
+    expect(publishedSettings.palette.light.primary).toBe("#4c1d95");
     expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
-    await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill(publishedBefore.settings.primary);
+    await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill(publishedBefore.settings.palette.light.primary);
     const originalPageSettings = publishedBefore.settings.pages?.["/"] ?? {};
     const backgroundSettings = page.locator("details").filter({
       has: page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }),
