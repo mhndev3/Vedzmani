@@ -4,7 +4,13 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 
-from apps.catalog.models import HomepageBanner, HomepageBannerRevision, StorefrontTheme, StorefrontThemeRevision
+from apps.catalog.models import (
+    HomepageBanner,
+    HomepageBannerRevision,
+    StorefrontTheme,
+    StorefrontThemeRevision,
+    default_storefront_theme_settings,
+)
 from tests.conftest import client_for
 
 pytestmark = pytest.mark.django_db
@@ -117,7 +123,8 @@ def test_storefront_theme_revisions_record_publish_and_rollback(make_staff):
     theme = StorefrontTheme.objects.get(pk=1)
     assert theme.draft_settings == original["snapshot"]["draft_settings"]
     # Rollback restores the draft only. Public appearance remains unchanged until an explicit publish.
-    assert theme.published_settings == {**draft, "pages": {}}
+    expected_published = {**default_storefront_theme_settings(), **draft, "pages": {}}
+    assert theme.published_settings == expected_published
     assert theme.revisions.first().action == StorefrontThemeRevision.ACTION_ROLLBACK
 
 
