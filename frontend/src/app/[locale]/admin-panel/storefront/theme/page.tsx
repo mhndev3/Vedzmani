@@ -177,6 +177,10 @@ export default function StorefrontThemePage() {
   }, [sendPreview]);
 
   useEffect(() => {
+    sendPreviewRef.current();
+  }, [draft, paletteMode]);
+
+  useEffect(() => {
     if (previewMode !== "windows" || !previewExpanded) {
       return;
     }
