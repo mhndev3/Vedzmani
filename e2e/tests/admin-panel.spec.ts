@@ -46,7 +46,9 @@ test.describe("ویرایش پالت حالت شب", () => {
     const before = await beforeResponse.json();
     const originalDarkPrimary = before.draft_settings.palette.dark.primary;
 
+    await expect(page.getByText("در حال بارگذاری پیش‌نمایش فروشگاه…")).toBeHidden();
     await page.getByRole("button", { name: "طراحی حالت شب" }).click();
+    await expect(page.getByRole("button", { name: "طراحی حالت شب" })).toHaveAttribute("aria-pressed", "true");
     try {
       await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#334455");
       const preview = page.frameLocator('iframe[title="پیش‌نمایش زنده فروشگاه"]');
