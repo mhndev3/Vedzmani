@@ -366,7 +366,7 @@ export default function StorefrontThemePage() {
             <div dir="ltr" className={previewMode === "windows" ? "mx-auto" : ""} style={previewMode === "windows" ? { width: `${1280 * previewScale}px`, height: `${760 * previewScale}px` } : undefined}>
               <iframe key={previewMode} ref={previewFrame} title="پیش‌نمایش زنده فروشگاه" loading="eager"
                 src={`/${locale}${selectedPage === "/" || selectedPage === "/*" ? "" : selectedPage === "/categories/*" ? "/categories/jeans" : selectedPage.endsWith("/*") ? selectedPage.slice(0, -2) : selectedPage}`}
-                onLoad={() => { setPreviewReady(true); sendPreviewRef.current(); }} referrerPolicy="same-origin"
+                onLoad={() => { sendPreviewRef.current(); }} referrerPolicy="same-origin"
                 className={previewMode === "windows"
                   ? "block h-[760px] w-[1280px] max-w-none border border-border bg-background"
                   : "mx-auto block h-[844px] w-[390px] max-w-full rounded-[1.4rem] border border-border bg-background"}
