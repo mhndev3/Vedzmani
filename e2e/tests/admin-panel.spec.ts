@@ -88,6 +88,11 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "پیش‌نمایش زنده" })).toBeVisible();
     await page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }).click();
+    await page.getByLabel("انتخاب صفحه").selectOption("/products");
+    await expect(page.locator('iframe[title="پیش‌نمایش زنده فروشگاه"]')).toHaveAttribute("src", "/fa/products");
+    await expect(page.getByText("در حال بارگذاری پیش‌نمایش فروشگاه…")).toBeHidden();
+    await page.getByLabel("انتخاب صفحه").selectOption("/");
+    await expect(page.getByText("در حال بارگذاری پیش‌نمایش فروشگاه…")).toBeHidden();
     const publicThemeBefore = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
     expect(publicThemeBefore.ok()).toBeTruthy();
     const publishedBefore = await publicThemeBefore.json();
