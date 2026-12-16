@@ -92,7 +92,7 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect(page.locator('iframe[title="پیش‌نمایش زنده فروشگاه"]')).toHaveAttribute("src", "/fa/products");
     const productsPreview = page.frameLocator('iframe[title="پیش‌نمایش زنده فروشگاه"]');
     await expect(productsPreview.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30000 });
-    await expect(productsPreview.locator("section[aria-labelledby='results-heading'] ul")).toBeVisible({ timeout: 30000 });
+    await expect(productsPreview.locator("section[aria-labelledby='results-heading'] ul.grid")).toBeVisible({ timeout: 30000 });
     await expect(page.getByText("در حال بارگذاری پیش‌نمایش فروشگاه…")).toBeHidden();
     await page.getByLabel("انتخاب صفحه").selectOption("/");
     await expect(page.getByText("در حال بارگذاری پیش‌نمایش فروشگاه…")).toBeHidden();
