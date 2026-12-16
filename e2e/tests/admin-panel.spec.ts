@@ -90,6 +90,9 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }).click();
     await page.getByLabel("انتخاب صفحه").selectOption("/products");
     await expect(page.locator('iframe[title="پیش‌نمایش زنده فروشگاه"]')).toHaveAttribute("src", "/fa/products");
+    const productsPreview = page.frameLocator('iframe[title="پیش‌نمایش زنده فروشگاه"]');
+    await expect(productsPreview.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30000 });
+    await expect(productsPreview.locator("section[aria-labelledby='results-heading'] ul")).toBeVisible({ timeout: 30000 });
     await expect(page.getByText("در حال بارگذاری پیش‌نمایش فروشگاه…")).toBeHidden();
     await page.getByLabel("انتخاب صفحه").selectOption("/");
     await expect(page.getByText("در حال بارگذاری پیش‌نمایش فروشگاه…")).toBeHidden();
@@ -112,6 +115,10 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const publishedSettings = (await publishedTheme.json()).settings;
     expect(publishedSettings.palette.light.primary).toBe("#4c1d95");
     expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
+    await page.goto("/fa");
+    await expect.poll(() => page.locator("html").evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--store-light-primary").trim().toLowerCase(),
+    )).toBe("#4c1d95");
     await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill(publishedBefore.settings.palette.light.primary);
     const originalPageSettings = publishedBefore.settings.pages?.["/"] ?? {};
     const backgroundSettings = page.locator("details").filter({
