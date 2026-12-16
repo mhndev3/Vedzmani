@@ -14,17 +14,26 @@
 :root {
   color-scheme: light;
   --radius: var(--store-radius, 0.5rem);
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted: #f5f5f5;
-  --card: #ffffff;
-  --muted-foreground: #525252;
-  --border: #e5e5e5;
-  --primary: var(--store-primary, #171717);
-  --primary-foreground: var(--store-primary-foreground, #fafafa);
-  --accent: var(--store-accent, #e5e5e5);
-  --accent-foreground: var(--store-accent-foreground, #171717);
-  --ring: var(--store-primary, #171717);
+  --background: var(--store-light-background, #ffffff);
+  --foreground: var(--store-light-foreground, #171717);
+  --muted: var(--store-light-muted, #f5f5f5);
+  --card: var(--store-light-card, #ffffff);
+  --muted-foreground: var(--store-light-muted-foreground, #525252);
+  --border: var(--store-light-border, #e5e5e5);
+  --primary: var(--store-light-primary, var(--store-primary, #171717));
+  --primary-foreground: var(--store-light-primary-foreground, var(--store-primary-foreground, #fafafa));
+  --accent: var(--store-light-accent, var(--store-accent, #e5e5e5));
+  --accent-foreground: var(--store-light-accent-foreground, var(--store-accent-foreground, #171717));
+  --ring: var(--primary);
+  --store-sale-price: var(--store-light-sale-price, var(--primary));
+  --store-original-price: var(--store-light-original-price, var(--muted-foreground));
+  --store-discount: var(--store-light-discount, #b42318);
+  --store-success: var(--store-light-success, #16803c);
+  --store-warning: var(--store-light-warning, #a16207);
+  --store-danger: var(--store-light-danger, #b42318);
+  --store-header-background: var(--store-light-header-background, #ffffff);
+  --store-footer-background: var(--store-light-footer-background, #171717);
+  --store-footer-foreground: var(--store-light-footer-foreground, #f5f5f5);
   --font-latin: "Mikhak", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
   --font-persian: "Mikhak", Tahoma, "Noto Sans Arabic", sans-serif;
   --font-body: "Mikhak", ui-sans-serif, system-ui, Tahoma, sans-serif;
@@ -36,17 +45,26 @@ html[lang="fa"] {
 
 .dark {
   color-scheme: dark;
-  --background: #090909;
-  --foreground: #f5f5f5;
-  --muted: #181818;
-  --card: #101010;
-  --muted-foreground: #a3a3a3;
-  --border: #292929;
-  --primary: var(--store-primary, #6a2931);
-  --primary-foreground: var(--store-primary-foreground, #ffffff);
-  --accent: var(--store-accent, #292929);
-  --accent-foreground: var(--store-accent-foreground, #fafafa);
-  --ring: var(--store-primary, #6a2931);
+  --background: var(--store-dark-background, #090909);
+  --foreground: var(--store-dark-foreground, #f5f5f5);
+  --muted: var(--store-dark-muted, #181818);
+  --card: var(--store-dark-card, #101010);
+  --muted-foreground: var(--store-dark-muted-foreground, #a3a3a3);
+  --border: var(--store-dark-border, #292929);
+  --primary: var(--store-dark-primary, var(--store-primary, #6a2931));
+  --primary-foreground: var(--store-dark-primary-foreground, var(--store-primary-foreground, #ffffff));
+  --accent: var(--store-dark-accent, var(--store-accent, #292929));
+  --accent-foreground: var(--store-dark-accent-foreground, var(--store-accent-foreground, #fafafa));
+  --ring: var(--primary);
+  --store-sale-price: var(--store-dark-sale-price, var(--primary));
+  --store-original-price: var(--store-dark-original-price, var(--muted-foreground));
+  --store-discount: var(--store-dark-discount, #ff8a80);
+  --store-success: var(--store-dark-success, #72c58b);
+  --store-warning: var(--store-dark-warning, #f0c36d);
+  --store-danger: var(--store-dark-danger, #ff8a80);
+  --store-header-background: var(--store-dark-header-background, #151515);
+  --store-footer-background: var(--store-dark-footer-background, #090909);
+  --store-footer-foreground: var(--store-dark-footer-foreground, #eeeeee);
 }
 
 @theme inline {
@@ -61,6 +79,9 @@ html[lang="fa"] {
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
+  --color-success: var(--store-success);
+  --color-warning: var(--store-warning);
+  --color-danger: var(--store-danger);
   --radius-lg: var(--radius);
 }
 
@@ -154,3 +175,8 @@ html[data-motion="none"] *::after {
 }
 
 .auth-step { animation-duration: var(--store-motion-duration, 280ms); }
+
+/* Storefront-only surfaces with independent light/dark palette controls. */
+body > header > div { background-color: var(--store-header-background) !important; }
+body > footer { background-color: var(--store-footer-background) !important; color: var(--store-footer-foreground) !important; }
+body > footer a, body > footer p, body > footer h2, body > footer li { color: inherit; }

@@ -30,16 +30,16 @@ export function Price({
     <p className={"flex flex-wrap items-baseline gap-x-2 " + className}>
       {salePrice ? (
         <>
-          <span className="font-medium">
+          <span className="font-medium text-[var(--store-sale-price,var(--primary))]">
             <span className="sr-only">{t.catalog.salePrice}: </span>
             {formatCurrency(salePrice, locale)}
           </span>
-          <del className="text-xs text-muted-foreground/60 decoration-red-500 decoration-1">
+          <del className="text-xs text-[var(--store-original-price,var(--muted-foreground))] decoration-[var(--store-discount)] decoration-1">
             <span className="sr-only">{t.catalog.originalPrice}: </span>
             {formatCurrency(price, locale)}
           </del>
           {discountPercent > 0 && (
-            <span className="text-xs font-semibold text-red-600 dark:text-red-400">
+            <span className="text-xs font-semibold text-[var(--store-discount)]">
               {discountPercent.toLocaleString(locale === "fa" ? "fa-IR" : "en-US")}٪
             </span>
           )}

@@ -32,6 +32,45 @@ async function applySession(page: Page, session: Session, baseURL: string) {
   ]);
 }
 
+test.describe("ویرایش پالت حالت شب", () => {
+  test("ویرایش پالت تاریک مستقل از حالت پیش‌فرض است و پیش‌نمایش زنده را به‌روز می‌کند", async ({ page, baseURL }) => {
+    test.setTimeout(60000);
+    test.skip(!backendDir, "E2E_BACKEND_DIR not set");
+    const session = createSession("admin_session");
+    await applySession(page, session, baseURL!);
+    await page.goto("/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
+
+    const beforeResponse = await page.request.get(new URL("/api/admin/storefront/theme/", baseURL!).toString());
+    expect(beforeResponse.ok()).toBeTruthy();
+    const before = await beforeResponse.json();
+    const originalDarkPrimary = before.draft_settings.palette.dark.primary;
+
+    await expect(page.getByText("در حال بارگذاری پیش‌نمایش فروشگاه…")).toBeHidden();
+    await page.getByRole("button", { name: "طراحی حالت شب" }).click();
+    await expect(page.getByRole("button", { name: "طراحی حالت شب" })).toHaveAttribute("aria-pressed", "true");
+    try {
+      await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#334455");
+      const preview = page.frameLocator('iframe[title="پیش‌نمایش زنده فروشگاه"]');
+      await expect.poll(() => preview.locator("html").evaluate((element) => ({
+        dark: element.classList.contains("dark"),
+        primary: getComputedStyle(element).getPropertyValue("--primary").trim().toLowerCase(),
+      }))).toEqual({ dark: true, primary: "#334455" });
+  
+      await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+      await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+      const savedResponse = await page.request.get(new URL("/api/admin/storefront/theme/", baseURL!).toString());
+      const saved = await savedResponse.json();
+      expect(saved.draft_settings.mode).toBe(before.draft_settings.mode);
+      expect(saved.draft_settings.palette.dark.primary).toBe("#334455");
+    } finally {
+      await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill(originalDarkPrimary);
+      await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+      await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
+    }
+  });
+});
+
 test.describe("پنل مدیریت فروشگاه", () => {
   test("مدیر می‌تواند دسته‌بندی را بسازد، ویرایش کند و غیرفعال کند", async ({ page, baseURL }) => {
     test.setTimeout(120000);
@@ -56,19 +95,19 @@ test.describe("پنل مدیریت فروشگاه", () => {
     const mediaHeading = page.getByRole("heading", { name: "انتخاب تصویر از کتابخانه رسانه" });
     await expect(mediaHeading).toBeVisible();
     await page.getByRole("button", { name: "بستن" }).click();
-    await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill("#4c1d95");
+    await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill("#4c1d95");
     await page.locator('input[type="color"][aria-label="رنگ پس‌زمینه صفحه"]').fill("#fef3c7");
     await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
     await expect(page.getByRole("status")).toContainText("پیش‌نویس قالب ذخیره شد");
     const stillPublished = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
-    expect((await stillPublished.json()).settings.primary).toBe(publishedBefore.settings.primary);
+    expect((await stillPublished.json()).settings.palette.light.primary).toBe(publishedBefore.settings.palette.light.primary);
     await page.getByRole("button", { name: "انتشار قالب" }).click();
     await expect(page.getByRole("status")).toContainText("قالب جدید منتشر شد");
     const publishedTheme = await page.request.get(new URL("/api/catalog/storefront/theme/", baseURL!).toString());
     const publishedSettings = (await publishedTheme.json()).settings;
-    expect(publishedSettings.primary).toBe("#4c1d95");
+    expect(publishedSettings.palette.light.primary).toBe("#4c1d95");
     expect(publishedSettings.pages["/"].background_color).toBe("#fef3c7");
-    await page.locator('input[type="color"][aria-label="رنگ اصلی"]').fill(publishedBefore.settings.primary);
+    await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill(publishedBefore.settings.palette.light.primary);
     const originalPageSettings = publishedBefore.settings.pages?.["/"] ?? {};
     const backgroundSettings = page.locator("details").filter({
       has: page.getByText("پس‌زمینه اختصاصی صفحه‌ها", { exact: true }),

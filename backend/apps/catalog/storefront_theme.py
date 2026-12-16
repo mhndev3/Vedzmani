@@ -47,13 +47,30 @@ class StorefrontThemeSettingsSerializer(serializers.Serializer):
 
     def validate_settings(self, value):
         allowed = {
-            "mode", "primary", "primary_foreground", "accent", "accent_foreground",
+            "mode", "palette", "primary", "primary_foreground", "accent", "accent_foreground",
             "font", "radius", "motion", "pages",
         }
         if not isinstance(value, dict) or set(value) - allowed:
             raise serializers.ValidationError("ساختار تنظیمات قالب معتبر نیست.")
         # Older saved drafts and clients may not contain the new mode field.
-        value = {**default_storefront_theme_settings(), **value}
+        defaults = default_storefront_theme_settings()
+        value = {**defaults, **value}
+        palette_defaults = defaults["palette"]
+        palette = value.get("palette", {})
+        if not isinstance(palette, dict) or set(palette) - {"light", "dark"}:
+            raise serializers.ValidationError({"palette": "ساختار پالت رنگ معتبر نیست."})
+        clean_palette = {}
+        palette_keys = set(palette_defaults["light"])
+        for mode in ("light", "dark"):
+            colors = palette.get(mode, {})
+            if not isinstance(colors, dict) or set(colors) - palette_keys:
+                raise serializers.ValidationError({"palette": f"پالت حالت {mode} معتبر نیست."})
+            merged = {**palette_defaults[mode], **colors}
+            for key, color in merged.items():
+                if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+                    raise serializers.ValidationError({"palette": f"کد رنگ {key} در حالت {mode} معتبر نیست."})
+            clean_palette[mode] = merged
+        value["palette"] = clean_palette
         pages = value.get("pages", {})
         if not isinstance(pages, dict) or len(pages) > 60:
             raise serializers.ValidationError({"pages": "تنظیمات صفحه‌ها معتبر نیست."})
@@ -155,9 +172,17 @@ class StorefrontThemeAdminView(APIView):
     def get(self, request):
         theme = self.get_object()
         defaults = default_storefront_theme_settings()
+        def merge_settings(saved):
+            merged = {**defaults, **(saved or {})}
+            saved_palette = (saved or {}).get("palette", {})
+            merged["palette"] = {
+                mode: {**defaults["palette"][mode], **saved_palette.get(mode, {})}
+                for mode in ("light", "dark")
+            }
+            return merged
         return Response({
-            "draft_settings": {**defaults, **theme.draft_settings} if theme else defaults,
-            "published_settings": {**defaults, **theme.published_settings} if theme else defaults,
+            "draft_settings": merge_settings(theme.draft_settings) if theme else defaults,
+            "published_settings": merge_settings(theme.published_settings) if theme else defaults,
             "updated_at": theme.updated_at if theme else None,
             "published_at": theme.published_at if theme else None,
         })

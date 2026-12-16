@@ -72,10 +72,11 @@ export async function generateMetadata({
 }
 
 // Apply the site-customizer default mode before first paint.
-const themeScript = `(function(){var root=document.documentElement;if(!root.dataset.themeInitialized){root.classList.remove("dark");root.dataset.themeInitialized="true";}})()`;
+const themeScript = `(function(){var root=document.documentElement;try{var saved=localStorage.getItem("vedzmani-theme-mode");var mode=saved==="dark"||saved==="light"?saved:root.dataset.defaultMode;}catch(e){var mode=root.dataset.defaultMode;}root.classList.toggle("dark",mode==="dark");root.dataset.themeInitialized="true";})()`;
 
 type StorefrontThemeSettings = {
   mode: "light" | "dark";
+  palette: Record<"light" | "dark", Record<string, string>>;
   primary: string;
   primary_foreground: string;
   accent: string;
@@ -88,6 +89,7 @@ type StorefrontThemeSettings = {
 
 const defaultTheme: StorefrontThemeSettings = {
   mode: "light",
+  palette: {"light":{"background":"#ffffff","foreground":"#171717","muted":"#f5f5f5","card":"#ffffff","muted_foreground":"#525252","border":"#e5e5e5","primary":"#6a2931","primary_foreground":"#f3ece2","accent":"#e7d8c3","accent_foreground":"#531b24","sale_price":"#6a2931","original_price":"#737373","discount":"#b42318","success":"#16803c","warning":"#a16207","danger":"#b42318","header_background":"#ffffff","footer_background":"#171717","footer_foreground":"#f5f5f5"},"dark":{"background":"#101010","foreground":"#f5f5f5","muted":"#1d1d1d","card":"#181818","muted_foreground":"#b5b5b5","border":"#333333","primary":"#b86a73","primary_foreground":"#1a1011","accent":"#3a2d2e","accent_foreground":"#f3e7e8","sale_price":"#e6a0a6","original_price":"#a3a3a3","discount":"#ff8a80","success":"#72c58b","warning":"#f0c36d","danger":"#ff8a80","header_background":"#151515","footer_background":"#090909","footer_foreground":"#eeeeee"}},
   primary: "#6a2931",
   primary_foreground: "#f3ece2",
   accent: "#e7d8c3",
@@ -117,6 +119,7 @@ export default async function RootLayout({
   }
 
   const themeStyle = {
+    ...Object.fromEntries((["light", "dark"] as const).flatMap(mode => Object.entries(theme.palette?.[mode] ?? {}).map(([key, value]) => ["--store-" + mode + "-" + key.replace(/_/g, "-"), value]))),
     "--store-primary": theme.primary,
     "--store-primary-foreground": theme.primary_foreground,
     "--store-accent": theme.accent,
@@ -127,7 +130,7 @@ export default async function RootLayout({
   } as CSSProperties;
 
   return (
-    <html lang={locale} dir={localeMeta[locale].dir} data-motion={theme.motion} data-default-mode="light" style={themeStyle} suppressHydrationWarning>
+    <html lang={locale} dir={localeMeta[locale].dir} data-motion={theme.motion} data-default-mode={theme.mode} style={themeStyle} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script

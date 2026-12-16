@@ -9,6 +9,7 @@ type PageTheme = {
 };
 type ThemeSettings = {
   mode?: "light" | "dark";
+  palette?: Record<"light" | "dark", Record<string, string>>;
   primary?: string;
   primary_foreground?: string;
   accent?: string;
@@ -53,6 +54,7 @@ export function StorefrontPageTheme({ settings }: { settings: ThemeSettings }) {
     const root = document.documentElement;
     const body = document.body;
     const properties = [
+      ...(["light", "dark"] as const).flatMap(mode => Object.keys(active.palette?.[mode] ?? {}).map(key => "--store-" + mode + "-" + key.replace(/_/g, "-"))),
       "--store-primary",
       "--store-primary-foreground",
       "--store-accent",
@@ -63,6 +65,7 @@ export function StorefrontPageTheme({ settings }: { settings: ThemeSettings }) {
     ];
     const previousProperties = new Map(properties.map((property) => [property, root.style.getPropertyValue(property)]));
     const previousMotion = root.getAttribute("data-motion");
+    const previousDark = root.classList.contains("dark");
     const previousBody = {
       backgroundColor: body.style.backgroundColor,
       backgroundImage: body.style.backgroundImage,
@@ -72,6 +75,12 @@ export function StorefrontPageTheme({ settings }: { settings: ThemeSettings }) {
     };
 
     const tokens: Record<string, string | undefined> = {
+      ...(["light", "dark"] as const).reduce((all, mode) => {
+        for (const [key, value] of Object.entries(active.palette?.[mode] ?? {})) {
+          all["--store-" + mode + "-" + key.replace(/_/g, "-")] = value;
+        }
+        return all;
+      }, {} as Record<string, string>),
       "--store-primary": active.primary,
       "--store-primary-foreground": active.primary_foreground,
       "--store-accent": active.accent,
@@ -90,6 +99,7 @@ export function StorefrontPageTheme({ settings }: { settings: ThemeSettings }) {
       if (value) root.style.setProperty(property, value);
     }
     if (active.motion) root.setAttribute("data-motion", active.motion);
+    if (previewSettings) root.classList.toggle("dark", active.mode === "dark");
 
     const page = pageThemeForPath(active.pages ?? {}, pathname);
     body.style.backgroundColor = page?.background_color ?? "";
@@ -103,6 +113,7 @@ export function StorefrontPageTheme({ settings }: { settings: ThemeSettings }) {
         if (value) root.style.setProperty(property, value);
         else root.style.removeProperty(property);
       }
+      root.classList.toggle("dark", previousDark);
       if (previousMotion === null) root.removeAttribute("data-motion");
       else root.setAttribute("data-motion", previousMotion);
       body.style.backgroundColor = previousBody.backgroundColor;

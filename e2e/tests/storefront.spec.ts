@@ -210,13 +210,19 @@ test("joggers category uses the requested Persian label", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "شلوار جاگر" })).toBeVisible();
 });
 
-test("theme toggle changes only the mode surfaces and resets to light on reload", async ({ page }) => {
+test("theme toggle changes mode surfaces and persists the selected mode on reload", async ({ page }) => {
   await page.goto("/fa");
   const html = page.locator("html");
   await expect(html).not.toHaveClass(/dark/);
   await page.getByRole("button", { name: "حالت تیره" }).click();
   await expect(html).toHaveClass(/dark/);
-  await expect.poll(() => html.evaluate((element) => {
+  const darkPalette = {
+    background: "#101010",
+    card: "#181818",
+    muted: "#1d1d1d",
+    primary: "#b86a73",
+  };
+  const readPalette = () => html.evaluate((element) => {
     const styles = getComputedStyle(element);
     return {
       background: styles.getPropertyValue("--background").trim().toLowerCase(),
@@ -224,13 +230,13 @@ test("theme toggle changes only the mode surfaces and resets to light on reload"
       muted: styles.getPropertyValue("--muted").trim().toLowerCase(),
       primary: styles.getPropertyValue("--primary").trim().toLowerCase(),
     };
-  })).toEqual({
-    background: "#090909",
-    card: "#101010",
-    muted: "#181818",
-    primary: "#6a2931",
   });
+  await expect.poll(readPalette).toEqual(darkPalette);
+
   await page.reload();
+  await expect(html).toHaveClass(/dark/);
+  await expect.poll(readPalette).toEqual(darkPalette);
+  await page.getByRole("button", { name: "حالت تیره" }).click();
   await expect(html).not.toHaveClass(/dark/);
   await expect(page.getByRole("button", { name: "حالت تیره" })).toBeVisible();
 });

@@ -19,7 +19,9 @@ export function ThemeToggle({ label }: { label: string }) {
   const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   function toggle() {
-    document.documentElement.classList.toggle("dark", !dark);
+    const next = !dark;
+    document.documentElement.classList.toggle("dark", next);
+    try { window.localStorage.setItem("vedzmani-theme-mode", next ? "dark" : "light"); } catch { /* Storage may be disabled. */ }
   }
 
   return (

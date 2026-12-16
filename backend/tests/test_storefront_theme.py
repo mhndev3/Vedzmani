@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from apps.catalog.models import StorefrontTheme
+from apps.catalog.models import StorefrontTheme, default_storefront_theme_settings
 from tests.conftest import client_for
 
 
@@ -60,7 +60,8 @@ def test_theme_draft_is_not_public_until_published(make_staff):
         content_type="application/json",
     )
     assert response.status_code == 200, response.content
-    assert response.json()["draft_settings"] == draft["settings"]
+    expected_settings = {**default_storefront_theme_settings(), **draft["settings"]}
+    assert response.json()["draft_settings"] == expected_settings
 
     public_before = client.get("/api/catalog/storefront/theme/")
     assert public_before.status_code == 200
@@ -74,7 +75,7 @@ def test_theme_draft_is_not_public_until_published(make_staff):
     )
     assert published.status_code == 200, published.content
     public_after = client.get("/api/catalog/storefront/theme/")
-    assert public_after.json()["settings"] == draft["settings"]
+    assert public_after.json()["settings"] == expected_settings
 
 
 @pytest.mark.parametrize(
