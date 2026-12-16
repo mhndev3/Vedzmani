@@ -119,6 +119,8 @@ test.describe("پنل مدیریت فروشگاه", () => {
     await expect.poll(() => page.locator("html").evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--store-light-primary").trim().toLowerCase(),
     )).toBe("#4c1d95");
+    await page.goto("/fa/admin-panel/storefront/theme");
+    await expect(page.getByRole("heading", { name: "شخصی‌سازی ظاهر فروشگاه" })).toBeVisible();
     await page.locator('input[type="color"][aria-label="رنگ اصلی برند و دکمه"]').fill(publishedBefore.settings.palette.light.primary);
     const originalPageSettings = publishedBefore.settings.pages?.["/"] ?? {};
     const backgroundSettings = page.locator("details").filter({
