@@ -120,7 +120,10 @@ export default async function OpenGraphImage() {
     {
       ...size,
       fonts: mikhak
-        ? [{ name: "Mikhak", data: mikhak, style: "normal", weight: 700 }]
+        ? [
+            { name: "Mikhak", data: mikhak, style: "normal", weight: 400 },
+            { name: "Mikhak", data: mikhak, style: "normal", weight: 700 },
+          ]
         : [],
     },
   );
