@@ -57,15 +57,37 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = getDictionary(locale);
+  const title = "Vedzmani | ودزمانی";
+  const description =
+    locale === "fa"
+      ? "فروشگاه اینترنتی پوشاک مردانه | Vedzmani"
+      : "Men's clothing online store | Vedzmani";
   return {
     metadataBase: new URL(siteUrl),
-    title: { default: t.meta.title, template: `%s | ${siteConfig.name}` },
-    description: t.meta.description,
+    title: { default: title, template: `%s | ${siteConfig.name}` },
+    description,
     applicationName: "Vedzmani",
     openGraph: {
       type: "website",
-      siteName: "ودزمانی | Vedzmani",
+      siteName: "Vedzmani | ودزمانی",
+      title,
+      description,
+      url: siteUrl,
+      images: [
+        {
+          url: "/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: "Vedzmani | ودزمانی، فروشگاه اینترنتی پوشاک مردانه",
+        },
+      ],
       locale: localeMeta[locale].ogLocale,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/opengraph-image"],
     },
     robots: allowIndexing ? { index: true, follow: true } : { index: false, follow: false },
   };
