@@ -15,6 +15,15 @@ type HomepageBanner = {
   alt_text?: string;
 };
 
+function toDataUrl(bytes: Uint8Array, contentType: string): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return `data:${contentType};base64,${btoa(binary)}`;
+}
+
 async function getHomepageBanner(): Promise<string | null> {
   try {
     const response = await fetch(`${API_BASE}/api/catalog/homepage-banners/`, {
@@ -43,9 +52,7 @@ async function getHomepageBanner(): Promise<string | null> {
     const bytes = await imageResponse.arrayBuffer();
     if (bytes.byteLength === 0 || bytes.byteLength > 8 * 1024 * 1024) return null;
 
-    return `data:${type};base64,${btoa(
-      String.fromCharCode(...new Uint8Array(bytes)),
-    )}`;
+    return toDataUrl(new Uint8Array(bytes), type);
   } catch {
     return null;
   }
