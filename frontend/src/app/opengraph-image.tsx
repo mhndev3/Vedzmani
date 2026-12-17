@@ -1,66 +1,14 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "Vedzmani homepage banner";
+export const alt = "Vedzmani | ودزمانی";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const API_BASE =
-  process.env.API_INTERNAL_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  "http://localhost:8000";
+// The exact user-supplied light-mode VZ artwork, fitted to the Open Graph canvas.
+const banner = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAJ2AQMAAAB1jukfAAAABlBMVEX+/v4BAQF0nCXuAAAEXUlEQVR42u3cTW7bMBCGYVoxUO/qG1g3sW8WHc0H6YJH0FILgdOFbEd/bgvwYzkI3gcokKKoMBlS+oZy2hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKjhYmbx8fWHLaS8Kzc5f7kPIZwfXx+l33CjutBp+dua3Rq25TyNlbv1XLyzn0Wct6TdNrJWWanYPd6oLnDb3qTVmJnNvpy5O3lAeFrE7vErhMPqT6p26+6z19fXLlpFolVdxLh5qj5vgOqZ2BaIxMyyep934lcYnqVJnVnWH0aImmWNhZJasIhHd5EYDmY27kVirNote3eFWH0RS0RiblndtiIJ0TnKDsuV7ep2675TQhequ+wMovln6hLT6UFx9sgsq98+4CXfaJlZfqxc1rAdHo5+uzVULmvcTjYnRVJnlpX+NuPXW8Tj3rRat6ydEaJVnB/1W/7m4U7cHyGqx+J1c4JWRKJkEQv0JresuN5NkqTWb/lGEYnZZe2MEC4z8aiIxOyyNiPEyUW3xncrW38RT+tIjNXLSuusbl0sor07plW2zprP/Pe5Cp+rskxSlmLLH/5lYf9zWavjviYS5U95TSTmlxVVA6m2rL5EJGoWsfXXrVVWSw6v+i2vicT8ssZQ4oOM7LJSgcOr4hH/+sRAGYnZ3SqTy/lv1S0Ea978ruKduDjuH7xs+e0GTy7KWhz3RUktKCsWiERRt+QjRH5Z/fps1rvpVuuvW4sRQpTUgrJGj5E4/dDP6+a7ik6J+d1KRW9JzQgheZ8r6ZZJg1/3gOiWV3HSrXmXVJGoKKvEA0F08um0Sa0oK+ojUdWtm79F7L+yWhWJirKGApEoWsRzcOfDzHrp4VU9QqgiUbGIm08MfJRliwxy062vy8gi8bt+Vv3I6oM2EmUvKbvdY2PVsuI8qV0NNlNWyyJRUlavHwpV3WqLnPmz/Hj+yLcuEhXdGmcjhPnp1iurZUkt6VaSR6Jsy4tHCEVZpj68iro1O+4PvhZRvJCSsh4jhOzwKuxWp4xETVkxqMm6dfP0PnfycwrFq+6UKOnWMJu5nI0QvTISNd0aX0+G5G3LT4+u0VNZKYQQpYEhuZatN7+fRbzLX4/k+zSbjfRuunUPNiV19Hcnnt1lYgzJXySGcLFRGomibvVh1Eaiam8N3g6vU1Zrk1rUrTH0ysOrbhHja5RwVFZ6XGnw1i2PkRiCOBKFHwpLf/i0kXXrHKZ/lC5pWqPaWsssyq1MVFZav8/1UdavdSTefTwgdu6B3FOUbNfrrluoWxaclKX9L0eaMhdKXso6bt5KeLwTvZR12pmh3XWr91LWWZk9urJan3srKCNR+gJcSPZwlkZioUU0L3tL/L9wNUWuk3zeiaOXso4+F1EbiYUWsQ8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHxrvwFXMnhcBxHScwAAAABJRU5ErkJggg==";
 
-type HomepageBanner = {
-  desktop_image?: string;
-  alt_text?: string;
-};
-
-function toDataUrl(bytes: Uint8Array, contentType: string): string {
-  let binary = "";
-  const chunkSize = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
-  }
-  return `data:${contentType};base64,${btoa(binary)}`;
-}
-
-async function getHomepageBanner(): Promise<string | null> {
-  try {
-    const response = await fetch(`${API_BASE}/api/catalog/homepage-banners/`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-
-    const data = (await response.json()) as {
-      banners?: HomepageBanner[];
-      groups?: { slug?: string; position?: number; banners?: HomepageBanner[] }[];
-    };
-    const groups = [...(data.groups ?? [])].sort(
-      (a, b) => (a.position ?? 0) - (b.position ?? 0),
-    );
-    const mainGroup = groups.find((group) => group.slug === "main") ?? groups[0];
-    const banner = mainGroup?.banners?.[0] ?? data.banners?.[0];
-    if (!banner?.desktop_image) return null;
-
-    const imageUrl = new URL(banner.desktop_image, API_BASE).toString();
-    const imageResponse = await fetch(imageUrl, { cache: "no-store" });
-    if (!imageResponse.ok) return null;
-
-    const type = imageResponse.headers.get("content-type") ?? "";
-    if (!type.startsWith("image/")) return null;
-    const bytes = await imageResponse.arrayBuffer();
-    if (bytes.byteLength === 0 || bytes.byteLength > 8 * 1024 * 1024) return null;
-
-    return toDataUrl(new Uint8Array(bytes), type);
-  } catch {
-    return null;
-  }
-}
-
-export default async function OpenGraphImage() {
-  const banner = await getHomepageBanner();
-
+export default function OpenGraphImage() {
   return new ImageResponse(
     (
       <div
@@ -73,24 +21,11 @@ export default async function OpenGraphImage() {
           background: "#ffffff",
         }}
       >
-        {banner ? (
-          <img
-            src={banner}
-            alt="بنر اصلی فروشگاه"
-            style={{ width: "100%", height: "100%", objectFit: "contain" }}
-          />
-        ) : (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "#ffffff",
-            }}
-          />
-        )}
+        <img
+          src={banner}
+          alt="Vedzmani VZ logo"
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
+        />
       </div>
     ),
     { ...size },
